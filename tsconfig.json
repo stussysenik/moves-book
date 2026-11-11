@@ -1,0 +1,39 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "verbatimModuleSyntax": false,
+    "allowJs": false,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["node", "bun"],
+    "paths": {
+      "@movesbook/core": ["./packages/core/src/index.ts"],
+      "@movesbook/core/*": ["./packages/core/src/*"],
+      "@movesbook/design": ["./packages/design/src/index.ts"],
+      "@movesbook/design/*": ["./packages/design/src/*"],
+      "@movesbook/data": ["./packages/data/src/index.ts"],
+      "@movesbook/data/*": ["./packages/data/src/*"],
+      "@movesbook/contracts": ["./packages/contracts/src/index.ts"]
+    }
+  },
+  "include": [
+    "packages/*/src/**/*.ts",
+    "packages/*/src/**/*.tsx",
+    "apps/api/src/**/*.ts",
+    "apps/mobile/src/**/*.ts",
+    "apps/mobile/src/**/*.tsx",
+    "apps/mobile/app/**/*.ts",
+    "apps/mobile/app/**/*.tsx"
+  ],
+  "exclude": ["node_modules", "**/node_modules", "**/dist", "**/.expo", "**/*.test.ts"]
+}
