@@ -16,6 +16,7 @@ export type FreestyleEvent =
   | { type: "OPEN"; moveIds?: string[]; trustMode?: boolean; roundSeconds?: number }
   | { type: "ADD_MOVE"; moveId: string }
   | { type: "REMOVE_MOVE"; moveId: string }
+  | { type: "SET_TRUST"; trustMode: boolean }
   | { type: "ARM" }
   | { type: "START_ROUND" }
   | { type: "TICK"; seconds: number }
@@ -36,6 +37,7 @@ export const freestyleSpec = spec({
     "In Trust Mode the list is hidden while running; REVEAL is the only way back.",
     "Marking a move used never removes it from the prepared list.",
     "Ending a round never loses which moves were actually used.",
+    "The clock ends the round at zero; it never runs negative.",
   ],
   states: [
     { name: "closed", summary: "Sheet closed." },
@@ -49,13 +51,17 @@ export const freestyleSpec = spec({
   events: [
     { type: "OPEN", summary: "Open the freestyle sheet." },
     { type: "ADD_MOVE", summary: "Add a move to the list." },
+    { type: "REMOVE_MOVE", summary: "Remove a move from the list." },
+    { type: "SET_TRUST", summary: "Hide or show the list while preparing." },
     { type: "ARM", summary: "Confirm the list is ready." },
     { type: "START_ROUND", summary: "Start the clock." },
     { type: "TICK", summary: "Advance the clock." },
     { type: "MARK_USED", summary: "Tick a move during the round." },
     { type: "REVEAL", summary: "Break glass: show the hidden list." },
-    { type: "PAUSE", summary: "Freeze." },
+    { type: "PAUSE", summary: "Freeze the round." },
+    { type: "RESUME", summary: "Continue the frozen round." },
     { type: "END", summary: "Close the round." },
+    { type: "CLOSE", summary: "Discard the list and close." },
   ],
   surface: "Battle → Freestyle",
 });
@@ -69,13 +75,18 @@ export const freestyleMachine = setup({
     hasMoves: ({ context }) => context.moveIds.length > 0,
     trustModeOn: ({ context }) => context.trustMode,
     wasTrusted: ({ context }) => context.trustMode && !context.revealed,
+    timeLeftAfterTick: ({ context, event }) =>
+      event.type === "TICK" && context.remaining - Math.max(0, event.seconds) > 0,
   },
   actions: {
     tick: assign({
       remaining: ({ context, event }) =>
         Math.max(0, context.remaining - (event.type === "TICK" ? Math.max(0, event.seconds) : 0)),
       elapsedSec: ({ context, event }) =>
-        context.elapsedSec + (event.type === "TICK" ? Math.max(0, event.seconds) : 0),
+        context.elapsedSec +
+        (event.type === "TICK"
+          ? Math.min(context.remaining, Math.max(0, event.seconds))
+          : 0),
     }),
     addMove: assign({
       moveIds: ({ context, event }) =>
@@ -136,6 +147,11 @@ export const freestyleMachine = setup({
                 : context.moveIds,
           }),
         },
+        SET_TRUST: {
+          actions: assign({
+            trustMode: ({ event }) => (event.type === "SET_TRUST" ? event.trustMode : false),
+          }),
+        },
         ARM: { guard: "hasMoves", target: "armed" },
         CLOSE: "closed",
       },
@@ -155,12 +171,20 @@ export const freestyleMachine = setup({
                 : context.moveIds,
           }),
         },
+        SET_TRUST: {
+          actions: assign({
+            trustMode: ({ event }) => (event.type === "SET_TRUST" ? event.trustMode : false),
+          }),
+        },
         CLOSE: "closed",
       },
     },
     running: {
       on: {
-        TICK: { actions: "tick" },
+        TICK: [
+          { guard: "timeLeftAfterTick", actions: "tick" },
+          { target: "review", actions: "tick" },
+        ],
         MARK_USED: { actions: "markUsed" },
         PAUSE: "paused",
         END: "review",
@@ -168,7 +192,10 @@ export const freestyleMachine = setup({
     },
     trusted: {
       on: {
-        TICK: { actions: "tick" },
+        TICK: [
+          { guard: "timeLeftAfterTick", actions: "tick" },
+          { target: "review", actions: "tick" },
+        ],
         REVEAL: { target: "running", actions: assign({ revealed: true }) },
         PAUSE: "paused",
         END: "review",

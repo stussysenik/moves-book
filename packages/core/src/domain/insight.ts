@@ -127,7 +127,9 @@ export function monthlyReport(book: Book, todayIso: ISODate, locale = "en"): Mon
   const improved = book.moves.filter(
     (move) => move.lastTrainedAt && move.lastTrainedAt >= from && move.level >= 50,
   ).length;
-  const slipping = book.moves.filter((move) => decayState(move, todayIso).decaying).length;
+  const slipping = book.moves.filter(
+    (move) => !move.archived && decayState(move, todayIso).decaying,
+  ).length;
 
   const byCategory = new Map<string, number>();
   for (const id of touched) {
@@ -150,7 +152,7 @@ export function monthlyReport(book: Book, todayIso: ISODate, locale = "en"): Mon
   if (reps > 0) parts.push(`${reps} logged reps`);
   if (newMoves > 0) parts.push(`${newMoves} new ${newMoves === 1 ? "move" : "moves"} entered`);
   if (sharpest) parts.push(`${sharpest} took most of your attention`);
-  const narrative = `${parts.join(". ")}.${slipping > 0 ? ` ${slipping} ${slipping === 1 ? "move is" : "moves are"} slipping from neglect — the book noticed even if you didn't.` : ""}`;
+  const narrative = `${parts.join(". ")}.${slipping > 0 ? ` ${slipping} ${slipping === 1 ? "move is" : "moves are"} outside the grace window.` : ""}`;
 
   return {
     label: new Date(`${to}T12:00:00`).toLocaleDateString(locale, {

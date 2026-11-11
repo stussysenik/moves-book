@@ -61,9 +61,9 @@ export default function ReportsScreen() {
       <Gutter size="4" />
       <Surface p="4" gap="3">
         <Row justify="space-between">
-          <Stat label="SESSIONS" value={report.sessions} />
-          <Stat label="MINUTES" value={report.minutes} />
-          <Stat label="REPS" value={report.reps} />
+          <Stat label="Sessions" value={report.sessions} />
+          <Stat label="Minutes" value={report.minutes} />
+          <Stat label="Reps" value={report.reps} />
         </Row>
         <Divider />
         <Muted>{report.narrative}</Muted>
@@ -72,29 +72,29 @@ export default function ReportsScreen() {
       <Gutter size="4" />
       <Row gap="2">
         <Surface p="3" gap="1" style={{ flex: 1 }}>
-          <Label>ACTIVE DAYS</Label>
+          <Label>Active days</Label>
           <Text variant="title">{steady.activeDays}</Text>
           <Muted>of 28</Muted>
         </Surface>
         <Surface p="3" gap="1" style={{ flex: 1 }}>
-          <Label>PER WEEK</Label>
+          <Label>Per week</Label>
           <Text variant="title">{steady.perWeek}</Text>
           <Muted>average</Muted>
         </Surface>
         <Surface p="3" gap="1" style={{ flex: 1 }}>
-          <Label>REST DAYS</Label>
+          <Label>Rest days</Label>
           <Text variant="title">{steady.restDays}</Text>
           <Muted>logged</Muted>
         </Surface>
       </Row>
 
       <Gutter size="6" />
-      <SectionHeader title="MASTERY DISTRIBUTION" />
+      <SectionHeader title="Mastery distribution" />
       <Gutter size="2" />
       <Surface p="4" gap="2">
         <Row justify="space-between">
           <Muted>
-            Of {mastery.total} moves: {mastery.owned} owned · {mastery.solidOrBetter} solid+ ·{" "}
+            {mastery.total} moves: {mastery.owned} owned · {mastery.solidOrBetter} solid or better ·{" "}
             {mastery.inProgress} in progress
           </Muted>
           <Badge label={mastery.sharpest?.stage ?? "—"} />
@@ -115,7 +115,7 @@ export default function ReportsScreen() {
       </Surface>
 
       <Gutter size="6" />
-      <SectionHeader title="BY CATEGORY" />
+      <SectionHeader title="By category" />
       <Gutter size="2" />
       <Surface p="4" gap="3">
         {byCategory.map(({ category, count, avg }) => (
@@ -130,11 +130,11 @@ export default function ReportsScreen() {
       </Surface>
 
       <Gutter size="6" />
-      <SectionHeader title="WHAT THE BOOK NOTICED" />
+      <SectionHeader title="What the book noticed" />
       <Gutter size="2" />
       <Surface rail={report.slipping > 0 ? "warning" : "accent"} p="4" gap="2">
         <Row gap="2" align="center">
-          <Label>SLIPPING</Label>
+          <Label>Slipping</Label>
           <Badge label={`${report.slipping}`} tone={report.slipping > 0 ? "warning" : "neutral"} />
         </Row>
         <Muted>

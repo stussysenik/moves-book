@@ -9,7 +9,7 @@ import {
   stageProgress,
 } from "./execution";
 import { analyseRound, planReadiness } from "./rounds";
-import { addDays, daysBetween, startOfWeek, weekDays } from "./time";
+import { addDays, daysBetween, isISODate, startOfWeek, weekDays } from "./time";
 import type { Move, RoundItem } from "./types";
 
 const baseMove: Move = {
@@ -165,5 +165,13 @@ describe("calendar helpers", () => {
   it("builds a Sunday-first week", () => {
     expect(startOfWeek("2026-11-11")).toBe("2026-11-08");
     expect(weekDays("2026-11-11")).toHaveLength(7);
+  });
+
+  it("rejects dates the calendar does not have", () => {
+    expect(isISODate("2026-02-28")).toBe(true);
+    expect(isISODate("2024-02-29")).toBe(true);
+    expect(isISODate("2026-02-29")).toBe(false);
+    expect(isISODate("2026-13-01")).toBe(false);
+    expect(isISODate("11/11/2026")).toBe(false);
   });
 });

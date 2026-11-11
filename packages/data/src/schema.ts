@@ -9,7 +9,7 @@ import {
 } from "@movesbook/core";
 import { z } from "zod";
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 export const STORAGE_KEY = "movesbook.book";
 
 /**
@@ -36,7 +36,7 @@ export function createProfile(now: Date = new Date()): Profile {
 
 export function createSettings(now: Date = new Date()): Settings {
   return {
-    themeMode: "dark",
+    themeMode: "light",
     accent: "mono",
     haptics: true,
     reminders: false,
@@ -44,6 +44,7 @@ export function createSettings(now: Date = new Date()): Settings {
     reduceMotion: null,
     premium: "trial",
     trialEndsAt: addDays(today(now), 14),
+    onboarded: false,
   };
 }
 
@@ -153,7 +154,7 @@ export function parseBookEnvelope(raw: unknown, now: Date = new Date()): Book {
     notes: incoming.notes as unknown as Book["notes"],
     stances: incoming.stances as unknown as Book["stances"],
     updatedAt: incoming.updatedAt ?? base.updatedAt,
-    schemaVersion: SCHEMA_VERSION,
+    schemaVersion: parsed.data.schemaVersion,
   };
   return migrate(book, now);
 }
@@ -164,7 +165,18 @@ export function migrate(book: Book, now: Date = new Date()): Book {
   if (next.schemaVersion < 1) {
     next = { ...next, schemaVersion: 1 };
   }
-  // Future steps go here. Example shape:
-  // if (next.schemaVersion < 2) next = { ...next, ...}, schemaVersion: 2 }
+  if (next.schemaVersion < 2) {
+    // Onboarding became skippable in v2. An older book with any history clearly
+    // already passed setup; an empty one gets the new optional flow.
+    const hasHistory =
+      next.profile.displayName.trim().length > 0 ||
+      next.moves.length > 0 ||
+      next.sessions.length > 0;
+    next = {
+      ...next,
+      schemaVersion: 2,
+      settings: { ...next.settings, onboarded: next.settings.onboarded || hasHistory },
+    };
+  }
   return { ...next, updatedAt: next.updatedAt ?? now.toISOString() };
 }

@@ -1,13 +1,36 @@
 import type { ReactNode } from "react";
-import { Text as RNText, type StyleProp, type TextProps, type TextStyle } from "react-native";
+import { Platform, Text as RNText, type StyleProp, type TextProps, type TextStyle } from "react-native";
 import { useTheme } from "./theme";
 import { FONTS, TYPE, type ColorToken, type TypeToken } from "./tokens";
+
+/**
+ * The product face is the platform's own sans: San Francisco on iOS, Roboto on
+ * Android, a restrained system stack on web. Bebas is reserved for the wordmark
+ * so the brand keeps its edge without turning headings into posters.
+ */
+const SYSTEM_FONT = Platform.select({
+  web: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif',
+  default: undefined,
+});
+
+const WEIGHT: Record<TypeToken, TextStyle["fontWeight"]> = {
+  display: "700",
+  title: "700",
+  heading: "600",
+  subheading: "600",
+  body: "400",
+  bodySm: "400",
+  label: "600",
+  micro: "500",
+  numeric: "700",
+  wordmark: "400",
+};
 
 export interface TypeProps extends Omit<TextProps, "style"> {
   children?: ReactNode;
   variant?: TypeToken;
   color?: ColorToken;
-  /** Display face is condensed uppercase; labels get tracking automatically. */
+  /** Only opt into uppercase; never force it on prose. */
   uppercase?: boolean;
   align?: TextStyle["textAlign"];
   style?: StyleProp<TextStyle>;
@@ -19,7 +42,7 @@ export function Text({
   children,
   variant = "body",
   color = "text",
-  uppercase,
+  uppercase = false,
   align,
   style,
   weight,
@@ -27,8 +50,7 @@ export function Text({
 }: TypeProps) {
   const { colors } = useTheme();
   const token = TYPE[variant];
-  const display = variant === "display" || variant === "title" || variant === "numeric";
-  const isLabel = variant === "label" || variant === "micro";
+  const wordmark = variant === "wordmark";
 
   return (
     <RNText
@@ -37,10 +59,11 @@ export function Text({
         {
           ...token,
           color: colors[color],
-          fontFamily: display ? FONTS.display : FONTS.body,
-          fontWeight: display ? "400" : isLabel ? "700" : weight ?? "400",
-          textTransform: uppercase === undefined ? (display || isLabel ? "uppercase" : "none") : uppercase ? "uppercase" : "none",
+          fontFamily: wordmark ? FONTS.display : SYSTEM_FONT,
+          fontWeight: wordmark ? "400" : weight ?? WEIGHT[variant],
+          textTransform: uppercase ? "uppercase" : "none",
           textAlign: align,
+          ...(variant === "numeric" ? { fontVariant: ["tabular-nums"] as TextStyle["fontVariant"] } : null),
         },
         style,
       ]}
@@ -59,7 +82,7 @@ export function Title(props: Omit<TypeProps, "variant">) {
 }
 
 export function Heading(props: Omit<TypeProps, "variant">) {
-  return <Text {...props} variant="heading" weight="700" />;
+  return <Text {...props} variant="heading" />;
 }
 
 export function Body(props: Omit<TypeProps, "variant">) {
@@ -71,5 +94,9 @@ export function Muted(props: Omit<TypeProps, "variant">) {
 }
 
 export function Label(props: Omit<TypeProps, "variant">) {
-  return <Text {...props} variant="label" color="textFaint" />;
+  return <Text {...props} variant="label" color="textMuted" />;
+}
+
+export function Micro(props: Omit<TypeProps, "variant">) {
+  return <Text {...props} variant="micro" color="textFaint" />;
 }

@@ -7,15 +7,17 @@ export interface DesignSettings {
   mode: "system" | "light" | "dark";
   accent: AccentId;
   reduceMotion: boolean;
+  haptics: boolean;
 }
 
 export const DEFAULT_DESIGN_SETTINGS: DesignSettings = {
-  mode: "dark",
+  mode: "light",
   accent: "mono",
   reduceMotion: false,
+  haptics: true,
 };
 
-const ThemeContext = createContext<Theme>(buildTheme("dark", "mono"));
+const ThemeContext = createContext<Theme>(buildTheme("light", "mono"));
 const SettingsContext = createContext<DesignSettings>(DEFAULT_DESIGN_SETTINGS);
 
 export function DesignProvider({
@@ -27,7 +29,7 @@ export function DesignProvider({
 }) {
   const systemScheme = useColorScheme();
   const resolved = useMemo<"light" | "dark">(() => {
-    if (settings.mode === "system") return systemScheme === "light" ? "light" : "dark";
+    if (settings.mode === "system") return systemScheme === "dark" ? "dark" : "light";
     return settings.mode;
   }, [settings.mode, systemScheme]);
 
@@ -52,4 +54,10 @@ export function useDesignSettings(): DesignSettings {
 export function useMotionEnabled(): boolean {
   const settings = useDesignSettings();
   return !settings.reduceMotion;
+}
+
+/** Central haptics decision: the settings switch is the truth, not the OS. */
+export function useHapticsEnabled(): boolean {
+  const settings = useDesignSettings();
+  return settings.haptics;
 }

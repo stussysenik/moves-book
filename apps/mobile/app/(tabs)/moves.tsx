@@ -2,7 +2,7 @@ import {
   decayState,
   masteryDistribution,
   stageFor,
-  stageProgress,
+  stageIndex,
   type Book,
   type Move,
   type MoveOrigin,
@@ -13,6 +13,7 @@ import {
   Body,
   Button,
   Chip,
+  ConfirmDialog,
   Divider,
   EmptyState,
   Field,
@@ -33,14 +34,14 @@ import {
   Text,
   useTheme,
 } from "@movesbook/design";
-import { router } from "expo-router";
-import { useMemo, useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { AppBar } from "../../src/components/AppBar";
-import { PaywallSheet, usePremium } from "../../src/components/PremiumGate";
+import { plural } from "../../src/lib/copy";
 import { useBook } from "../../src/providers/AppProvider";
 
-type MoveTab = "vocabulary" | "sets" | "drill" | "links" | "create";
+type MoveTab = "vocabulary" | "sets" | "drill" | "links";
 type MoveSort = "recent" | "level" | "name" | "stage";
 
 const ORIGIN_LABEL: Record<MoveOrigin, string> = {
@@ -49,32 +50,23 @@ const ORIGIN_LABEL: Record<MoveOrigin, string> = {
   creation: "My creation",
 };
 
-const CREATE_TOOLS: {
-  id: string;
-  title: string;
-  description: string;
-  icon: React.ComponentProps<typeof Icon>["name"];
-  premium: boolean;
-}[] = [
-  { id: "explore", title: "Explore", description: "Constraints breed invention — the weirder the combo, the more original the result.", icon: "compass", premium: true },
-  { id: "remix", title: "Restore / Remix / Rebuild", description: "Three ways to evolve your existing vocabulary. Pick a move and choose your path.", icon: "remix", premium: true },
-  { id: "combine", title: "Combine", description: "Spin random combinations from your library. The stranger the combo, the more you learn.", icon: "shuffle", premium: true },
-  { id: "flow", title: "Flow", description: "Ride the music. Stop thinking. Move with what you hear.", icon: "music", premium: true },
-  { id: "switch", title: "Switch", description: "Switch between your categories on the beat, as the app calls them.", icon: "link", premium: true },
-];
-
 export default function MovesScreen() {
   const { book, store } = useBook();
   const { colors } = useTheme();
-  const [tab, setTab] = useState<MoveTab>("vocabulary");
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<MoveTab>(() => asMoveTab(params.tab));
+
+  useEffect(() => {
+    if (params.tab) setTab(asMoveTab(params.tab));
+  }, [params.tab]);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string | "all">("all");
   const [sort, setSort] = useState<MoveSort>("recent");
   const [setSheet, setSetSheet] = useState(false);
   const [setName, setSetName] = useState("");
   const [setMoves, setSetMoves] = useState<string[]>([]);
-  const [paywall, setPaywall] = useState<string | null>(null);
-  const premium = usePremium();
+  const [editingSetId, setEditingSetId] = useState<string | null>(null);
+  const [confirmDeleteSet, setConfirmDeleteSet] = useState<string | null>(null);
 
   const todayIso = store.today;
   const activeMoves = useMemo(() => book.moves.filter((move) => !move.archived), [book.moves]);
@@ -96,29 +88,16 @@ export default function MovesScreen() {
     } else if (sort === "name") {
       sorted.sort((a, b) => a.name.localeCompare(b.name));
     } else if (sort === "stage") {
-      sorted.sort((a, b) => stageFor(decayState(b, todayIso).effective).localeCompare(stageFor(decayState(a, todayIso).effective)));
+      sorted.sort(
+        (a, b) =>
+          stageIndex(decayState(b, todayIso).effective) -
+          stageIndex(decayState(a, todayIso).effective),
+      );
     } else {
       sorted.sort((a, b) => (b.lastTrainedAt ?? "").localeCompare(a.lastTrainedAt ?? ""));
     }
     return sorted;
   }, [activeMoves, query, category, sort, todayIso]);
-
-  const openTool = (tool: (typeof CREATE_TOOLS)[number]) => {
-    if (tool.premium && !premium.entitled) {
-      premium.request("explore");
-      setPaywall(tool.title);
-      return;
-    }
-    if (tool.id === "combine") {
-      const picks = [...activeMoves].sort(() => Math.random() - 0.5).slice(0, 3);
-      if (picks.length < 2) return;
-      setSetMoves(picks.map((move) => move.id));
-      setSetName(`Combine · ${picks.map((move) => move.name).join(" + ").slice(0, 40)}`);
-      setSetSheet(true);
-      return;
-    }
-    router.push("/reports");
-  };
 
   return (
     <Screen>
@@ -127,12 +106,12 @@ export default function MovesScreen() {
       <Segmented
         value={tab}
         onChange={setTab}
+        scrollable
         options={[
           { value: "vocabulary", label: "Vocabulary" },
           { value: "sets", label: "Sets", badge: book.sets.length || undefined },
           { value: "drill", label: "Drill" },
           { value: "links", label: "Links" },
-          { value: "create", label: "Create" },
         ]}
       />
       <Gutter size="4" />
@@ -141,17 +120,17 @@ export default function MovesScreen() {
         <>
           <Row justify="space-between" align="flex-end">
             <Box gap="1">
-              <Label>THE LIBRARY</Label>
-              <Heading>{activeMoves.length} moves</Heading>
+              <Label>The library</Label>
+              <Heading>{plural(activeMoves.length, "move")}</Heading>
             </Box>
             <Button label="Add move" size="sm" icon="add" onPress={() => router.push("/move/new")} />
           </Row>
           <Gutter size="3" />
           <Surface p="3" gap="3">
             <Row justify="space-between" align="center">
-              <Label>MASTERY</Label>
+              <Label>Mastery</Label>
               <Muted>
-                {distribution.owned} owned · {distribution.solidOrBetter} solid+
+                {distribution.owned} owned · {distribution.solidOrBetter} solid or better
               </Muted>
             </Row>
             <Row gap="0" align="flex-end" style={{ height: 34 }}>
@@ -174,7 +153,7 @@ export default function MovesScreen() {
                 </Pressable>
               ))}
             </Row>
-            <Muted>Trying it → Owned. Each bar is one honest stage.</Muted>
+            <Muted>Each bar is one stage, from trying it to owned.</Muted>
           </Surface>
 
           <Gutter size="3" />
@@ -192,9 +171,21 @@ export default function MovesScreen() {
             ))}
           </Row>
           <Gutter size="2" />
-          <Row gap="2">
-            {(["recent", "level", "name", "stage"] as MoveSort[]).map((option) => (
-              <Chip key={option} label={option} active={sort === option} onPress={() => setSort(option)} />
+          <Row gap="2" wrap>
+            {(
+              [
+                { value: "recent", label: "Recent" },
+                { value: "level", label: "Level" },
+                { value: "name", label: "Name" },
+                { value: "stage", label: "Stage" },
+              ] as { value: MoveSort; label: string }[]
+            ).map((option) => (
+              <Chip
+                key={option.value}
+                label={option.label}
+                active={sort === option.value}
+                onPress={() => setSort(option.value)}
+              />
             ))}
           </Row>
 
@@ -220,10 +211,20 @@ export default function MovesScreen() {
         <>
           <Row justify="space-between" align="center">
             <Heading>Sets</Heading>
-            <Button label="New set" size="sm" icon="add" onPress={() => setSetSheet(true)} />
+            <Button
+              label="New set"
+              size="sm"
+              icon="add"
+              onPress={() => {
+                setEditingSetId(null);
+                setSetName("");
+                setSetMoves([]);
+                setSetSheet(true);
+              }}
+            />
           </Row>
           <Gutter size="2" />
-          <Muted>Group moves the way you actually train them — not the way a syllabus does.</Muted>
+          <Muted>Group moves the way you actually train them.</Muted>
           <Gutter size="3" />
           {book.sets.length === 0 ? (
             <EmptyState
@@ -235,7 +236,17 @@ export default function MovesScreen() {
           ) : (
             <Box gap="2">
               {book.sets.map((set) => (
-                <Surface key={set.id} p="4" gap="2" onPress={() => router.push("/log/training")}>
+                <Surface
+                  key={set.id}
+                  p="4"
+                  gap="2"
+                  onPress={() => {
+                    setEditingSetId(set.id);
+                    setSetName(set.name);
+                    setSetMoves(set.moveIds);
+                    setSetSheet(true);
+                  }}
+                >
                   <Row justify="space-between" align="center">
                     <Text variant="subheading" weight="700">{set.name}</Text>
                     <Badge label={`${Math.round(set.level)} · ${stageFor(set.level)}`} />
@@ -254,10 +265,10 @@ export default function MovesScreen() {
           <Gutter size="4" />
           <Surface rail="accent" p="4" gap="1" onPress={() => router.push("/log/tabata")}>
             <Row justify="space-between" align="center">
-              <Heading>FlashCards</Heading>
-              <Badge label={premium.entitled ? "open" : "premium"} tone={premium.entitled ? "accent" : "neutral"} />
+              <Text variant="subheading" weight="700">Tabata</Text>
+              <Icon name="timer" size={18} tone="accent" />
             </Row>
-            <Muted>See the set name, recall every move inside.</Muted>
+            <Muted>Conditioning for the days that need a clock, not a set.</Muted>
           </Surface>
         </>
       ) : null}
@@ -276,9 +287,17 @@ export default function MovesScreen() {
             <Muted>8 × 20s work / 10s rest, with a body-check snapshot.</Muted>
           </Surface>
           <Gutter size="3" />
-          <SectionHeader title="PICK A MOVE TO DRILL" />
+          <SectionHeader title="Pick a move to drill" />
           <Gutter size="2" />
-          {activeMoves.slice(0, 12).map((move) => (
+          {activeMoves.length === 0 ? (
+            <EmptyState
+              icon="target"
+              title="Nothing to drill yet"
+              description="A drill counts reps for one move. Add it first."
+              action={<Button label="Add a move" onPress={() => router.push("/move/new")} />}
+            />
+          ) : null}
+          {activeMoves.map((move) => (
             <View key={move.id}>
               <ListRow
                 title={move.name}
@@ -294,46 +313,34 @@ export default function MovesScreen() {
 
       {tab === "links" ? <LinksPanel book={book} todayIso={todayIso} /> : null}
 
-      {tab === "create" ? (
-        <>
-          <Heading>Create</Heading>
-          <Gutter size="2" />
-          <Muted>Tools that force new movement. The app never writes a combo for you — it just changes the constraints.</Muted>
-          <Gutter size="4" />
-          <Box gap="3">
-            {CREATE_TOOLS.map((tool) => (
-              <Surface key={tool.id} rail="accent" p="4" gap="1" onPress={() => openTool(tool)}>
-                <Row justify="space-between" align="center">
-                  <Row gap="2" align="center">
-                    <Icon name={tool.icon} size={18} tone="accent" />
-                    <Text variant="subheading" weight="700">{tool.title}</Text>
-                  </Row>
-                  {!premium.entitled ? <Badge label="premium" /> : null}
-                </Row>
-                <Muted>{tool.description}</Muted>
-              </Surface>
-            ))}
-          </Box>
-        </>
-      ) : null}
-
       <Sheet
         open={setSheet}
         onClose={() => setSetSheet(false)}
-        title="New set"
+        title={editingSetId ? "Edit set" : "New set"}
         footer={
-          <Button
-            full
-            label="Save set"
-            disabled={setMoves.length === 0}
-            onPress={() => {
-              store.saveSet(setName, setMoves);
-              setSetSheet(false);
-              setSetName("");
-              setSetMoves([]);
-              setTab("sets");
-            }}
-          />
+          <Box gap="2">
+            <Button
+              full
+              label="Save set"
+              disabled={setMoves.length === 0}
+              onPress={() => {
+                store.saveSet(setName, setMoves, editingSetId);
+                setSetSheet(false);
+                setSetName("");
+                setSetMoves([]);
+                setEditingSetId(null);
+                setTab("sets");
+              }}
+            />
+            {editingSetId ? (
+              <Button
+                full
+                label="Delete set"
+                variant="ghost"
+                onPress={() => setConfirmDeleteSet(editingSetId)}
+              />
+            ) : null}
+          </Box>
         }
       >
         <Field label="Name" placeholder="Power round" value={setName} onChangeText={setSetName} />
@@ -375,7 +382,20 @@ export default function MovesScreen() {
         </Box>
       </Sheet>
 
-      <PaywallSheet open={paywall !== null} onClose={() => setPaywall(null)} feature={paywall} />
+      <ConfirmDialog
+        open={confirmDeleteSet !== null}
+        onClose={() => setConfirmDeleteSet(null)}
+        title="Delete this set?"
+        body="The moves stay in your vocabulary. Only the set disappears."
+        onConfirm={() => {
+          if (confirmDeleteSet) store.removeSet(confirmDeleteSet);
+          setConfirmDeleteSet(null);
+          setSetSheet(false);
+          setEditingSetId(null);
+          setSetName("");
+          setSetMoves([]);
+        }}
+      />
     </Screen>
   );
 }
@@ -403,20 +423,6 @@ function MoveRow({ move, book, todayIso }: { move: Move; book: Book; todayIso: s
           </Box>
         </Row>
         <Meter value={state.effective} />
-        <View style={{ flexDirection: "row", gap: 3 }}>
-          {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((index) => (
-            <View
-              key={index}
-              style={{
-                flex: 1,
-                height: 2,
-                borderRadius: 1,
-                backgroundColor:
-                  index <= Math.floor(state.effective / 10) ? undefined : undefined,
-              }}
-            />
-          ))}
-        </View>
       </Surface>
     </Pressable>
   );
@@ -481,4 +487,8 @@ function LineageNode({
       ))}
     </Box>
   );
+}
+
+function asMoveTab(value: string | undefined): MoveTab {
+  return value === "sets" || value === "drill" || value === "links" ? value : "vocabulary";
 }

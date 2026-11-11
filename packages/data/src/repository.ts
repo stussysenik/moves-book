@@ -32,7 +32,8 @@ export type OutboxEntity =
   | "goal"
   | "note"
   | "injury"
-  | "stance";
+  | "stance"
+  | "journal";
 
 export interface OutboxEntry {
   id: string;
@@ -182,6 +183,26 @@ export class BookStore {
     );
   }
 
+  /**
+   * Onboarding is optional: an empty name, an empty birth date and an empty
+   * book are all valid. One commit marks the choice so Entry never loops back.
+   */
+  completeOnboarding(input: { displayName?: string; birthDate?: string | null } = {}) {
+    const profile = {
+      ...this.snapshot.profile,
+      displayName: input.displayName?.trim() ?? this.snapshot.profile.displayName,
+      birthDate: input.birthDate === undefined ? this.snapshot.profile.birthDate : input.birthDate,
+      startedAt: this.snapshot.profile.startedAt || this.today,
+    };
+    this.commit(
+      { ...this.snapshot, profile, settings: { ...this.snapshot.settings, onboarded: true } },
+      [
+        { entity: "profile", entityId: "self", op: "upsert" },
+        { entity: "settings", entityId: "self", op: "upsert" },
+      ],
+    );
+  }
+
   // ── Vocabulary ────────────────────────────────────────────────────────────
 
   saveMove(draft: MoveDraftInput, editingId?: string | null): Move {
@@ -286,18 +307,23 @@ export class BookStore {
 
   addJournalEntry(moveId: string, body: string) {
     if (!body.trim()) return;
-    this.commit({
-      ...this.snapshot,
-      journal: [
-        {
-          id: createId(),
-          moveId,
-          body: body.trim(),
-          createdAt: this.now().toISOString(),
-        },
-        ...this.snapshot.journal,
-      ],
-    });
+    const entry = {
+      id: createId(),
+      moveId,
+      body: body.trim(),
+      createdAt: this.now().toISOString(),
+    };
+    this.commit(
+      { ...this.snapshot, journal: [entry, ...this.snapshot.journal] },
+      [{ entity: "journal", entityId: entry.id, op: "upsert" }],
+    );
+  }
+
+  removeJournalEntry(entryId: string) {
+    this.commit(
+      { ...this.snapshot, journal: this.snapshot.journal.filter((entry) => entry.id !== entryId) },
+      [{ entity: "journal", entityId: entryId, op: "delete" }],
+    );
   }
 
   // ── Sessions ──────────────────────────────────────────────────────────────
@@ -408,6 +434,10 @@ export class BookStore {
     return battle;
   }
 
+  removeBattle(id: string) {
+    this.commit({ ...this.snapshot, battles: this.snapshot.battles.filter((battle) => battle.id !== id) });
+  }
+
   addPerson(name: string, role: Person["role"], note = ""): Person {
     const person: Person = {
       id: createId(),
@@ -455,81 +485,126 @@ export class BookStore {
     );
   }
 
+  removeHabit(habitId: string) {
+    this.commit(
+      { ...this.snapshot, habits: this.snapshot.habits.filter((habit) => habit.id !== habitId) },
+      [{ entity: "habit", entityId: habitId, op: "delete" }],
+    );
+  }
+
   addGoal(title: string, target: number, dueDate: string | null) {
-    this.commit({
-      ...this.snapshot,
-      goals: [
-        ...this.snapshot.goals,
-        { id: createId(), title: title.trim(), target, progress: 0, dueDate },
-      ],
-    });
+    const goal = { id: createId(), title: title.trim(), target, progress: 0, dueDate };
+    this.commit(
+      { ...this.snapshot, goals: [...this.snapshot.goals, goal] },
+      [{ entity: "goal", entityId: goal.id, op: "upsert" }],
+    );
   }
 
   setGoalProgress(goalId: string, progress: number) {
-    this.commit({
-      ...this.snapshot,
-      goals: this.snapshot.goals.map((goal) =>
-        goal.id === goalId ? { ...goal, progress: Math.max(0, Math.min(goal.target, progress)) } : goal,
-      ),
-    });
+    this.commit(
+      {
+        ...this.snapshot,
+        goals: this.snapshot.goals.map((goal) =>
+          goal.id === goalId ? { ...goal, progress: Math.max(0, Math.min(goal.target, progress)) } : goal,
+        ),
+      },
+      [{ entity: "goal", entityId: goalId, op: "upsert" }],
+    );
+  }
+
+  removeGoal(goalId: string) {
+    this.commit(
+      { ...this.snapshot, goals: this.snapshot.goals.filter((goal) => goal.id !== goalId) },
+      [{ entity: "goal", entityId: goalId, op: "delete" }],
+    );
   }
 
   addNote(body: string, date = this.today) {
     if (!body.trim()) return;
-    this.commit({
-      ...this.snapshot,
-      notes: [
-        {
-          id: createId(),
-          body: body.trim(),
-          date,
-          createdAt: this.now().toISOString(),
-          pinned: false,
-        },
-        ...this.snapshot.notes,
-      ],
-    });
+    const note = {
+      id: createId(),
+      body: body.trim(),
+      date,
+      createdAt: this.now().toISOString(),
+      pinned: false,
+    };
+    this.commit(
+      { ...this.snapshot, notes: [note, ...this.snapshot.notes] },
+      [{ entity: "note", entityId: note.id, op: "upsert" }],
+    );
   }
 
   toggleNotePin(noteId: string) {
-    this.commit({
-      ...this.snapshot,
-      notes: this.snapshot.notes.map((note) =>
-        note.id === noteId ? { ...note, pinned: !note.pinned } : note,
-      ),
-    });
-  }
-
-  addInjury(label: string, note = "") {
-    this.commit({
-      ...this.snapshot,
-      injuries: [
-        { id: createId(), label: label.trim(), startedAt: this.today, archivedAt: null, note },
-        ...this.snapshot.injuries,
-      ],
-    });
-  }
-
-  archiveInjury(id: string) {
-    this.commit({
-      ...this.snapshot,
-      injuries: this.snapshot.injuries.map((injury) =>
-        injury.id === id ? { ...injury, archivedAt: this.today } : injury,
-      ),
-    });
-  }
-
-  saveStance(scores: Record<StanceKey, number>, note: string) {
     this.commit(
       {
         ...this.snapshot,
-        stances: [
-          { id: createId(), createdAt: this.now().toISOString(), scores, note },
-          ...this.snapshot.stances,
-        ],
+        notes: this.snapshot.notes.map((note) =>
+          note.id === noteId ? { ...note, pinned: !note.pinned } : note,
+        ),
       },
-      [{ entity: "stance", entityId: createId(), op: "upsert" }],
+      [{ entity: "note", entityId: noteId, op: "upsert" }],
     );
+  }
+
+  removeNote(noteId: string) {
+    this.commit(
+      { ...this.snapshot, notes: this.snapshot.notes.filter((note) => note.id !== noteId) },
+      [{ entity: "note", entityId: noteId, op: "delete" }],
+    );
+  }
+
+  addInjury(label: string, note = "") {
+    const injury = {
+      id: createId(),
+      label: label.trim(),
+      startedAt: this.today,
+      archivedAt: null,
+      note,
+    };
+    this.commit(
+      { ...this.snapshot, injuries: [injury, ...this.snapshot.injuries] },
+      [{ entity: "injury", entityId: injury.id, op: "upsert" }],
+    );
+  }
+
+  archiveInjury(id: string) {
+    this.commit(
+      {
+        ...this.snapshot,
+        injuries: this.snapshot.injuries.map((injury) =>
+          injury.id === id ? { ...injury, archivedAt: this.today } : injury,
+        ),
+      },
+      [{ entity: "injury", entityId: id, op: "upsert" }],
+    );
+  }
+
+  restoreInjury(id: string) {
+    this.commit(
+      {
+        ...this.snapshot,
+        injuries: this.snapshot.injuries.map((injury) =>
+          injury.id === id ? { ...injury, archivedAt: null } : injury,
+        ),
+      },
+      [{ entity: "injury", entityId: id, op: "upsert" }],
+    );
+  }
+
+  removeInjury(id: string) {
+    this.commit(
+      { ...this.snapshot, injuries: this.snapshot.injuries.filter((injury) => injury.id !== id) },
+      [{ entity: "injury", entityId: id, op: "delete" }],
+    );
+  }
+
+  saveStance(scores: Record<StanceKey, number>, note: string) {
+    const stance = { id: createId(), createdAt: this.now().toISOString(), scores, note };
+    this.commit(
+      { ...this.snapshot, stances: [stance, ...this.snapshot.stances] },
+      [{ entity: "stance", entityId: stance.id, op: "upsert" }],
+    );
+    return stance;
   }
 
   // ── Backups ───────────────────────────────────────────────────────────────

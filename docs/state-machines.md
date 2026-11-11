@@ -26,6 +26,17 @@ Machines own **no side effects**. Clocks and I/O are adapters that send events (
 
 ## Invariants worth reading
 
+### onboarding
+
+- Every step can be skipped; `SKIP` reaches `ready` and records that nothing was answered.
+- Back walks the visited trail, never a hardcoded predecessor.
+- An empty name and an empty birth date are valid.
+
+### drill
+
+- A target can be set before the drill starts; a drill cannot finish with zero reps.
+- Ticks freeze while paused; starting again resets the clock.
+
 ### move-composer
 
 - `SAVE` is ignored unless name is non-empty, unique (case/whitespace-normalised) and a category is chosen.
@@ -34,7 +45,7 @@ Machines own **no side effects**. Clocks and I/O are adapters that send events (
 
 ### session-log
 
-- Four kinds, one lifecycle. Choosing `rest` clears moves and duration.
+- Four kinds, one lifecycle. Choosing or editing into `rest` clears moves, reps and duration.
 - `BACK` to kind choice preserves the date.
 - `SUBMIT` is ignored while saving.
 
@@ -42,6 +53,7 @@ Machines own **no side effects**. Clocks and I/O are adapters that send events (
 
 - Phase and `remaining` are one value; boundaries are handled once, by state entry.
 - A round increments only when its rest phase completes.
+- The body check survives `START` without an override and never blocks the protocol.
 - `paused` remembers whether it was work or rest.
 
 ### spar
@@ -54,13 +66,14 @@ Machines own **no side effects**. Clocks and I/O are adapters that send events (
 
 - Rounds are a tree: rounds → entries → items. The arc is **derived**, never stored.
 - Removing the last round is ignored.
-- Edits are only accepted outside `saving`.
+- Edits are only accepted outside `saving`; a failed save keeps the plan for retry.
 
 ### freestyle
 
 - `ARM` requires at least one prepared move.
 - Starting with Trust Mode goes to `trusted`; `REVEAL` is the only way to `running`.
 - Marking a move used never removes it from the prepared list.
+- The round ends at zero; remaining time and elapsed time never go negative.
 
 ### stance
 
@@ -70,7 +83,7 @@ Machines own **no side effects**. Clocks and I/O are adapters that send events (
 ### search
 
 - `ArrowDown` on the last result stays on the last result (clamped, no wrap).
-- Focus resets to 0 when the query changes.
+- Focus resets to 0 when the query or scope changes.
 - `empty` is a state, not an error.
 
 ### sync
@@ -89,16 +102,17 @@ Machines own **no side effects**. Clocks and I/O are adapters that send events (
 `packages/core/src/machines/machines.test.ts` covers:
 
 - empty/duplicate/double-save composition,
-- rest-day field clearing and date preservation,
-- zero-rep finish, paused ticks,
-- interval boundaries and paused phase memory,
+- onboarding skip and answer preservation,
+- rest-day field clearing (choose and patch) and date preservation,
+- drill target-before-start, zero-rep finish, paused ticks,
+- interval boundaries, body-check retention and paused phase memory,
+- spar configuration without starting,
 - round/break progression and paused phase,
-- last-round protection, entry/item editing, save lock,
-- empty arm, trust-mode entry and reveal,
-- clamped focus and selection,
+- last-round protection, entry/item editing, save lock, failed-save retry,
+- empty arm, trust-mode entry and reveal, exact zero-time end,
+- clamped focus, scope reset and selection,
 - offline drain and failure accounting,
 - five-perspective gating and trail Back,
-- double activation,
-- onboarding answer preservation and auth verification gating.
+- double activation and auth verification gating.
 
 `apps/api/src/app.test.ts` covers the catalog, contract validation, idempotent push/pull and the deterministic weekly narrative.

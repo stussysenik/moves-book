@@ -19,6 +19,7 @@ export const OUTBOX_ENTITIES = [
   "note",
   "injury",
   "stance",
+  "journal",
 ] as const;
 
 export const outboxEntrySchema = z.object({

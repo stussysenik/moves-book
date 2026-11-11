@@ -35,6 +35,7 @@ export function TabBar({ state }: TabBarProps) {
           if (!active) router.navigate((PATH[route.name] ?? "/") as Parameters<typeof router.navigate>[0]);
         }}
         accessibilityLabel={meta.label}
+        selected={active}
         style={{ flex: 1 }}
       >
         <View style={{ alignItems: "center", gap: 4, paddingVertical: 8 }}>

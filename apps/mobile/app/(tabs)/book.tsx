@@ -5,6 +5,7 @@ import {
   gapCandidates,
   monthlyReport,
   stageFor,
+  weekDays,
   type Book,
   type Move,
 } from "@movesbook/core";
@@ -13,12 +14,14 @@ import {
   Box,
   Body,
   Button,
+  ConfirmDialog,
   Divider,
   EmptyState,
   Field,
   Gutter,
   Heading,
   Icon,
+  IconButton,
   Label,
   ListRow,
   Meter,
@@ -29,14 +32,16 @@ import {
   SectionHeader,
   Sheet,
   Stat,
+  Stepper,
   Surface,
   Text,
   useTheme,
 } from "@movesbook/design";
-import { router } from "expo-router";
-import { useMemo, useState, type ReactNode } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { AppBar } from "../../src/components/AppBar";
+import { plural } from "../../src/lib/copy";
 import { useBook } from "../../src/providers/AppProvider";
 
 type HubKey = "sessions" | "milestones" | "notes" | "habits" | "goals" | "injuries" | "history" | "gap" | null;
@@ -44,13 +49,18 @@ type HubKey = "sessions" | "milestones" | "notes" | "habits" | "goals" | "injuri
 export default function BookScreen() {
   const { book, store } = useBook();
   const { colors } = useTheme();
+  const params = useLocalSearchParams<{ panel?: string }>();
   const todayIso = store.today;
-  const [open, setOpen] = useState<HubKey>(null);
+  const [open, setOpen] = useState<HubKey>(() => asHubKey(params.panel));
+
+  useEffect(() => {
+    if (params.panel) setOpen(asHubKey(params.panel));
+  }, [params.panel]);
 
   const moves = book.moves.filter((move) => !move.archived);
   const report = useMemo(() => monthlyReport(book, todayIso), [book, todayIso]);
   const steady = useMemo(() => consistency(book, todayIso), [book, todayIso]);
-  const gap = useMemo(() => gapCandidates(moves, todayIso, 8), [moves, todayIso]);
+  const gap = useMemo(() => gapCandidates(moves, todayIso, 50), [moves, todayIso]);
 
   return (
     <Screen>
@@ -58,36 +68,36 @@ export default function BookScreen() {
       <Gutter size="3" />
       <Row justify="space-between" align="flex-end">
         <Box gap="1">
-          <Label>THE BOOK</Label>
+          <Label>The book</Label>
           <Heading>{book.profile.displayName || "Your training life"}</Heading>
         </Box>
-        <Badge label={`${book.schemaVersion === 1 ? "v1" : "v1"} · local`} />
+        <Badge label={`v${book.schemaVersion} · Local`} />
       </Row>
 
       <Gutter size="4" />
       <Surface p="4" gap="3">
         <Row justify="space-between">
-          <Stat label="SESSIONS 28D" value={steady.sessionsLast28} />
-          <Stat label="ACTIVE DAYS" value={steady.activeDays} />
-          <Stat label="REPS" value={report.reps} />
+          <Stat label="Sessions (28d)" value={steady.sessionsLast28} />
+          <Stat label="Active days" value={steady.activeDays} />
+          <Stat label="Reps" value={report.reps} />
         </Row>
         <Divider />
         <Row justify="space-between" align="center">
           <Muted>{steady.perWeek} sessions per week average</Muted>
           <Pressable onPress={() => router.push("/reports")} accessibilityLabel="Open reports">
-            <Text variant="label" color="accent">REPORTS</Text>
+            <Text variant="label" color="accent">Reports</Text>
           </Pressable>
         </Row>
       </Surface>
 
       <Gutter size="6" />
-      <SectionHeader title="REFLECT" />
+      <SectionHeader title="Reflect" />
       <Gutter size="2" />
       <Box gap="2">
         <HubRow
           icon="notes"
           title="Sessions"
-          detail={`${book.sessions.length} logged`}
+          detail={`${plural(book.sessions.length, "session")} logged`}
           onPress={() => setOpen("sessions")}
         />
         <HubRow
@@ -108,22 +118,22 @@ export default function BookScreen() {
         />
         <HubRow
           icon="alert"
-          title="GAP"
-          detail={gap.length > 0 ? `${gap.length} moves slipping` : "Nothing slipping"}
+          title="Gap"
+          detail={gap.length > 0 ? `${plural(gap.length, "move")} in the gap` : "Nothing in the gap"}
           onPress={() => setOpen("gap")}
         />
       </Box>
 
       <Gutter size="6" />
-      <SectionHeader title="TRACK" />
+      <SectionHeader title="Track" />
       <Gutter size="2" />
       <Box gap="2">
         <HubRow icon="file-text" title="Notes" detail={`${book.notes.length} in the stream`} onPress={() => setOpen("notes")} />
         <HubRow icon="activity" title="Habits" detail={`${book.habits.length} tracked`} onPress={() => setOpen("habits")} />
-        <HubRow icon="flag" title="Goals" detail={`${book.goals.filter((goal) => goal.progress >= goal.target).length} hit`} onPress={() => setOpen("goals")} />
+        <HubRow icon="flag" title="Goals" detail={`${book.goals.filter((goal) => goal.progress >= goal.target).length} reached`} onPress={() => setOpen("goals")} />
         <HubRow
           icon="info"
-          title="Injury tracking"
+          title="Injuries"
           detail={
             book.injuries.find((injury) => injury.archivedAt === null)?.label ?? "Nothing active"
           }
@@ -133,12 +143,12 @@ export default function BookScreen() {
       </Box>
 
       <Gutter size="6" />
-      <SectionHeader title="THE MONTH, IN WORDS" />
+      <SectionHeader title="The month, in words" />
       <Gutter size="2" />
       <Surface p="4" gap="2">
         <Row justify="space-between" align="center">
           <Text variant="subheading" weight="700">{report.label}</Text>
-          <Muted>{report.sessions} sessions</Muted>
+          <Muted>{plural(report.sessions, "session")}</Muted>
         </Row>
         <Muted>{report.narrative}</Muted>
         <Divider />
@@ -151,8 +161,8 @@ export default function BookScreen() {
 
       <Gutter size="6" />
       <Box gap="2">
-        <HubRow icon="settings" title="Settings" detail="Appearance, data, sync, account" onPress={() => router.push("/settings")} />
-        <HubRow icon="profile" title="Profile" detail={book.profile.account.email ?? "Local book"} onPress={() => router.push("/profile")} />
+        <HubRow icon="settings" title="Settings" detail="Appearance, data, sync" onPress={() => router.push("/settings")} />
+        <HubRow icon="profile" title="Profile" detail="Name, birth date, book" onPress={() => router.push("/profile")} />
       </Box>
 
       <Gutter size="8" />
@@ -191,10 +201,10 @@ export default function BookScreen() {
         <InjuryPanel />
       </Sheet>
 
-      <Sheet open={open === "gap"} onClose={() => setOpen(null)} title="GAP">
+      <Sheet open={open === "gap"} onClose={() => setOpen(null)} title="Gap">
         <Box gap="2">
           {gap.length === 0 ? (
-            <Muted>Nothing is slipping. Every move you own is inside its grace window.</Muted>
+            <Muted>Nothing is waiting for attention. Every move you own was touched recently.</Muted>
           ) : (
             gap.map(({ move, daysSinceTrained, effective, lost }) => (
               <ListRow
@@ -211,16 +221,22 @@ export default function BookScreen() {
 
       <Sheet open={open === "history"} onClose={() => setOpen(null)} title="History">
         <Box gap="3">
-          <Label>ARCHIVED INJURIES</Label>
+          <Label>Archived injuries</Label>
           {book.injuries.filter((injury) => injury.archivedAt !== null).map((injury) => (
-            <ListRow key={injury.id} title={injury.label} detail={`archived ${injury.archivedAt}`} />
+            <ListRow
+              key={injury.id}
+              title={injury.label}
+              detail={`Archived ${injury.archivedAt}`}
+              onPress={() => store.restoreInjury(injury.id)}
+              trailing={<Text variant="bodySm" color="accent">Restore</Text>}
+            />
           ))}
           <Divider />
-          <Label>ARCHIVED MOVES</Label>
+          <Label>Archived moves</Label>
           {book.moves.filter((move) => move.archived).map((move) => (
             <ListRow key={move.id} title={move.name} detail="Archived" onPress={() => router.push(`/move/${move.id}`)} />
           ))}
-          <Muted>Restore any archived move from its detail screen.</Muted>
+          <Muted>Open an archived move to restore it.</Muted>
         </Box>
       </Sheet>
       <View style={{ height: 1, backgroundColor: colors.bg }} />
@@ -256,9 +272,19 @@ function HubRow({
 }
 
 function Milestones({ book }: { book: Book }) {
+  const { store } = useBook();
   const totalReps = book.moves.reduce((sum, move) => sum + move.totalReps, 0);
-  const owned = book.moves.filter((move) => decayState(move, book.profile.startedAt).stored >= 90);
+  const owned = book.moves.filter((move) => decayState(move, store.today).stored >= 90);
   const creations = book.moves.filter((move) => move.origin === "creation");
+  const hundredDate = useMemo(() => {
+    let sum = 0;
+    const logs = [...book.moveLogs].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    for (const log of logs) {
+      sum += log.reps;
+      if (sum >= 100) return log.date;
+    }
+    return null;
+  }, [book.moveLogs]);
   const items = [
     {
       label: "First move entered",
@@ -268,7 +294,7 @@ function Milestones({ book }: { book: Book }) {
     {
       label: "100 reps logged",
       detail: `${totalReps} total reps in the book`,
-      date: totalReps >= 100 ? "reached" : null,
+      date: hundredDate,
     },
     {
       label: "First move owned",
@@ -318,17 +344,31 @@ function NotePanel() {
         }}
       />
       {book.notes.map((note) => (
-        <Pressable key={note.id} onPress={() => store.toggleNotePin(note.id)} accessibilityLabel="Toggle pin">
-          <Surface p="3" gap="1">
-            <Row justify="space-between" align="center">
+        <Surface key={note.id} p="3" gap="2">
+          <Row justify="space-between" align="center">
+            <Row gap="2" align="center">
               <Muted>{note.date}</Muted>
-              {note.pinned ? <Badge label="pinned" tone="accent" /> : null}
+              {note.pinned ? <Badge label="Pinned" tone="accent" /> : null}
             </Row>
-            <Body>{note.body}</Body>
-          </Surface>
-        </Pressable>
+            <Row gap="1" align="center">
+              <Button
+                label={note.pinned ? "Unpin" : "Pin"}
+                size="sm"
+                variant="ghost"
+                onPress={() => store.toggleNotePin(note.id)}
+              />
+              <DeleteButton
+                label="Delete note"
+                title="Delete this note?"
+                body="The note is removed from the book. This cannot be undone."
+                onConfirm={() => store.removeNote(note.id)}
+              />
+            </Row>
+          </Row>
+          <Body>{note.body}</Body>
+        </Surface>
       ))}
-      {book.notes.length === 0 ? <Muted>Nothing written yet. The stream starts when you do.</Muted> : null}
+      {book.notes.length === 0 ? <Muted>Nothing written yet.</Muted> : null}
     </Box>
   );
 }
@@ -336,32 +376,50 @@ function NotePanel() {
 function HabitPanel() {
   const { book, store } = useBook();
   const [name, setName] = useState("");
+  const [perWeek, setPerWeek] = useState(4);
+  const week = weekDays(store.today);
   return (
     <Box gap="3">
       <Field label="New habit" placeholder="Mobility 10 min" value={name} onChangeText={setName} />
+      <Stepper
+        label="Times per week"
+        value={perWeek}
+        onChange={setPerWeek}
+        min={1}
+        max={14}
+      />
       <Button
         label="Add habit"
         disabled={!name.trim()}
         onPress={() => {
-          store.addHabit(name, 4);
+          store.addHabit(name, perWeek);
           setName("");
         }}
       />
       {book.habits.map((habit) => {
         const done = habit.checkins.includes(store.today);
+        const thisWeek = habit.checkins.filter((date) => week.includes(date)).length;
         return (
           <Surface key={habit.id} p="3" gap="2">
             <Row justify="space-between" align="center">
               <Body>{habit.name}</Body>
-              <Button
-                label={done ? "Done today" : "Check in"}
-                size="sm"
-                variant={done ? "secondary" : "primary"}
-                onPress={() => store.toggleHabit(habit.id, store.today)}
-              />
+              <Row gap="1" align="center">
+                <Button
+                  label={done ? "Done today" : "Check in"}
+                  size="sm"
+                  variant={done ? "secondary" : "primary"}
+                  onPress={() => store.toggleHabit(habit.id, store.today)}
+                />
+                <DeleteButton
+                  label="Delete habit"
+                  title="Delete this habit?"
+                  body="Its check-ins disappear with it. Sessions stay in the book."
+                  onConfirm={() => store.removeHabit(habit.id)}
+                />
+              </Row>
             </Row>
-            <Meter value={(habit.checkins.length / Math.max(1, habit.perWeek)) * 100} />
-            <Muted>{habit.checkins.length} of {habit.perWeek} this week</Muted>
+            <Meter value={(thisWeek / Math.max(1, habit.perWeek)) * 100} />
+            <Muted>{thisWeek} of {habit.perWeek} this week</Muted>
           </Surface>
         );
       })}
@@ -393,14 +451,30 @@ function GoalPanel() {
             <Muted>{goal.progress}/{goal.target}</Muted>
           </Row>
           <Meter value={(goal.progress / Math.max(1, goal.target)) * 100} />
-          <Row gap="2">
-            <Button
-              label="+1"
-              size="sm"
-              variant="secondary"
-              onPress={() => store.setGoalProgress(goal.id, goal.progress + 1)}
+          <Row gap="2" align="center" justify="space-between">
+            <Row gap="2" align="center">
+              <Button
+                label="−1"
+                size="sm"
+                variant="ghost"
+                disabled={goal.progress === 0}
+                onPress={() => store.setGoalProgress(goal.id, goal.progress - 1)}
+              />
+              <Button
+                label="+1"
+                size="sm"
+                variant="secondary"
+                disabled={goal.progress >= goal.target}
+                onPress={() => store.setGoalProgress(goal.id, goal.progress + 1)}
+              />
+              <Muted>{goal.dueDate ? `due ${goal.dueDate}` : "no date"}</Muted>
+            </Row>
+            <DeleteButton
+              label="Delete goal"
+              title="Delete this goal?"
+              body="Only the goal disappears. The training that got you there stays."
+              onConfirm={() => store.removeGoal(goal.id)}
             />
-            <Muted>{goal.dueDate ? `due ${goal.dueDate}` : "no date"}</Muted>
           </Row>
         </Surface>
       ))}
@@ -426,14 +500,65 @@ function InjuryPanel() {
         <Surface key={injury.id} rail="warning" p="3" gap="2">
           <Row justify="space-between" align="center">
             <Body>{injury.label}</Body>
-            <Button label="Archive" size="sm" variant="secondary" onPress={() => store.archiveInjury(injury.id)} />
+            <Row gap="1" align="center">
+              <Button label="Archive" size="sm" variant="secondary" onPress={() => store.archiveInjury(injury.id)} />
+              <DeleteButton
+                label="Delete injury"
+                title="Delete this injury?"
+                body="It disappears from the book and from history."
+                onConfirm={() => store.removeInjury(injury.id)}
+              />
+            </Row>
           </Row>
           <Muted>since {injury.startedAt}</Muted>
         </Surface>
       ))}
       {book.injuries.filter((injury) => injury.archivedAt === null).length === 0 ? (
-        <Muted>Nothing active. Keep it that way.</Muted>
+        <Muted>Nothing active.</Muted>
       ) : null}
     </Box>
   );
+}
+
+function DeleteButton({
+  label,
+  title,
+  body,
+  onConfirm,
+}: {
+  label: string;
+  title: string;
+  body: string;
+  onConfirm: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <IconButton icon="delete" label={label} size="sm" onPress={() => setOpen(true)} />
+      <ConfirmDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title={title}
+        body={body}
+        confirmLabel="Delete"
+        onConfirm={() => {
+          setOpen(false);
+          onConfirm();
+        }}
+      />
+    </>
+  );
+}
+
+function asHubKey(value: string | undefined): HubKey {
+  return value === "sessions" ||
+    value === "milestones" ||
+    value === "notes" ||
+    value === "habits" ||
+    value === "goals" ||
+    value === "injuries" ||
+    value === "history" ||
+    value === "gap"
+    ? value
+    : null;
 }

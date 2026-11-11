@@ -1,16 +1,15 @@
-import { IconButton, Row, Text, useTheme } from "@movesbook/design";
+import { IconButton, Row, space, Text, useTheme } from "@movesbook/design";
 import { router } from "expo-router";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 import { useBook } from "../providers/AppProvider";
 
 /** The wordmark is a design object: two weights, one accent-ready half. */
 export function Wordmark() {
   const { colors } = useTheme();
   return (
-    <Row align="baseline" gap="0">
-      <Text variant="title" style={{ color: colors.accent, letterSpacing: 1.4 }}>MOVES</Text>
-      <Text variant="title" style={{ color: colors.text, letterSpacing: 1.4 }}>BOOK</Text>
-    </Row>
+    <Text variant="wordmark" style={{ color: colors.text }}>
+      MOVESBOOK
+    </Text>
   );
 }
 
@@ -20,7 +19,11 @@ export function AppBar({ onSearch }: { onSearch?: () => void }) {
 
   return (
     <View>
-      <Row align="center" justify="space-between" style={{ paddingHorizontal: 16, height: 56 }}>
+      <Row
+        align="center"
+        justify="space-between"
+        style={{ paddingHorizontal: space("4"), minHeight: space("12") + space("2") }}
+      >
         <Wordmark />
         <Row align="center" gap="1">
           <IconButton
@@ -39,10 +42,7 @@ export function AppBar({ onSearch }: { onSearch?: () => void }) {
         </Row>
       </Row>
       <View
-        style={{
-          height: Platform.OS === "web" ? 1 : 1,
-          backgroundColor: colors.border,
-        }}
+        style={{ height: 1, backgroundColor: colors.border }}
       />
     </View>
   );

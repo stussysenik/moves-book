@@ -4,9 +4,9 @@ import { useEffect } from "react";
 import { useBook } from "../src/providers/AppProvider";
 
 /**
- * The only screen allowed to decide where the app starts. Keeping this decision
- * in one place is why onboarding can be replayed from Settings without a
- * "partially onboarded" state existing anywhere else.
+ * The only screen allowed to decide where the app starts. `settings.onboarded`
+ * is the single source of truth: skipping setup writes it once, and Entry can
+ * never bounce a finished book back into onboarding.
  */
 export default function Entry() {
   const { book, ready } = useBook();
@@ -14,18 +14,18 @@ export default function Entry() {
 
   useEffect(() => {
     if (!ready) return;
-    if (!book.profile.displayName) {
-      router.replace("/onboarding");
-    } else {
-      router.replace("/(tabs)");
-    }
-  }, [book.profile.displayName, ready]);
+    router.replace(book.settings.onboarded ? "/(tabs)" : "/onboarding");
+  }, [book.settings.onboarded, ready]);
 
   return (
     <Screen scroll={false}>
-      <Box flex={1} align="center" justify="center" gap="2">
-        <Text variant="title" style={{ color: colors.accent }}>MOVESBOOK</Text>
-        <Text variant="label" color="textFaint">OPENING THE BOOK</Text>
+      <Box flex={1} align="center" justify="center" gap="3">
+        <Text variant="wordmark" style={{ color: colors.text }}>
+          MOVESBOOK
+        </Text>
+        <Text variant="bodySm" color="textFaint">
+          Opening your book
+        </Text>
       </Box>
     </Screen>
   );

@@ -85,6 +85,20 @@ describe("session logging", () => {
     expect(actor.getSnapshot().value).toBe("saved");
   });
 
+  it("sanitizes rest days edited through PATCH and CHOOSE", () => {
+    const actor = createActor(sessionLogMachine).start();
+    actor.send({ type: "OPEN", date: "2026-11-11" });
+    actor.send({ type: "CHOOSE", kind: "training" });
+    actor.send({ type: "PATCH", patch: { durationMin: 45, moveIds: ["m1"], reps: 20 } });
+    actor.send({ type: "CHOOSE", kind: "rest" });
+    actor.send({ type: "PATCH", patch: { durationMin: 30, moveIds: ["m2"] } });
+    const { draft } = actor.getSnapshot().context;
+    expect(draft.kind).toBe("rest");
+    expect(draft.durationMin).toBe(0);
+    expect(draft.moveIds).toEqual([]);
+    expect(actor.getSnapshot().matches("details")).toBe(true);
+  });
+
   it("keeps the date when the user steps back to kind choice", () => {
     const actor = createActor(sessionLogMachine).start();
     actor.send({ type: "OPEN", date: "2026-11-09" });
@@ -110,6 +124,13 @@ describe("drill", () => {
     actor.send({ type: "TICK", seconds: 30 });
     expect(actor.getSnapshot().context.elapsedSec).toBe(5);
     expect(actor.getSnapshot().value).toBe("paused");
+  });
+
+  it("accepts a target before the drill starts", () => {
+    const actor = createActor(drillMachine).start();
+    actor.send({ type: "SET_TARGET", target: 30 });
+    actor.send({ type: "START", moveId: "m1" });
+    expect(actor.getSnapshot().context.target).toBe(30);
   });
 
   it("counts reps and finishes", () => {
@@ -146,6 +167,17 @@ describe("tabata", () => {
     expect(actor.getSnapshot().context.bodyCheck).toBe(7);
   });
 
+  it("keeps the configured body check when START carries none", () => {
+    const actor = createActor(tabataMachine).start();
+    actor.send({ type: "CONFIGURE", config: { rounds: 2, workSeconds: 5, restSeconds: 2 } });
+    actor.send({ type: "SET_BODY_CHECK", bodyCheck: 6 });
+    actor.send({ type: "START" });
+    expect(actor.getSnapshot().value).toBe("work");
+    expect(actor.getSnapshot().context.rounds).toBe(2);
+    expect(actor.getSnapshot().context.bodyCheck).toBe(6);
+    expect(actor.getSnapshot().context.remaining).toBe(5);
+  });
+
   it("freezes the clock while paused", () => {
     const actor = createActor(tabataMachine).start();
     actor.send({ type: "START", config: { rounds: 1, workSeconds: 10, restSeconds: 5 } });
@@ -170,6 +202,16 @@ describe("spar", () => {
     expect(actor.getSnapshot().context.round).toBe(2);
     actor.send({ type: "END" });
     expect(actor.getSnapshot().value).toBe("review");
+  });
+
+  it("configures without starting the clock", () => {
+    const actor = createActor(sparMachine).start();
+    actor.send({ type: "CONFIGURE", config: { totalRounds: 5, roundSeconds: 120 } });
+    expect(actor.getSnapshot().value).toBe("setup");
+    expect(actor.getSnapshot().context.totalRounds).toBe(5);
+    expect(actor.getSnapshot().context.roundSeconds).toBe(120);
+    actor.send({ type: "START", mode: "solo" });
+    expect(actor.getSnapshot().value).toBe("round");
   });
 
   it("resumes into the phase it was paused in", () => {
@@ -214,6 +256,18 @@ describe("battle plan", () => {
     actor.send({ type: "SAVED" });
     expect(actor.getSnapshot().value).toBe("browsing");
   });
+
+  it("keeps the plan for retry after a failed save", () => {
+    const actor = createActor(battlePlanMachine).start();
+    actor.send({ type: "LOAD", planId: "p", planName: "P", rounds: [{ id: "r1", name: "Prelims", entries: [] }] });
+    actor.send({ type: "SAVE" });
+    actor.send({ type: "FAILED", message: "offline" });
+    expect(actor.getSnapshot().value).toBe("error");
+    expect(actor.getSnapshot().context.rounds).toHaveLength(1);
+    expect(actor.getSnapshot().context.error).toBe("offline");
+    actor.send({ type: "SAVE" });
+    expect(actor.getSnapshot().value).toBe("saving");
+  });
 });
 
 describe("freestyle + trust mode", () => {
@@ -233,6 +287,19 @@ describe("freestyle + trust mode", () => {
     actor.send({ type: "REVEAL" });
     expect(actor.getSnapshot().value).toBe("running");
     expect(actor.getSnapshot().context.revealed).toBe(true);
+  });
+
+  it("ends exactly at zero instead of running negative", () => {
+    const actor = createActor(freestyleMachine).start();
+    actor.send({ type: "OPEN", moveIds: ["m1"], roundSeconds: 90 });
+    actor.send({ type: "ARM" });
+    actor.send({ type: "START_ROUND" });
+    actor.send({ type: "TICK", seconds: 90 });
+    expect(actor.getSnapshot().value).toBe("review");
+    expect(actor.getSnapshot().context.remaining).toBe(0);
+    expect(actor.getSnapshot().context.elapsedSec).toBe(90);
+    actor.send({ type: "TICK", seconds: 10 });
+    expect(actor.getSnapshot().context.remaining).toBe(0);
   });
 });
 
@@ -254,6 +321,22 @@ describe("search", () => {
     expect(actor.getSnapshot().context.focusedIndex).toBe(1);
     actor.send({ type: "MOVE_UP" });
     actor.send({ type: "MOVE_UP" });
+    expect(actor.getSnapshot().context.focusedIndex).toBe(0);
+  });
+
+  it("resets focus when the scope changes", () => {
+    const actor = createActor(searchMachine).start();
+    actor.send({ type: "OPEN" });
+    actor.send({ type: "SET_QUERY", query: "w" });
+    actor.send({
+      type: "SET_RESULTS",
+      results: [
+        { id: "1", kind: "move", title: "Windmill", detail: "", href: "/move/1" },
+        { id: "2", kind: "move", title: "Window", detail: "", href: "/move/2" },
+      ],
+    });
+    actor.send({ type: "MOVE_DOWN" });
+    actor.send({ type: "SET_SCOPE", scope: "moves" });
     expect(actor.getSnapshot().context.focusedIndex).toBe(0);
   });
 
@@ -342,6 +425,17 @@ describe("onboarding + auth", () => {
     expect(actor.getSnapshot().value).toBe("identity");
     expect(actor.getSnapshot().context.displayName).toBe("Thai-Rock");
     expect(actor.getSnapshot().context.birthDate).toBe("2004-05-01");
+  });
+
+  it("skips every question and still reaches a usable book", () => {
+    const actor = createActor(onboardingMachine).start();
+    actor.send({ type: "SET_BIRTH", birthDate: "2004-05-01" });
+    actor.send({ type: "SKIP" });
+    expect(actor.getSnapshot().value).toBe("ready");
+    expect(actor.getSnapshot().context.skipped).toBe(true);
+    expect(actor.getSnapshot().context.displayName).toBe("");
+    actor.send({ type: "RESET" });
+    expect(actor.getSnapshot().context.birthDate).toBeNull();
   });
 
   it("ignores an invalid email and never links without verification", () => {

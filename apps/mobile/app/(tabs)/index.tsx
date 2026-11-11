@@ -8,6 +8,7 @@ import {
   decayState,
   stageFor,
   today as todayOf,
+  weekDays,
   weekSummary,
   type ISODate,
   type SessionKind,
@@ -39,6 +40,7 @@ import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { AppBar } from "../../src/components/AppBar";
 import { MonthSheet, WeekStrip } from "../../src/components/WeekStrip";
+import { plural } from "../../src/lib/copy";
 import { useBook } from "../../src/providers/AppProvider";
 
 const KIND_LABEL: Record<SessionKind, string> = {
@@ -68,21 +70,6 @@ export default function HomeScreen() {
   const pinnedNote = book.notes.find((note) => note.pinned);
   const date = fromISODate(selected);
 
-  if (activeMoves.length === 0) {
-    return (
-      <Screen>
-        <AppBar />
-        <Gutter />
-        <EmptyState
-          icon="moves"
-          title="Start your vocabulary"
-          description="Your book is empty by design. Add the first move you actually own — the app never generates one for you."
-          action={<Button label="Add your first move" icon="add" onPress={() => router.push("/move/new")} />}
-        />
-      </Screen>
-    );
-  }
-
   return (
     <Screen footer={null}>
       <AppBar />
@@ -95,47 +82,65 @@ export default function HomeScreen() {
             <Icon name="down" size={16} tone="textMuted" />
           </Row>
         </Pressable>
-        <Badge label={`${steady.sessionsLast28} sessions · 28d`} />
+        <Badge label={`${plural(steady.sessionsLast28, "session")} · 28d`} />
       </Row>
 
       <Gutter size="3" />
       <WeekStrip book={book} selected={selected} onSelect={setSelected} todayIso={todayIso} />
 
-      <Gutter size="3" />
-      <Muted>Add your daily habits, notes and pin tasks for the day.</Muted>
-
       <Gutter size="4" />
-      <Surface rail="accent" p="4" gap="2" onPress={() => router.push("/log/training")}>
+      <Surface
+        rail="accent"
+        p="4"
+        gap="2"
+        onPress={() =>
+          router.push({ pathname: "/log/training", params: { date: selected } })
+        }
+      >
         <Row justify="space-between" align="center">
-          <Text variant="micro" style={{ color: colors.accent }}>
-            {selected === todayIso ? "TODAY" : "SELECTED DAY"} · {dayLabel(selected)}
+          <Text variant="micro" color="accent">
+            {selected === todayIso ? "Today" : "Selected day"} · {dayLabel(selected)}
           </Text>
           <Icon name="next" size={16} tone="textFaint" />
         </Row>
-        <Heading>Log today</Heading>
-        <Muted>Record training, a battle or a rest day</Muted>
+        <Heading>{selected === todayIso ? "Log today" : "Log this day"}</Heading>
+        <Muted>Training, a battle, conditioning or rest</Muted>
       </Surface>
+
+      {activeMoves.length === 0 ? (
+        <>
+          <Gutter size="3" />
+          <EmptyState
+            icon="moves"
+            title="The book starts empty"
+            description="Add the first move you own. The app never invents one for you."
+            action={
+              <Button label="Add a move" onPress={() => router.push("/move/new")} />
+            }
+          />
+        </>
+      ) : null}
 
       {injuries.length > 0 ? (
         <>
           <Gutter size="3" />
           <Surface rail="warning" p="3" gap="1">
             <Row justify="space-between" align="center">
-              <Label>MANAGING</Label>
-              <Badge label="active injury" tone="warning" />
+              <Label>Managing</Label>
+              <Badge label="Active injury" tone="warning" />
             </Row>
             {injuries.map((injury) => (
-              <Row key={injury.id} justify="space-between" align="center">
+              <Box key={injury.id} gap="1" style={{ marginTop: 6 }}>
                 <Body>{injury.label}</Body>
                 <Muted>{injury.note || `since ${injury.startedAt}`}</Muted>
-              </Row>
+              </Box>
             ))}
           </Surface>
         </>
       ) : null}
 
       <Gutter size="6" />
-      <SectionHeader title={selected === todayIso ? "TODAY'S LOG" : "LOG"} />
+      <SectionHeader title={selected === todayIso ? "Today's log" : "Log"} />
       <Gutter size="2" />
       {day.length === 0 ? (
         <Surface tone="bg" p="4">
@@ -150,7 +155,7 @@ export default function HomeScreen() {
               title={KIND_LABEL[session.kind]}
               detail={
                 session.note ||
-                `${session.durationMin} min${session.moveIds.length ? ` · ${session.moveIds.length} moves` : ""}`
+                `${session.durationMin} min${session.moveIds.length ? ` · ${plural(session.moveIds.length, "move")}` : ""}`
               }
               trailing={
                 <Box align="flex-end" gap="1">
@@ -166,18 +171,18 @@ export default function HomeScreen() {
       )}
 
       <Gutter size="6" />
-      <SectionHeader title="THIS WEEK" action="REPORT" onAction={() => router.push("/reports")} />
+      <SectionHeader title="This week" action="Report" onAction={() => router.push("/reports")} />
       <Gutter size="2" />
       <Surface p="4" gap="3">
         <Row justify="space-between" align="flex-end">
           <Box gap="1">
             <Text variant="numeric">{week.sessions}</Text>
-            <Label>SESSIONS</Label>
+            <Label>Sessions</Label>
           </Box>
           <Box gap="2" flex={1} style={{ paddingLeft: 24 }}>
             <Row justify="space-between">
               <Muted>{week.minutes} min on the floor</Muted>
-              <Muted>{week.reps} reps</Muted>
+              <Muted>{plural(week.reps, "rep")}</Muted>
             </Row>
             <Meter value={Math.min(100, (week.sessions / 7) * 100)} />
             <Muted>{steady.perWeek} sessions / week average over 4 weeks</Muted>
@@ -188,11 +193,15 @@ export default function HomeScreen() {
       </Surface>
 
       <Gutter size="6" />
-      <SectionHeader title="GAP" action="ALL" onAction={() => router.push("/reports")} />
+      <SectionHeader title="Gap" />
       <Gutter size="2" />
       {gap.length === 0 ? (
         <Surface tone="bg" p="4">
-          <Muted>Nothing is slipping. Every move you own has been touched inside its grace window.</Muted>
+          <Muted>
+            {activeMoves.length === 0
+              ? "No moves to watch yet."
+              : "Nothing is slipping. Every move you own has been touched inside its grace window."}
+          </Muted>
         </Surface>
       ) : (
         <Box gap="2">
@@ -217,7 +226,7 @@ export default function HomeScreen() {
       {book.habits.length > 0 ? (
         <>
           <Gutter size="6" />
-          <SectionHeader title="HABITS" />
+          <SectionHeader title="Habits" />
           <Gutter size="2" />
           <Surface p="0" gap="0">
             {book.habits.map((habit, index) => {
@@ -228,7 +237,10 @@ export default function HomeScreen() {
                   <Row justify="space-between" align="center" p="4">
                     <Body>{habit.name}</Body>
                     <Row gap="2" align="center">
-                      <Muted>{habit.checkins.length}/{habit.perWeek} this week</Muted>
+                      <Muted>
+                        {habit.checkins.filter((date) => weekDays(selected).includes(date)).length}/
+                        {habit.perWeek} this week
+                      </Muted>
                       <Pressable
                         onPress={() => store.toggleHabit(habit.id, selected)}
                         accessibilityLabel={`Toggle ${habit.name}`}
@@ -260,7 +272,7 @@ export default function HomeScreen() {
       {pinnedNote ? (
         <>
           <Gutter size="6" />
-          <SectionHeader title="PINNED" />
+          <SectionHeader title="Pinned" />
           <Gutter size="2" />
           <Surface p="4" gap="2">
             <Body>{pinnedNote.body}</Body>

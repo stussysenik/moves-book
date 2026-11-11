@@ -75,6 +75,11 @@ export const drillMachine = setup({
   states: {
     idle: {
       on: {
+        SET_TARGET: {
+          actions: assign({
+            target: ({ event }) => (event.type === "SET_TARGET" ? event.target : null),
+          }),
+        },
         START: {
           target: "running",
           actions: assign({

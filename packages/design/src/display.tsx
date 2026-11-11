@@ -1,18 +1,29 @@
 import { Feather } from "@expo/vector-icons";
 import type { ReactNode } from "react";
-import { Modal, Pressable as RNPressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable as RNPressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Line, Polygon, Text as SvgText } from "react-native-svg";
-import { Box, Divider, Row } from "./layout";
-import { Pressable } from "./controls";
+import { Button, IconButton, Pressable } from "./controls";
 import { resolveIcon, type AnyIconName } from "./icons";
+import { Box, Divider, Row } from "./layout";
 import { useMotionEnabled, useTheme } from "./theme";
 import { Body, Label, Muted, Text } from "./typography";
-import { BORDER, MOTION, RADIUS, space, type ColorToken } from "./tokens";
+import { BORDER, HIT, MOTION, RADIUS, space, type ColorToken } from "./tokens";
 
 /**
- * The workhorse card: a hairline surface with an optional 3pt accent rail.
- * That rail is the app's one recurring shape cue — it marks "this row matters".
+ * The workhorse card: one hairline, one radius, no shadow. A rail is the only
+ * recurring accent shape and marks a row that carries status.
  */
 export function Surface({
   children,
@@ -32,7 +43,8 @@ export function Surface({
   style?: StyleProp<ViewStyle>;
 }) {
   const { colors } = useTheme();
-  const background = tone === "raised" ? colors.surfaceRaised : tone === "bg" ? colors.bg : colors.surface;
+  const background =
+    tone === "raised" ? colors.surfaceRaised : tone === "bg" ? colors.bg : colors.surface;
   const card = (
     <View
       style={[
@@ -47,7 +59,7 @@ export function Surface({
         style,
       ]}
     >
-      {rail ? <View style={{ width: 3, backgroundColor: colors[rail] }} /> : null}
+      {rail ? <View style={{ width: BORDER.rail, backgroundColor: colors[rail] }} /> : null}
       <Box flex={1} p={p} gap={gap}>
         {children}
       </Box>
@@ -55,9 +67,52 @@ export function Surface({
   );
   if (!onPress) return card;
   return (
-    <Pressable onPress={onPress} haptic="medium">
+    <Pressable onPress={onPress} haptic="light">
       {card}
     </Pressable>
+  );
+}
+
+/** Consistent route header: back or close on the left, actions on the right. */
+export function PageHeader({
+  title,
+  subtitle,
+  onBack,
+  close = false,
+  backLabel,
+  right,
+}: {
+  title: string;
+  subtitle?: string;
+  onBack?: () => void;
+  close?: boolean;
+  backLabel?: string;
+  right?: ReactNode;
+}) {
+  return (
+    <Box gap="1" style={{ paddingTop: space("1") }}>
+      <Row justify="space-between" align="center" style={{ minHeight: HIT.min + 8, gap: space("2") }}>
+        <Row align="center" gap="2" flex={1}>
+          {onBack ? (
+            <IconButton
+              icon={close ? "close" : "back"}
+              label={backLabel ?? (close ? "Close" : "Back")}
+              onPress={onBack}
+              size="md"
+            />
+          ) : null}
+          <Text variant="heading" numberOfLines={1} style={{ flexShrink: 1 }}>
+            {title}
+          </Text>
+        </Row>
+        {right}
+      </Row>
+      {subtitle ? (
+        <Text variant="bodySm" color="textMuted">
+          {subtitle}
+        </Text>
+      ) : null}
+    </Box>
   );
 }
 
@@ -71,11 +126,17 @@ export function SectionHeader({
   onAction?: () => void;
 }) {
   return (
-    <Row justify="space-between" align="center" style={{ minHeight: 32 }}>
-      <Text variant="label" color="textFaint">{title}</Text>
+    <Row justify="space-between" align="center" style={{ minHeight: 40 }}>
+      <Text variant="bodySm" color="textMuted" weight="600">
+        {title}
+      </Text>
       {action ? (
-        <Pressable onPress={onAction} accessibilityLabel={action} haptic="none">
-          <Text variant="label" color="textMuted">{action}</Text>
+        <Pressable onPress={onAction} accessibilityLabel={action} haptic="none" hitSlop={4}>
+          <View style={{ minHeight: HIT.min, justifyContent: "center" }}>
+            <Text variant="bodySm" color="text" weight="600">
+              {action}
+            </Text>
+          </View>
         </Pressable>
       ) : null}
     </Row>
@@ -95,27 +156,56 @@ export function Stat({
 }) {
   return (
     <Box gap="1" style={{ alignItems: align === "center" ? "center" : "flex-start", flex: 1 }}>
-      <Text variant="label" color="textFaint">{label}</Text>
-      <Text variant="title" style={{ marginTop: 2 }}>{value}</Text>
+      <Text variant="micro" color="textMuted">
+        {label}
+      </Text>
+      <Text variant="title">{value}</Text>
       {hint ? <Muted>{hint}</Muted> : null}
     </Box>
   );
 }
 
-export function Badge({ label, tone = "neutral" }: { label: string; tone?: "neutral" | "accent" | "warning" }) {
+export function Badge({
+  label,
+  tone = "neutral",
+}: {
+  label: string;
+  tone?: "neutral" | "accent" | "warning" | "danger" | "success";
+}) {
   const { colors } = useTheme();
-  const color = tone === "accent" ? colors.accent : tone === "warning" ? colors.warning : colors.textMuted;
+  const color =
+    tone === "accent"
+      ? colors.accent
+      : tone === "warning"
+        ? colors.warning
+        : tone === "danger"
+          ? colors.danger
+          : tone === "success"
+            ? colors.success
+            : colors.textMuted;
+  const background =
+    tone === "accent"
+      ? colors.accentSoft
+      : tone === "warning"
+        ? colors.warningSoft
+        : tone === "danger"
+          ? colors.dangerSoft
+          : tone === "success"
+            ? colors.successSoft
+            : colors.surfaceRaised;
   return (
     <View
       style={{
-        borderWidth: BORDER.hairline,
-        borderColor: tone === "accent" ? colors.accent : colors.border,
-        borderRadius: RADIUS.sm,
+        backgroundColor: background,
+        borderRadius: RADIUS.pill,
         paddingHorizontal: space("2"),
-        paddingVertical: 3,
+        minHeight: 24,
+        justifyContent: "center",
       }}
     >
-      <Text variant="micro" style={{ color }}>{label}</Text>
+      <Text variant="micro" style={{ color }} weight="600" numberOfLines={1}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -124,8 +214,17 @@ export function Meter({ value, tone = "accent" }: { value: number; tone?: ColorT
   const { colors } = useTheme();
   const pct = Math.max(0, Math.min(100, value));
   return (
-    <View style={{ height: 4, backgroundColor: colors.surfaceRaised, borderRadius: RADIUS.pill, overflow: "hidden" }}>
-      <View style={{ width: `${pct}%`, height: "100%", backgroundColor: colors[tone], borderRadius: RADIUS.pill }} />
+    <View
+      style={{
+        height: 6,
+        backgroundColor: colors.surfaceRaised,
+        borderRadius: RADIUS.pill,
+        overflow: "hidden",
+      }}
+    >
+      <View
+        style={{ width: `${pct}%`, height: "100%", backgroundColor: colors[tone], borderRadius: RADIUS.pill }}
+      />
     </View>
   );
 }
@@ -155,7 +254,14 @@ export function LevelDial({
   return (
     <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
       <Svg width={size} height={size} style={{ position: "absolute" }}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.surfaceRaised} strokeWidth={stroke} fill="none" />
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={colors.surfaceRaised}
+          strokeWidth={stroke}
+          fill="none"
+        />
         <Circle
           cx={size / 2}
           cy={size / 2}
@@ -179,8 +285,14 @@ export function LevelDial({
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
       </Svg>
-      <Text variant="title" align="center">{Math.round(clamped)}</Text>
-      {caption ? <Text variant="micro" color="textFaint" align="center">{caption}</Text> : null}
+      <Text variant="title" align="center">
+        {Math.round(clamped)}
+      </Text>
+      {caption ? (
+        <Text variant="micro" color="textFaint" align="center">
+          {caption}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -205,7 +317,7 @@ export function Radar({
   const { colors } = useTheme();
   if (axes.length < 3) return null;
   const center = size / 2;
-  const radius = center - 30;
+  const radius = center - 34;
   const count = axes.length;
   const point = (index: number, ratio: number) => {
     const angle = (Math.PI * 2 * index) / count - Math.PI / 2;
@@ -245,7 +357,17 @@ export function Radar({
         ))}
         {axes.map((axis, index) => {
           const p = point(index, 1);
-          return <Line key={axis.label} x1={center} y1={center} x2={p.x} y2={p.y} stroke={colors.border} strokeWidth={1} />;
+          return (
+            <Line
+              key={axis.label}
+              x1={center}
+              y1={center}
+              x2={p.x}
+              y2={p.y}
+              stroke={colors.border}
+              strokeWidth={1}
+            />
+          );
         })}
         {previous ? (
           <Polygon
@@ -259,23 +381,23 @@ export function Radar({
         <Polygon
           points={shape.map((p) => `${p.x},${p.y}`).join(" ")}
           fill={colors.accent}
-          fillOpacity={0.16}
+          fillOpacity={0.14}
           stroke={colors.accent}
           strokeWidth={1.5}
         />
         {axes.map((axis, index) => {
-          const p = point(index, 1.16);
+          const p = point(index, 1.18);
           return (
             <SvgText
               key={`${axis.label}-label`}
               x={p.x}
               y={p.y + 3}
               fill={colors.textMuted}
-              fontSize={9}
+              fontSize={10}
               fontWeight="600"
               textAnchor="middle"
             >
-              {axis.label.toUpperCase()}
+              {axis.label}
             </SvgText>
           );
         })}
@@ -297,22 +419,31 @@ export function EmptyState({
 }) {
   const { colors } = useTheme();
   return (
-    <Box align="center" gap="4" py="12">
+    <Box align="center" gap="4" py="10">
       <View
         style={{
-          width: 96,
-          height: 96,
+          width: 64,
+          height: 64,
           borderRadius: RADIUS.pill,
           backgroundColor: colors.surfaceRaised,
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        <Feather name={resolveIcon(icon)} size={34} color={colors.accent} />
+        <Feather name={resolveIcon(icon)} size={26} color={colors.accent} />
       </View>
       <Box align="center" gap="2">
-        <Text variant="title" align="center">{title}</Text>
-        <Muted style={{ textAlign: "center", maxWidth: 320 }}>{description}</Muted>
+        <Text variant="heading" align="center">
+          {title}
+        </Text>
+        <Text
+          variant="bodySm"
+          color="textMuted"
+          align="center"
+          style={{ maxWidth: 320 }}
+        >
+          {description}
+        </Text>
       </Box>
       {action}
     </Box>
@@ -327,6 +458,7 @@ export function ListRow({
   rail,
   onPress,
   right,
+  selected = false,
 }: {
   leading?: ReactNode;
   title: string;
@@ -335,25 +467,60 @@ export function ListRow({
   rail?: ColorToken;
   onPress?: () => void;
   right?: ReactNode;
+  selected?: boolean;
 }) {
   const { colors } = useTheme();
   const inner = (
-    <Row align="center" gap="3" p="4" style={{ backgroundColor: colors.surface, borderRadius: RADIUS.lg, borderWidth: BORDER.hairline, borderColor: colors.border, overflow: "hidden" }}>
-      {rail ? <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 3, backgroundColor: colors[rail] }} /> : null}
-      {leading ? <View style={{ marginLeft: rail ? space("2") : 0 }}>{leading}</View> : null}
+    <Row
+      align="center"
+      gap="3"
+      style={{
+        minHeight: 56,
+        paddingVertical: space("3"),
+        paddingHorizontal: selected ? space("3") : 0,
+        borderRadius: selected ? RADIUS.md : 0,
+        backgroundColor: selected ? colors.accentSoft : "transparent",
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: colors.border,
+      }}
+    >
+      {rail ? (
+        <View
+          style={{
+            width: BORDER.rail,
+            alignSelf: "stretch",
+            borderRadius: 2,
+            backgroundColor: colors[rail],
+          }}
+        />
+      ) : null}
+      {leading ? <View>{leading}</View> : null}
       <Box flex={1} gap="1">
-        <Text variant="subheading" weight="600" numberOfLines={1}>{title}</Text>
-        {detail ? <Muted numberOfLines={2}>{detail}</Muted> : null}
+        <Text variant="subheading" weight="600" numberOfLines={1}>
+          {title}
+        </Text>
+        {detail ? (
+          <Text variant="bodySm" color="textMuted" numberOfLines={2}>
+            {detail}
+          </Text>
+        ) : null}
       </Box>
       {trailing}
       {right}
     </Row>
   );
   if (!onPress) return inner;
-  return <Pressable onPress={onPress} haptic="light">{inner}</Pressable>;
+  return (
+    <Pressable onPress={onPress} haptic="light" selected={selected}>
+      {inner}
+    </Pressable>
+  );
 }
 
-/** Bottom sheet used for pickers, logs and the month calendar. */
+/**
+ * Bottom sheet. One scroll container, safe-area footer, and a keyboard that
+ * lifts the whole surface rather than covering the field you are typing in.
+ */
 export function Sheet({
   open,
   onClose,
@@ -371,10 +538,14 @@ export function Sheet({
 }) {
   const { colors } = useTheme();
   const motion = useMotionEnabled();
+  const insets = useSafeAreaInsets();
   if (!open) return null;
   return (
     <Modal transparent visible animationType="none" onRequestClose={onClose} statusBarTranslucent>
-      <View style={{ flex: 1, justifyContent: "flex-end" }}>
+      <KeyboardAvoidingView
+        style={{ flex: 1, justifyContent: "flex-end" }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
         <Animated.View
           entering={motion ? FadeIn.duration(MOTION.fast) : undefined}
           exiting={motion ? FadeOut.duration(MOTION.fast) : undefined}
@@ -390,6 +561,7 @@ export function Sheet({
           <RNPressable accessibilityLabel="Close sheet" style={{ flex: 1 }} onPress={onClose} />
         </Animated.View>
         <Animated.View
+          accessibilityViewIsModal
           entering={motion ? SlideInDown.duration(MOTION.base) : undefined}
           exiting={motion ? SlideOutDown.duration(MOTION.fast) : undefined}
           style={{
@@ -400,22 +572,91 @@ export function Sheet({
             borderColor: colors.border,
             maxHeight: "92%",
             height,
+            width: "100%",
+            maxWidth: 640,
+            alignSelf: "center",
+            overflow: "hidden",
           }}
         >
-          <Box p="4" gap="3">
-            <Row justify="space-between" align="center">
-              <Text variant="title">{title}</Text>
-              <Pressable onPress={onClose} accessibilityLabel="Close" haptic="light">
-                <Feather name="x" size={20} color={colors.textMuted} />
-              </Pressable>
-            </Row>
-            <Divider />
-          </Box>
-          <Box p="4" gap="4" style={{ flexShrink: 1 }}>{children}</Box>
-          {footer ? <Box p="4">{footer}</Box> : null}
+          <View style={{ alignItems: "center", paddingTop: space("2") }}>
+            <View
+              style={{
+                width: 36,
+                height: 4,
+                borderRadius: 2,
+                backgroundColor: colors.borderStrong,
+              }}
+            />
+          </View>
+          <Row justify="space-between" align="center" style={{ paddingHorizontal: space("4"), paddingTop: space("3") }}>
+            <Text variant="heading" numberOfLines={1} style={{ flex: 1 }}>
+              {title}
+            </Text>
+            <IconButton icon="close" label="Close" onPress={onClose} />
+          </Row>
+          <ScrollView
+            style={{ flexShrink: 1 }}
+            contentContainerStyle={{
+              paddingHorizontal: space("4"),
+              paddingTop: space("3"),
+              paddingBottom: space("4"),
+            }}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            <Box gap="4">{children}</Box>
+          </ScrollView>
+          {footer ? (
+            <View
+              style={{
+                paddingHorizontal: space("4"),
+                paddingTop: space("3"),
+                paddingBottom: Math.max(insets.bottom, space("3")),
+                borderTopWidth: StyleSheet.hairlineWidth,
+                borderTopColor: colors.border,
+              }}
+            >
+              {footer}
+            </View>
+          ) : (
+            <View style={{ height: Math.max(insets.bottom, space("2")) }} />
+          )}
         </Animated.View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
+  );
+}
+
+/** A two-action confirmation for anything destructive. */
+export function ConfirmDialog({
+  open,
+  onClose,
+  title,
+  body,
+  confirmLabel = "Delete",
+  onConfirm,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  body: string;
+  confirmLabel?: string;
+  onConfirm: () => void;
+}) {
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={title}
+      footer={
+        <Row gap="2">
+          <Button label="Cancel" variant="secondary" style={{ flex: 1 }} onPress={onClose} />
+          <Button label={confirmLabel} variant="danger" style={{ flex: 1 }} onPress={onConfirm} />
+        </Row>
+      }
+    >
+      <Muted>{body}</Muted>
+    </Sheet>
   );
 }
 
@@ -435,9 +676,13 @@ export function ProgressDot({ filled, tone = "accent" }: { filled: boolean; tone
 
 export function KeyValue({ label, value }: { label: string; value: string }) {
   return (
-    <Row justify="space-between" align="center" p="3">
-      <Label>{label}</Label>
-      <Body color="text">{value}</Body>
+    <Row justify="space-between" align="center" p="3" style={{ minHeight: HIT.min }}>
+      <Text variant="bodySm" color="textMuted">
+        {label}
+      </Text>
+      <Body color="text" numberOfLines={1} style={{ maxWidth: "65%", textAlign: "right" }}>
+        {value}
+      </Body>
     </Row>
   );
 }

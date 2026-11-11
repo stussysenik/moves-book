@@ -2,24 +2,24 @@ import { buildSearchIndex, searchBook, searchMachine, type SearchScope } from "@
 import {
   Badge,
   Box,
-  Body,
   Chip,
   EmptyState,
-  Field,
   Gutter,
   Heading,
   Icon,
   IconButton,
   Muted,
   Pressable,
+  RADIUS,
   Row,
   Screen,
   Surface,
   Text,
+  space,
   useTheme,
 } from "@movesbook/design";
 import { router } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { TextInput, View } from "react-native";
 import type { ComponentRef } from "react";
 import { useMachine } from "../src/lib/useMachine";
@@ -45,7 +45,7 @@ export default function SearchScreen() {
   const { book } = useBook();
   const { colors } = useTheme();
   const [snapshot, send] = useMachine(searchMachine);
-  const [query, setQuery] = useState("");
+  const query = snapshot.context.query;
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const index = useMemo(() => buildSearchIndex(book), [book]);
   const results = useMemo(
@@ -54,7 +54,10 @@ export default function SearchScreen() {
   );
 
   useEffect(() => {
+    send({ type: "OPEN" });
     inputRef.current?.focus();
+    // The machine is the query's single owner; reopening keeps the last query.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -74,24 +77,27 @@ export default function SearchScreen() {
         style={{
           borderWidth: 1,
           borderColor: colors.border,
-          borderRadius: 10,
+          borderRadius: RADIUS.md,
           backgroundColor: colors.surface,
-          paddingHorizontal: 12,
-          height: 48,
+          paddingHorizontal: space("3"),
+          height: space("12"),
         }}
       >
         <Icon name="search" size={16} tone="textFaint" />
         <TextInput
           ref={inputRef}
           value={query}
-          onChangeText={(next) => {
-            setQuery(next);
-            send({ type: "SET_QUERY", query: next });
+          onChangeText={(next) => send({ type: "SET_QUERY", query: next })}
+          onKeyPress={({ nativeEvent }) => {
+            if (nativeEvent.key === "ArrowDown") send({ type: "MOVE_DOWN" });
+            if (nativeEvent.key === "ArrowUp") send({ type: "MOVE_UP" });
           }}
-          placeholder="Search your notes, journals, plans…"
+          placeholder="Search moves, sets, notes and features"
           placeholderTextColor={colors.textFaint}
-          style={{ flex: 1, color: colors.text, fontSize: 15 }}
-          accessibilityLabel="Search everything"
+          style={{ flex: 1, color: colors.text, fontSize: 16 }}
+          accessibilityLabel="Search your book"
+          autoCorrect={false}
+          returnKeyType="search"
         />
       </Row>
 
@@ -112,14 +118,14 @@ export default function SearchScreen() {
         query.trim().length === 0 ? (
           <EmptyState
             icon="search"
-            title="Your textstream"
-            description="Every move, set and session — and every word you ever wrote. Start typing."
+            title="Search the book"
+            description="Moves, sets, sessions, notes and features. All of it stays on this device."
           />
         ) : (
           <EmptyState
             icon="search"
             title="No matches"
-            description="Nothing in the book answers to that. Try a move name, a category, or a word from a note."
+            description="Try a move name, a category, or a word from a note."
           />
         )
       ) : (
@@ -131,7 +137,8 @@ export default function SearchScreen() {
                 key={result.id}
                 onPress={() => {
                   send({ type: "SELECT", index });
-                  router.push(result.href as Parameters<typeof router.push>[0]);
+                  send({ type: "RUN_SUCCEEDED" });
+                  router.replace(result.href as Parameters<typeof router.replace>[0]);
                 }}
                 accessibilityLabel={result.title}
               >
@@ -140,7 +147,7 @@ export default function SearchScreen() {
                     borderWidth: 1,
                     borderColor: focused ? colors.accent : colors.border,
                     backgroundColor: colors.surface,
-                    borderRadius: 10,
+                    borderRadius: RADIUS.md,
                   }}
                 >
                   <Row p="3" gap="3" align="center">
@@ -160,24 +167,22 @@ export default function SearchScreen() {
 
       <Gutter size="4" />
       <Surface tone="bg" p="3">
-        <Row justify="space-between">
-          <Row gap="2" align="center">
-            <Icon name="arrowUp" size={14} tone="textFaint" />
-            <Muted>Focus follows the list, no wrap</Muted>
-          </Row>
+        <Row justify="space-between" align="center">
+          <Muted>Search reads only this device.</Muted>
           <Row gap="2">
             <Pressable onPress={() => send({ type: "MOVE_UP" })} accessibilityLabel="Previous result">
-              <Text variant="label" color="textMuted">↑</Text>
+              <Text variant="label" color="textMuted">
+                ↑
+              </Text>
             </Pressable>
             <Pressable onPress={() => send({ type: "MOVE_DOWN" })} accessibilityLabel="Next result">
-              <Text variant="label" color="textMuted">↓</Text>
+              <Text variant="label" color="textMuted">
+                ↓
+              </Text>
             </Pressable>
           </Row>
         </Row>
       </Surface>
-      <Gutter size="6" />
-      <Field label="SCOPE" value={snapshot.context.scope} editable={false} />
-      <Muted>Search reads the local book. Nothing leaves the device.</Muted>
     </Screen>
   );
 }

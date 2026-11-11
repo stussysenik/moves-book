@@ -1,4 +1,4 @@
-import type { PremiumFeature } from "@movesbook/core";
+import { today, type PremiumFeature } from "@movesbook/core";
 import { Button, Box, Divider, Heading, Muted, Row, Sheet, Text, useTheme } from "@movesbook/design";
 import { useState } from "react";
 import { useMachine } from "../lib/useMachine";
@@ -23,7 +23,7 @@ export function usePremium(): { entitled: boolean; request: (feature: PremiumFea
     book.settings.premium === "premium" ||
     (book.settings.premium === "trial" &&
       Boolean(book.settings.trialEndsAt) &&
-      book.settings.trialEndsAt! >= book.profile.startedAt);
+      book.settings.trialEndsAt! >= today());
 
   return {
     entitled: entitled || snapshot.context.entitled,

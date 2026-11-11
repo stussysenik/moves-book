@@ -8,6 +8,8 @@ export interface OnboardingContext {
   step: OnboardingStep;
   birthDate: ISODate | null;
   displayName: string;
+  /** True when the user chose to enter an empty book without answering anything. */
+  skipped: boolean;
   /** History of visited steps, so Back returns where the user actually was. */
   trail: OnboardingStep[];
 }
@@ -15,6 +17,7 @@ export interface OnboardingContext {
 export type OnboardingEvent =
   | { type: "NEXT" }
   | { type: "BACK" }
+  | { type: "SKIP" }
   | { type: "SET_BIRTH"; birthDate: ISODate | null }
   | { type: "SET_NAME"; displayName: string }
   | { type: "RESET" };
@@ -23,11 +26,12 @@ export const onboardingSpec = spec({
   id: "onboarding",
   title: "Onboarding",
   purpose:
-    "Three honest steps from 'your book is empty' to a usable book. Birth date is optional and never blocks; the name is the only required input and even that can be skipped.",
+    "Three optional steps from a new install to a usable empty book. Every answer can be skipped; the book never blocks on an identity it does not need.",
   invariants: [
     "Back returns to the previously visited step, not a hardcoded predecessor.",
     "The trail never contains duplicates and always ends at the current step.",
     "Ready is unreachable before identity; identity is reachable without a birth date.",
+    "SKIP reaches ready from any step and records that nothing was answered.",
   ],
   states: [
     { name: "birth", summary: "Optional birth date, used only for age-appropriate tone." },
@@ -37,6 +41,7 @@ export const onboardingSpec = spec({
   events: [
     { type: "NEXT", summary: "Advance to the next step." },
     { type: "BACK", summary: "Return to the last visited step." },
+    { type: "SKIP", summary: "Open an empty book now; every answer stays empty." },
     { type: "SET_BIRTH", summary: "Set or clear the birth date." },
     { type: "SET_NAME", summary: "Set the display name." },
     { type: "RESET", summary: "Start over from birth." },
@@ -60,10 +65,14 @@ export const onboardingMachine = setup({
 }).createMachine({
   id: "onboarding",
   initial: "birth",
-  context: { step: "birth", birthDate: null, displayName: "", trail: ["birth"] },
+  context: { step: "birth", birthDate: null, displayName: "", skipped: false, trail: ["birth"] },
   states: {
     birth: {
       on: {
+        SKIP: {
+          target: "ready",
+          actions: assign({ step: "ready" as const, skipped: true, trail: ["birth", "ready"] }),
+        },
         SET_BIRTH: {
           actions: assign({
             birthDate: ({ event }) => (event.type === "SET_BIRTH" ? event.birthDate : null),
@@ -86,6 +95,10 @@ export const onboardingMachine = setup({
           target: "ready",
           actions: assign({ step: "ready" as const, trail: ["birth", "identity", "ready"] }),
         },
+        SKIP: {
+          target: "ready",
+          actions: assign({ step: "ready" as const, skipped: true, trail: ["birth", "ready"] }),
+        },
         BACK: {
           target: "birth",
           actions: assign({ step: "birth" as const, trail: ["birth"] }),
@@ -100,7 +113,13 @@ export const onboardingMachine = setup({
         },
         RESET: {
           target: "birth",
-          actions: assign({ step: "birth" as const, birthDate: null, displayName: "", trail: ["birth"] }),
+          actions: assign({
+            step: "birth" as const,
+            birthDate: null,
+            displayName: "",
+            skipped: false,
+            trail: ["birth"],
+          }),
         },
       },
     },

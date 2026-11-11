@@ -238,6 +238,8 @@ export interface Settings {
   reduceMotion: boolean | null;
   premium: "free" | "trial" | "premium";
   trialEndsAt: ISODate | null;
+  /** Once true, the entry point never sends the user back through onboarding. */
+  onboarded: boolean;
 }
 
 /** Everything the app persists. Server state is a projection of this + the outbox. */

@@ -20,6 +20,12 @@ export function fromISODate(iso: ISODate): Date {
   return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1);
 }
 
+/** True only for a real civil date in `YYYY-MM-DD`; rejects 2026-02-31. */
+export function isISODate(value: string): value is ISODate {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  return toISODate(fromISODate(value)) === value;
+}
+
 export function nowISO(now: Date = new Date()): ISOTimestamp {
   return now.toISOString();
 }

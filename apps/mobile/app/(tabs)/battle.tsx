@@ -1,8 +1,8 @@
 import {
   analyseRound,
-  buildSearchIndex,
   createId,
   daysBetween,
+  isISODate,
   decayState,
   planReadiness,
   ROLE_HINT,
@@ -20,12 +20,14 @@ import {
   Body,
   Button,
   Chip,
+  ConfirmDialog,
   Divider,
   EmptyState,
   Field,
   Gutter,
   Heading,
   Icon,
+  IconButton,
   Label,
   ListRow,
   Meter,
@@ -33,7 +35,6 @@ import {
   Pressable,
   Row,
   Screen,
-  SectionHeader,
   Segmented,
   Sheet,
   Stat,
@@ -42,21 +43,25 @@ import {
   Text,
   useTheme,
 } from "@movesbook/design";
-import { router } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { AppBar } from "../../src/components/AppBar";
+import { plural } from "../../src/lib/copy";
 import { useMachine } from "../../src/lib/useMachine";
 import { useBook } from "../../src/providers/AppProvider";
 
-type BattleTab = "plan" | "prep" | "freestyle" | "breakers";
+type BattleTab = "plan" | "prep" | "freestyle" | "people";
 
 export default function BattleScreen() {
   const { book, store } = useBook();
   const { colors } = useTheme();
-  const [tab, setTab] = useState<BattleTab>("plan");
-  const todayIso = store.today;
-  const activeMoves = book.moves.filter((move) => !move.archived);
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<BattleTab>(() => asBattleTab(params.tab));
+
+  useEffect(() => {
+    if (params.tab) setTab(asBattleTab(params.tab));
+  }, [params.tab]);
 
   return (
     <Screen>
@@ -65,11 +70,12 @@ export default function BattleScreen() {
       <Segmented
         value={tab}
         onChange={setTab}
+        scrollable
         options={[
           { value: "plan", label: "Plan" },
           { value: "prep", label: "Prep" },
           { value: "freestyle", label: "Freestyle" },
-          { value: "breakers", label: "Breakers" },
+          { value: "people", label: "People" },
         ]}
       />
       <Gutter size="4" />
@@ -77,7 +83,7 @@ export default function BattleScreen() {
       {tab === "plan" ? <PlanPanel /> : null}
       {tab === "prep" ? <PrepPanel /> : null}
       {tab === "freestyle" ? <FreestylePanel /> : null}
-      {tab === "breakers" ? <BreakersPanel /> : null}
+      {tab === "people" ? <PeoplePanel /> : null}
     </Screen>
   );
 }
@@ -89,6 +95,10 @@ function PlanPanel() {
   const [snapshot, send] = useMachine(battlePlanMachine);
   const [roundOpen, setRoundOpen] = useState(false);
   const [itemSheet, setItemSheet] = useState<{ entryId: string } | null>(null);
+  const [confirmRound, setConfirmRound] = useState<string | null>(null);
+  const writing = useRef(false);
+  const saving = snapshot.matches("saving");
+  const failed = snapshot.matches("error");
   const plan = book.plans[0];
   const moves = book.moves.filter((move) => !move.archived);
 
@@ -127,47 +137,67 @@ function PlanPanel() {
   const readiness = planReadiness(rounds, moves, todayIso);
   const activeRound = rounds.find((round) => round.id === snapshot.context.activeRoundId) ?? null;
 
+  useEffect(() => {
+    if (!plan || !saving || writing.current) return;
+    writing.current = true;
+    try {
+      store.savePlan({
+        id: plan.id,
+        name: snapshot.context.planName,
+        rounds: snapshot.context.rounds,
+        updatedAt: new Date().toISOString(),
+      });
+      send({ type: "SAVED" });
+    } catch (error) {
+      writing.current = false;
+      send({
+        type: "FAILED",
+        message: error instanceof Error ? error.message : "Could not save the plan.",
+      });
+    }
+  }, [plan, saving, snapshot.context.planName, snapshot.context.rounds, store, send]);
+
   return (
     <>
       <Row justify="space-between" align="flex-end">
         <Box gap="1">
-          <Label>BATTLE PLAN</Label>
+          <Label>Battle plan</Label>
           <Heading>{plan.name}</Heading>
         </Box>
         <Row gap="3">
           <Box align="center">
             <Text variant="title">{rounds.length}</Text>
-            <Text variant="micro" color="textFaint">ROUNDS</Text>
+            <Text variant="micro" color="textFaint">Rounds</Text>
           </Box>
           <Box align="center">
             <Text variant="title">{readiness.entries}</Text>
-            <Text variant="micro" color="textFaint">ENTRIES</Text>
+            <Text variant="micro" color="textFaint">Entries</Text>
           </Box>
         </Row>
       </Row>
       <Gutter size="3" />
       <Muted>
-        Build your battle strategy round by round. The arc is derived from your moves — never stored.
+        Build the battle round by round. The arc is read from your moves, never stored.
       </Muted>
 
       <Gutter size="4" />
       <Surface rail="accent" p="4" gap="1" onPress={() => router.push("/log/spar")}>
         <Row justify="space-between" align="center">
-          <Text variant="subheading" weight="700">Simulate competition</Text>
+          <Text variant="subheading" weight="700">Open spar timer</Text>
           <Icon name="trophy" size={18} tone="accent" />
         </Row>
-        <Muted>Run your planned rounds like a real battle, with the clock against you.</Muted>
+        <Muted>Run timed rounds with a partner or solo. Plan rounds stay in the book.</Muted>
       </Surface>
 
       <Gutter size="3" />
       <Surface p="4" gap="3">
         <Row justify="space-between">
-          <Label>STRENGTH</Label>
+          <Label>Strength</Label>
           <Muted>{Math.round(readiness.strength)} avg level</Muted>
         </Row>
         <Meter value={readiness.strength} />
         <Row justify="space-between">
-          <Muted>{readiness.emptyRounds} empty rounds</Muted>
+          <Muted>{plural(readiness.emptyRounds, "empty round")}</Muted>
           <Muted>{readiness.weakRounds} weak arcs</Muted>
         </Row>
       </Surface>
@@ -187,7 +217,7 @@ function PlanPanel() {
                   <Text variant="subheading" weight="700">{round.name}</Text>
                 </Row>
                 <Row gap="2" align="center">
-                  <Muted>{round.entries.length} entries</Muted>
+                  <Muted>{plural(round.entries.length, "entry", "entries")}</Muted>
                   <Icon name="next" size={16} tone="textFaint" />
                 </Row>
               </Row>
@@ -201,27 +231,32 @@ function PlanPanel() {
       </Box>
 
       <Gutter size="3" />
-      <Button
-        label="Add round"
-        variant="secondary"
-        icon="add"
-        onPress={() => send({ type: "ADD_ROUND", name: `Round ${rounds.length + 1}` })}
-      />
-      <Gutter size="2" />
-      <Button
-        label={snapshot.matches("saving") ? "Saving…" : "Save plan"}
-        loading={snapshot.matches("saving")}
-        onPress={() => {
-          send({ type: "SAVE" });
-          store.savePlan({
-            id: plan.id,
-            name: snapshot.context.planName,
-            rounds: snapshot.context.rounds,
-            updatedAt: new Date().toISOString(),
-          });
-          send({ type: "SAVED" });
-        }}
-      />
+      <Row gap="2">
+        <Button
+          label="Add round"
+          variant="secondary"
+          icon="add"
+          style={{ flex: 1 }}
+          onPress={() => send({ type: "ADD_ROUND", name: `Round ${rounds.length + 1}` })}
+        />
+        <Button
+          label={saving ? "Saving…" : failed ? "Try again" : "Save plan"}
+          style={{ flex: 1 }}
+          disabled={saving}
+          onPress={() => {
+            writing.current = false;
+            send({ type: "SAVE" });
+          }}
+        />
+      </Row>
+      {failed ? (
+        <>
+          <Gutter size="2" />
+          <Text variant="bodySm" color="danger">
+            {snapshot.context.error ?? "Could not save the plan."}
+          </Text>
+        </>
+      ) : null}
 
       <Sheet open={roundOpen} onClose={() => setRoundOpen(false)} title={activeRound?.name ?? "Round"}>
         {activeRound ? (
@@ -232,7 +267,7 @@ function PlanPanel() {
               return (
                 <Surface key={entry.id} p="3" gap="2">
                   <Row justify="space-between" align="center">
-                    <Label>ENTRY {index + 1}</Label>
+                    <Label>Entry {index + 1}</Label>
                     <Badge label={arc.feedback.label} tone={arc.feedback.tone === "warn" ? "warning" : "neutral"} />
                   </Row>
                   {entry.items.map((item) => {
@@ -262,13 +297,28 @@ function PlanPanel() {
                       </Row>
                     );
                   })}
-                  <Button
-                    label="Add move"
-                    size="sm"
-                    variant="secondary"
-                    icon="add"
-                    onPress={() => setItemSheet({ entryId: entry.id })}
-                  />
+                  <Row gap="2">
+                    <Button
+                      label="Add move"
+                      size="sm"
+                      variant="secondary"
+                      icon="add"
+                      style={{ flex: 1 }}
+                      onPress={() => setItemSheet({ entryId: entry.id })}
+                    />
+                    <Button
+                      label="Remove entry"
+                      size="sm"
+                      variant="ghost"
+                      onPress={() =>
+                        send({
+                          type: "REMOVE_ENTRY",
+                          roundId: activeRound.id,
+                          entryId: entry.id,
+                        })
+                      }
+                    />
+                  </Row>
                 </Surface>
               );
             })}
@@ -278,6 +328,13 @@ function PlanPanel() {
               icon="add"
               onPress={() => send({ type: "ADD_ENTRY", roundId: activeRound.id })}
             />
+            {rounds.length > 1 ? (
+              <Button
+                label="Remove round"
+                variant="ghost"
+                onPress={() => setConfirmRound(activeRound.id)}
+              />
+            ) : null}
           </Box>
         ) : null}
       </Sheet>
@@ -291,12 +348,25 @@ function PlanPanel() {
           }}
         />
       </Sheet>
+
+      <ConfirmDialog
+        open={confirmRound !== null}
+        onClose={() => setConfirmRound(null)}
+        title="Remove this round?"
+        body="The moves stay in your vocabulary. The round and its entries are removed from the plan."
+        confirmLabel="Remove round"
+        onConfirm={() => {
+          if (confirmRound) send({ type: "REMOVE_ROUND", roundId: confirmRound });
+          setConfirmRound(null);
+          setRoundOpen(false);
+        }}
+      />
     </>
   );
 }
 
 function MovePickerWithRole({ onPick }: { onPick: (moveId: string, role: RoundRole) => void }) {
-  const { book } = useBook();
+  const { book, store } = useBook();
   const [role, setRole] = useState<RoundRole>("flow");
   const moves = book.moves.filter((move) => !move.archived);
 
@@ -309,11 +379,11 @@ function MovePickerWithRole({ onPick }: { onPick: (moveId: string, role: RoundRo
       </Row>
       <Muted>{ROLE_HINT[role]}</Muted>
       <Box gap="2">
-        {moves.slice(0, 14).map((move) => (
+        {moves.map((move) => (
           <ListRow
             key={move.id}
             title={move.name}
-            detail={stageFor(decayState(move, book.profile.startedAt).effective)}
+            detail={stageFor(decayState(move, store.today).effective)}
             onPress={() => onPick(move.id, role)}
           />
         ))}
@@ -329,24 +399,25 @@ function PrepPanel() {
   const [name, setName] = useState("");
   const [date, setDate] = useState(todayIso);
   const [location, setLocation] = useState("");
+  const [confirmBattle, setConfirmBattle] = useState<string | null>(null);
   const upcoming = [...book.battles].sort((a, b) => a.date.localeCompare(b.date));
+  const dateValid = isISODate(date.trim());
 
   return (
     <>
-      <Muted>Track upcoming battles, prepare your game plan, and review past performances.</Muted>
+      <Muted>Dates you are dancing, and how many days are left.</Muted>
       <Gutter size="4" />
       {upcoming.length === 0 ? (
         <EmptyState
           icon="calendar"
           title="No battle on the horizon"
-          description="Add the next date you're dancing. The countdown is honest: it counts trainings, not days."
-          action={<Button label="New plan" icon="add" onPress={() => setSheet(true)} />}
+          description="Add the next date you are dancing. The countdown counts days, not practices."
+          action={<Button label="Add battle" icon="add" onPress={() => setSheet(true)} />}
         />
       ) : (
         <Box gap="3">
           {upcoming.map((battle) => {
             const days = daysBetween(todayIso, battle.date);
-            const trainings = Math.max(0, Math.round((days * 4) / 7));
             return (
               <Surface key={battle.id} rail="warning" p="4" gap="2">
                 <Row justify="space-between" align="center">
@@ -354,13 +425,20 @@ function PrepPanel() {
                     <Text variant="subheading" weight="700">{battle.name}</Text>
                     <Muted>{battle.date}{battle.location ? ` · ${battle.location}` : ""}</Muted>
                   </Box>
-                  <Box align="flex-end">
-                    <Text variant="title">{days >= 0 ? days : "—"}</Text>
-                    <Text variant="micro" color="textFaint">{days >= 0 ? "DAYS LEFT" : "PASSED"}</Text>
-                  </Box>
+                  <Row gap="2" align="center">
+                    <Box align="flex-end">
+                      <Text variant="title">{days >= 0 ? days : "—"}</Text>
+                      <Text variant="micro" color="textFaint">{days >= 0 ? "days left" : "passed"}</Text>
+                    </Box>
+                    <IconButton
+                      icon="delete"
+                      label="Remove battle"
+                      size="sm"
+                      onPress={() => setConfirmBattle(battle.id)}
+                    />
+                  </Row>
                 </Row>
                 <Divider />
-                <Muted>{trainings} trainings left if you hold four a week. Plan them, don't hope.</Muted>
                 {battle.tasks.map((task) => (
                   <Row key={task.id} justify="space-between" align="center">
                     <Body>{task.label}</Body>
@@ -370,7 +448,7 @@ function PrepPanel() {
               </Surface>
             );
           })}
-          <Button label="New plan" variant="secondary" icon="add" onPress={() => setSheet(true)} />
+          <Button label="Add battle" variant="secondary" icon="add" onPress={() => setSheet(true)} />
         </Box>
       )}
 
@@ -382,9 +460,9 @@ function PrepPanel() {
           <Button
             full
             label="Add battle"
-            disabled={!name.trim()}
+            disabled={!name.trim() || !dateValid}
             onPress={() => {
-              store.addBattle(name, date, location);
+              store.addBattle(name, date.trim(), location.trim());
               setName("");
               setLocation("");
               setSheet(false);
@@ -392,10 +470,29 @@ function PrepPanel() {
           />
         }
       >
-        <Field label="Name" placeholder="Autumn Jam" value={name} onChangeText={setName} />
-        <Field label="Date" placeholder="YYYY-MM-DD" value={date} onChangeText={setDate} />
+        <Field label="Name" placeholder="Autumn Jam" value={name} onChangeText={setName} autoFocus />
+        <Field
+          label="Date"
+          placeholder="YYYY-MM-DD"
+          value={date}
+          onChangeText={setDate}
+          error={dateValid ? null : "Use a real date, YYYY-MM-DD."}
+          keyboardType="numbers-and-punctuation"
+        />
         <Field label="Location" placeholder="Rotterdam" value={location} onChangeText={setLocation} />
       </Sheet>
+
+      <ConfirmDialog
+        open={confirmBattle !== null}
+        onClose={() => setConfirmBattle(null)}
+        title="Remove this battle?"
+        body="Only the date disappears. Your training history and plans stay in the book."
+        confirmLabel="Remove"
+        onConfirm={() => {
+          if (confirmBattle) store.removeBattle(confirmBattle);
+          setConfirmBattle(null);
+        }}
+      />
     </>
   );
 }
@@ -407,7 +504,11 @@ function FreestylePanel() {
   const [pickOpen, setPickOpen] = useState(false);
   const moves = book.moves.filter((move) => !move.archived);
   const running = snapshot.matches("running") || snapshot.matches("trusted");
-  const hidden = snapshot.matches("trusted");
+  const live = running || snapshot.matches("paused");
+  const logged = useRef(false);
+  const hidden =
+    snapshot.matches("trusted") ||
+    (snapshot.matches("paused") && snapshot.context.trustMode && !snapshot.context.revealed);
 
   useEffect(() => {
     if (!running) return;
@@ -421,30 +522,36 @@ function FreestylePanel() {
 
   return (
     <>
-      <Muted>Build freestyle lists from your move vocabulary.</Muted>
+      <Muted>Prepare a list, then dance it with or without the list in sight.</Muted>
       <Gutter size="3" />
-      <Surface rail="accent" p="4" gap="1">
-        <Row justify="space-between" align="center">
-          <Text variant="subheading" weight="700">Replay cam</Text>
-          <Icon name="video" size={18} tone="accent" />
-        </Row>
-        <Muted>Watch yourself dance a few seconds late, like a mirror with a delay.</Muted>
-      </Surface>
-
-      <Gutter size="4" />
       {snapshot.matches("closed") ? (
         <EmptyState
           icon="target"
-          title="Build your freestyle list"
-          description="The moves you want to use in your next freestyle. Add a move first."
-          action={<Button label="Add move" icon="add" onPress={() => send({ type: "OPEN", trustMode: book.settings.trustModeDefault, moveIds: [] })} />}
+          title="Build a freestyle list"
+          description="Choose from the moves you own. Trust mode can hide the list once the round starts."
+          action={
+            moves.length === 0 ? (
+              <Button label="Add a move" icon="add" onPress={() => router.push("/move/new")} />
+            ) : (
+              <Button
+                label="Start a list"
+                icon="add"
+                onPress={() =>
+                  {
+                    logged.current = false;
+                    send({ type: "OPEN", trustMode: book.settings.trustModeDefault, moveIds: [] });
+                  }
+                }
+              />
+            )
+          }
         />
       ) : null}
 
       {snapshot.matches("building") || snapshot.matches("armed") ? (
         <Box gap="3">
           <Row justify="space-between" align="center">
-            <Heading>{prepared.length} moves</Heading>
+            <Heading>{plural(prepared.length, "move")}</Heading>
             <Button label="Add" size="sm" icon="add" onPress={() => setPickOpen(true)} />
           </Row>
           <Box gap="2">
@@ -452,7 +559,7 @@ function FreestylePanel() {
               <ListRow
                 key={move!.id}
                 title={move!.name}
-                detail={stageFor(decayState(move!, book.profile.startedAt).effective)}
+                detail={stageFor(decayState(move!, store.today).effective)}
                 onPress={() => send({ type: "REMOVE_MOVE", moveId: move!.id })}
                 trailing={<Icon name="close" size={14} tone="textFaint" />}
               />
@@ -466,31 +573,25 @@ function FreestylePanel() {
             <Switch
               label="Trust mode"
               value={snapshot.context.trustMode}
-              onChange={(next) => {
-                if (snapshot.context.trustMode !== next) {
-                  send({ type: "CLOSE" });
-                  send({ type: "OPEN", moveIds: snapshot.context.moveIds, trustMode: next });
-                  send({ type: "ARM" });
-                }
-              }}
+              onChange={(trustMode) => send({ type: "SET_TRUST", trustMode })}
             />
           </Row>
           <Button
-            label="Arm round"
+            label={snapshot.matches("armed") ? "Start round" : "Arm round"}
             disabled={prepared.length === 0}
             onPress={() => {
-              send({ type: "ARM" });
-              send({ type: "START_ROUND" });
+              if (snapshot.matches("armed")) send({ type: "START_ROUND" });
+              else send({ type: "ARM" });
             }}
           />
         </Box>
       ) : null}
 
-      {running ? (
+      {live ? (
         <Box gap="4">
           <Surface p="4" gap="3">
             <Row justify="space-between" align="center">
-              <Badge label={hidden ? "trust mode" : "list visible"} tone={hidden ? "accent" : "neutral"} />
+              <Badge label={hidden ? "Trust mode" : "List visible"} tone={hidden ? "accent" : "neutral"} />
               <Text variant="numeric">{formatClock(snapshot.context.remaining)}</Text>
             </Row>
             <Meter value={(snapshot.context.remaining / Math.max(1, snapshot.context.roundSeconds)) * 100} />
@@ -547,7 +648,7 @@ function FreestylePanel() {
         <Box gap="3">
           <Heading>Round review</Heading>
           <Surface p="4" gap="2">
-            <Stat label="USED" value={`${snapshot.context.usedMoveIds.length}/${prepared.length}`} />
+            <Stat label="Used" value={`${snapshot.context.usedMoveIds.length}/${prepared.length}`} />
             <Divider />
             <Muted>
               {prepared
@@ -559,10 +660,12 @@ function FreestylePanel() {
           <Button
             label="Log freestyle"
             onPress={() => {
+              if (logged.current) return;
+              logged.current = true;
               store.logSession({
                 kind: "training",
                 date: store.today,
-                durationMin: 2,
+                durationMin: Math.max(1, Math.round(snapshot.context.elapsedSec / 60)),
                 note: "Freestyle round",
                 moveIds: snapshot.context.usedMoveIds,
                 detail: { type: "plain" },
@@ -575,13 +678,14 @@ function FreestylePanel() {
 
       <Sheet open={pickOpen} onClose={() => setPickOpen(false)} title="Add moves">
         <Box gap="2">
+          {moves.length === 0 ? <Muted>Your vocabulary is empty.</Muted> : null}
           {moves.map((move) => (
             <ListRow
               key={move.id}
               title={move.name}
               detail={stageFor(decayState(move, store.today).effective)}
               onPress={() => send({ type: "ADD_MOVE", moveId: move.id })}
-              trailing={snapshot.context.moveIds.includes(move.id) ? <Badge label="in list" tone="accent" /> : null}
+              trailing={snapshot.context.moveIds.includes(move.id) ? <Badge label="In list" tone="accent" /> : null}
             />
           ))}
         </Box>
@@ -590,11 +694,12 @@ function FreestylePanel() {
   );
 }
 
-function BreakersPanel() {
+function PeoplePanel() {
   const { book, store } = useBook();
   const [sheet, setSheet] = useState(false);
   const [name, setName] = useState("");
   const [role, setRole] = useState<"rival" | "sparring" | "crew">("rival");
+  const [confirmPerson, setConfirmPerson] = useState<string | null>(null);
 
   const groups: { role: "rival" | "sparring" | "crew"; title: string; hint: string }[] = [
     { role: "rival", title: "Rivals", hint: "Dancers you'd like to face in the cypher. Plan how you'd answer them." },
@@ -604,7 +709,7 @@ function BreakersPanel() {
 
   return (
     <>
-      <Muted>Track your rivals, sparring mates and crew.</Muted>
+      <Muted>Rivals, sparring mates and crew.</Muted>
       <Gutter size="3" />
       <Surface rail="accent" p="4" gap="1" onPress={() => router.push("/log/spar")}>
         <Row justify="space-between" align="center">
@@ -620,7 +725,7 @@ function BreakersPanel() {
           <View key={group.role}>
             <Gutter size="6" />
             <Row justify="space-between" align="center">
-              <SectionHeader title={group.title} />
+              <Text variant="heading">{group.title}</Text>
               <Button
                 label="Add"
                 size="sm"
@@ -643,9 +748,12 @@ function BreakersPanel() {
                   <Surface key={person.id} p="4" gap="1">
                     <Row justify="space-between" align="center">
                       <Text variant="subheading" weight="700">{person.name}</Text>
-                      <Pressable onPress={() => store.removePerson(person.id)} accessibilityLabel={`Remove ${person.name}`}>
-                        <Icon name="close" size={14} tone="textFaint" />
-                      </Pressable>
+                      <IconButton
+                        icon="delete"
+                        label={`Remove ${person.name}`}
+                        size="sm"
+                        onPress={() => setConfirmPerson(person.id)}
+                      />
                     </Row>
                     <Muted>{person.note || group.hint}</Muted>
                   </Surface>
@@ -659,7 +767,7 @@ function BreakersPanel() {
       <Sheet
         open={sheet}
         onClose={() => setSheet(false)}
-        title="Add breaker"
+        title="Add person"
         footer={
           <Button
             full
@@ -674,12 +782,29 @@ function BreakersPanel() {
         }
       >
         <Field label="Name" placeholder="Mika" value={name} onChangeText={setName} />
-        <Row gap="2">
+        <Row gap="2" wrap>
           {(["rival", "sparring", "crew"] as const).map((option) => (
-            <Chip key={option} label={option} active={role === option} onPress={() => setRole(option)} />
+            <Chip
+              key={option}
+              label={option === "rival" ? "Rival" : option === "sparring" ? "Sparring mate" : "Crew mate"}
+              active={role === option}
+              onPress={() => setRole(option)}
+            />
           ))}
         </Row>
       </Sheet>
+
+      <ConfirmDialog
+        open={confirmPerson !== null}
+        onClose={() => setConfirmPerson(null)}
+        title="Remove this person?"
+        body="Only the contact disappears. Sessions and sparring logs keep their history."
+        confirmLabel="Remove"
+        onConfirm={() => {
+          if (confirmPerson) store.removePerson(confirmPerson);
+          setConfirmPerson(null);
+        }}
+      />
     </>
   );
 }
@@ -689,4 +814,8 @@ function formatClock(totalSeconds: number): string {
   const minutes = Math.floor(safe / 60);
   const seconds = safe % 60;
   return `${minutes}:${`${seconds}`.padStart(2, "0")}`;
+}
+
+function asBattleTab(value: string | undefined): BattleTab {
+  return value === "prep" || value === "freestyle" || value === "people" ? value : "plan";
 }

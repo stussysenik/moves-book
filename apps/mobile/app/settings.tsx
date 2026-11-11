@@ -1,4 +1,4 @@
-import type { AccentId } from "@movesbook/core";
+import { syncMachine, type AccentId } from "@movesbook/core";
 import { createSyncClient } from "@movesbook/data";
 import {
   Badge,
@@ -6,6 +6,7 @@ import {
   Body,
   Button,
   Chip,
+  ConfirmDialog,
   Divider,
   Gutter,
   Heading,
@@ -22,12 +23,13 @@ import {
   useTheme,
 } from "@movesbook/design";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Platform, Share, View } from "react-native";
+import { useMachine } from "../src/lib/useMachine";
 import { loadSampleBook, useBook } from "../src/providers/AppProvider";
 
 const ACCENTS: { id: AccentId; label: string }[] = [
-  { id: "mono", label: "Mono" },
+  { id: "mono", label: "Ink" },
   { id: "ember", label: "Ember" },
   { id: "cobalt", label: "Cobalt" },
   { id: "moss", label: "Moss" },
@@ -39,28 +41,39 @@ export default function SettingsScreen() {
   const { book, store } = useBook();
   const { colors } = useTheme();
   const [exported, setExported] = useState(false);
-  const [syncState, setSyncState] = useState<{ status: "idle" | "busy" | "ok" | "error"; message: string }>({
-    status: "idle",
-    message: "",
-  });
+  const [confirmSample, setConfirmSample] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [syncSnapshot, syncSend] = useMachine(syncMachine);
+  const syncing = useRef(false);
   const settings = book.settings;
   const pending = store.getOutbox().length;
+  const busy = syncSnapshot.matches("syncing");
+  const failed = syncSnapshot.matches("error");
 
-  const runSync = async () => {
-    setSyncState({ status: "busy", message: "Draining the outbox…" });
+  useEffect(() => {
+    if (!busy || syncing.current) return;
+    syncing.current = true;
     const client = createSyncClient({
       baseUrl: API_URL,
       deviceId: `${book.profile.startedAt}-${Platform.OS}`,
     });
-    const result = await client.push(store.getOutbox());
-    if (result.error) {
-      setSyncState({ status: "error", message: `${result.error} — writes stay queued locally.` });
-      return;
-    }
-    // Only the entries the server acknowledged leave the outbox.
-    await store.ackOutbox(store.getOutbox().map((entry) => entry.id));
-    setSyncState({ status: "ok", message: `Synced ${result.pushed} change(s).` });
-  };
+    void (async () => {
+      const outbox = store.getOutbox();
+      const result = await client.push(outbox);
+      if (result.error) {
+        syncing.current = false;
+        syncSend({ type: "FAILED", message: result.error });
+        return;
+      }
+      await store.ackOutbox(outbox.map((entry) => entry.id));
+      syncing.current = false;
+      syncSend({
+        type: "SYNCED",
+        at: new Date().toISOString(),
+        remaining: store.getOutbox().length,
+      });
+    })();
+  }, [busy, book.profile.startedAt, store, syncSend]);
 
   return (
     <Screen>
@@ -70,22 +83,22 @@ export default function SettingsScreen() {
       </Row>
 
       <Gutter size="4" />
-      <SectionHeader title="APPEARANCE" />
+      <SectionHeader title="Appearance" />
       <Gutter size="2" />
       <Surface p="4" gap="3">
-        <Label>THEME</Label>
+        <Label>Theme</Label>
         <Row gap="2">
-          {(["dark", "light", "system"] as const).map((mode) => (
+          {(["light", "dark", "system"] as const).map((mode) => (
             <Chip
               key={mode}
-              label={mode}
+              label={mode.charAt(0).toUpperCase() + mode.slice(1)}
               active={settings.themeMode === mode}
               onPress={() => store.updateSettings({ themeMode: mode })}
             />
           ))}
         </Row>
         <Divider />
-        <Label>ACCENT SLOT</Label>
+        <Label>Accent</Label>
         <Row gap="2" wrap>
           {ACCENTS.map((accent) => (
             <Chip
@@ -96,10 +109,7 @@ export default function SettingsScreen() {
             />
           ))}
         </Row>
-        <Muted>
-          The interface is a greyscale design primitive. Swapping the accent restyles every surface without touching a
-          single component.
-        </Muted>
+        <Muted>The accent colours links, meters and selected controls. Nothing else changes.</Muted>
         <Divider />
         <Row justify="space-between" align="center">
           <Box gap="1" flex={1}>
@@ -137,40 +147,36 @@ export default function SettingsScreen() {
       </Surface>
 
       <Gutter size="6" />
-      <SectionHeader title="SYNC" />
+      <SectionHeader title="Sync" />
       <Gutter size="2" />
       <Surface p="0" gap="0">
         <KeyValue label="Status" value={pending === 0 ? "Everything local" : `${pending} pending`} />
         <Divider />
         <KeyValue label="Endpoint" value={API_URL} />
         <Divider />
-        <KeyValue label="Last synced" value={settings.trialEndsAt ? "—" : "—"} />
+        <KeyValue label="Last synced" value={syncSnapshot.context.lastSyncedAt?.slice(0, 16) ?? "Never"} />
       </Surface>
       <Gutter size="2" />
-      <Row gap="2">
-        <Button
-          label={syncState.status === "busy" ? "Syncing…" : "Push now"}
-          variant="secondary"
-          style={{ flex: 1 }}
-          loading={syncState.status === "busy"}
-          onPress={runSync}
-        />
-        <Button
-          label="Queue a check-in"
-          variant="ghost"
-          style={{ flex: 1 }}
-          onPress={() => store.updateSettings({ reminders: !settings.reminders })}
-        />
-      </Row>
-      {syncState.message ? (
-        <Gutter size="2" />
-      ) : null}
-      {syncState.message ? (
-        <Muted>{syncState.message}</Muted>
+      <Button
+        label={busy ? "Syncing…" : failed ? "Try again" : "Push now"}
+        variant="secondary"
+        loading={busy}
+        onPress={() => {
+          syncing.current = false;
+          syncSend({ type: failed ? "RETRY" : "FLUSH" });
+        }}
+      />
+      {failed ? (
+        <>
+          <Gutter size="2" />
+          <Text variant="bodySm" color="danger">
+            {syncSnapshot.context.error ?? "Sync failed."} Writes stay queued locally.
+          </Text>
+        </>
       ) : null}
 
       <Gutter size="6" />
-      <SectionHeader title="YOUR DATA" />
+      <SectionHeader title="Your data" />
       <Gutter size="2" />
       <Surface p="4" gap="3">
         <Muted>
@@ -178,13 +184,21 @@ export default function SettingsScreen() {
         </Muted>
         <Row gap="2">
           <Button
-            label="Export"
+            label={Platform.OS === "web" ? "Download backup" : "Export"}
             variant="secondary"
             style={{ flex: 1 }}
             onPress={async () => {
               const json = store.exportJson();
               setExported(true);
-              if (Platform.OS === "web") return;
+              if (Platform.OS === "web") {
+                const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+                const anchor = document.createElement("a");
+                anchor.href = url;
+                anchor.download = `movesbook-${store.today}.json`;
+                anchor.click();
+                URL.revokeObjectURL(url);
+                return;
+              }
               await Share.share({ message: json, title: "MovesBook backup" }).catch(() => undefined);
             }}
           />
@@ -192,7 +206,7 @@ export default function SettingsScreen() {
             label="Load sample book"
             variant="secondary"
             style={{ flex: 1 }}
-            onPress={() => loadSampleBook(store)}
+            onPress={() => setConfirmSample(true)}
           />
         </Row>
         {exported ? (
@@ -207,35 +221,30 @@ export default function SettingsScreen() {
             }}
           >
             <Text variant="micro" color="textFaint" numberOfLines={6}>
-              {store.exportJson().slice(0, 400)}…
+              {Platform.OS === "web"
+                ? "Backup downloaded. The JSON file contains the whole book."
+                : store.exportJson().slice(0, 400) + "…"}
             </Text>
           </View>
         ) : null}
         <Divider />
-        <Button
-          label="Reset the book"
-          variant="danger"
-          onPress={() => {
-            store.reset();
-            router.replace("/onboarding");
-          }}
-        />
-        <Muted>Resetting removes the local document. It asks for no confirmation here in the preview build.</Muted>
+        <Button label="Reset the book" variant="danger" onPress={() => setConfirmReset(true)} />
+        <Muted>Reset removes the local document. Export first if you want a copy.</Muted>
       </Surface>
 
       <Gutter size="6" />
-      <SectionHeader title="ACCOUNT" />
+      <SectionHeader title="Account" />
       <Gutter size="2" />
       <Surface p="4" gap="2" onPress={() => router.push("/profile")}>
         <Row justify="space-between" align="center">
           <Body>{book.profile.account.status === "linked" ? book.profile.account.email : "Local book"}</Body>
           <Badge label={book.profile.account.status} tone={book.profile.account.status === "linked" ? "accent" : "neutral"} />
         </Row>
-        <Muted>An account is optional. It only adds cross-device sync.</Muted>
+        <Muted>No sign-in in this build. The book stays on this device unless you push it yourself.</Muted>
       </Surface>
 
       <Gutter size="6" />
-      <SectionHeader title="ABOUT" />
+      <SectionHeader title="About" />
       <Gutter size="2" />
       <Surface p="0" gap="0">
         <KeyValue label="Version" value="0.1.0" />
@@ -248,10 +257,35 @@ export default function SettingsScreen() {
       </Surface>
       <Gutter size="4" />
       <Muted>
-        MovesBook is a mirror, not a coach. No streaks, no shame, no feed. Stand-in standards by O.U.R. / BLOC used
-        with permission for personal self-assessment.
+        MovesBook is a mirror, not a coach. No streaks, no shame, no feed. The levels are personal
+        estimates, not a certification.
       </Muted>
       <Gutter size="8" />
+
+      <ConfirmDialog
+        open={confirmSample}
+        onClose={() => setConfirmSample(false)}
+        title="Load the sample book?"
+        body="This replaces the current book with the sample. Export first if you want to keep it."
+        confirmLabel="Load sample"
+        onConfirm={() => {
+          setConfirmSample(false);
+          loadSampleBook(store);
+        }}
+      />
+
+      <ConfirmDialog
+        open={confirmReset}
+        onClose={() => setConfirmReset(false)}
+        title="Reset the book?"
+        body="Every move, session and note is deleted from this device. This cannot be undone unless you exported a copy."
+        confirmLabel="Reset"
+        onConfirm={() => {
+          setConfirmReset(false);
+          store.reset();
+          router.replace("/onboarding");
+        }}
+      />
     </Screen>
   );
 }

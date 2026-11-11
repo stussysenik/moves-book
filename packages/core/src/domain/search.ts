@@ -23,6 +23,9 @@ export function buildSearchIndex(book: Book): SearchIndex {
   const entries: SearchIndexEntry[] = [];
 
   for (const feature of FEATURES) {
+    // Features without a shipped surface are not search destinations; listing
+    // them would route the reader to a dead end.
+    if (!feature.route) continue;
     entries.push({
       id: `feature:${feature.id}`,
       kind: "feature",
@@ -51,7 +54,7 @@ export function buildSearchIndex(book: Book): SearchIndex {
       kind: "set",
       title: set.name,
       detail: `${set.moveIds.length} moves`,
-      href: `/set/${set.id}`,
+      href: "/moves?tab=sets",
       haystack: set.name.toLowerCase(),
     });
   }
@@ -62,7 +65,7 @@ export function buildSearchIndex(book: Book): SearchIndex {
       kind: "note",
       title: note.body.slice(0, 64),
       detail: note.date,
-      href: `/notes`,
+      href: "/book?panel=notes",
       haystack: note.body.toLowerCase(),
     });
   }
@@ -73,7 +76,7 @@ export function buildSearchIndex(book: Book): SearchIndex {
       kind: "session",
       title: `${session.kind} · ${session.durationMin}m`,
       detail: session.note || session.date,
-      href: `/sessions`,
+      href: "/book?panel=sessions",
       haystack: `${session.kind} ${session.note} ${session.date}`.toLowerCase(),
     });
   }

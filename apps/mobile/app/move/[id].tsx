@@ -13,6 +13,7 @@ import {
   Box,
   Body,
   Button,
+  ConfirmDialog,
   Divider,
   Field,
   Gutter,
@@ -43,6 +44,8 @@ export default function MoveDetailScreen() {
   const { colors } = useTheme();
   const [journal, setJournal] = useState("");
   const [reps, setReps] = useState(20);
+  const [confirmArchive, setConfirmArchive] = useState(false);
+  const [confirmJournal, setConfirmJournal] = useState<string | null>(null);
 
   const move = book.moves.find((candidate) => candidate.id === id);
   if (!move) {
@@ -66,6 +69,7 @@ export default function MoveDetailScreen() {
   const logs = book.moveLogs.filter((log) => log.moveId === move.id).slice(0, 6);
 
   return (
+    <>
     <Screen
       footer={
         <Row gap="2">
@@ -86,12 +90,20 @@ export default function MoveDetailScreen() {
     >
       <Row justify="space-between" align="center" style={{ height: 48 }}>
         <IconButton icon="chevron-left" label="Back" onPress={() => router.back()} />
-        <Row gap="2" align="center">
-          <Badge label={move.archived ? "archived" : stageFor(state.effective)} />
+        <Row gap="1" align="center">
+          <Badge label={move.archived ? "Archived" : stageFor(state.effective)} />
+          <IconButton
+            icon="edit"
+            label="Edit move"
+            onPress={() => router.push({ pathname: "/move/new", params: { id: move.id } })}
+          />
           <IconButton
             icon={move.archived ? "refresh" : "delete"}
             label={move.archived ? "Restore move" : "Archive move"}
-            onPress={() => store.archiveMove(move.id, !move.archived)}
+            onPress={() => {
+              if (move.archived) store.archiveMove(move.id, false);
+              else setConfirmArchive(true);
+            }}
           />
         </Row>
       </Row>
@@ -108,22 +120,22 @@ export default function MoveDetailScreen() {
           <LevelDial value={state.effective} stored={state.stored} caption="effective" />
           <Box flex={1} gap="2" style={{ paddingLeft: 24 }}>
             <Row justify="space-between">
-              <Label>STORED</Label>
+              <Label>Stored</Label>
               <Body>{Math.round(state.stored)}</Body>
             </Row>
             <Row justify="space-between">
-              <Label>HOLDING</Label>
+              <Label>Holding</Label>
               <Body>{Math.round(state.effective)}</Body>
             </Row>
             <Row justify="space-between">
-              <Label>LAST TRAINED</Label>
+              <Label>Last trained</Label>
               <Body>{move.lastTrainedAt ? relativeDays(state.daysSinceTrained) : "never"}</Body>
             </Row>
             <Meter value={state.effective} />
             <Muted>
               {state.decaying
                 ? `Slipping ${curve.pointsPerDay.toFixed(2)} pts/day past a ${curve.graceDays}-day grace window.`
-                : `Grace window: ${curve.graceDays} days. Skill is rented.`}
+                : `Grace window: ${curve.graceDays} days.`}
             </Muted>
           </Box>
         </Row>
@@ -141,7 +153,9 @@ export default function MoveDetailScreen() {
               >
                 <View
                   style={{
-                    paddingVertical: 6,
+                    minHeight: 44,
+                    paddingVertical: 8,
+                    justifyContent: "center",
                     borderRadius: 6,
                     borderWidth: 1,
                     borderColor: active ? colors.accent : colors.border,
@@ -161,7 +175,7 @@ export default function MoveDetailScreen() {
       </Surface>
 
       <Gutter size="6" />
-      <SectionHeader title="ORIGIN & LINEAGE" />
+      <SectionHeader title="Origin and lineage" />
       <Gutter size="2" />
       <Surface p="0" gap="0">
         <KeyValue label="Foundation" value={parent?.name ?? "This is a root"} />
@@ -193,7 +207,7 @@ export default function MoveDetailScreen() {
       ) : null}
 
       <Gutter size="6" />
-      <SectionHeader title="TRAINING LOG" />
+      <SectionHeader title="Training log" />
       <Gutter size="2" />
       {logs.length === 0 ? (
         <Surface tone="bg" p="4">
@@ -214,7 +228,7 @@ export default function MoveDetailScreen() {
       )}
 
       <Gutter size="6" />
-      <SectionHeader title="JOURNAL" />
+      <SectionHeader title="Journal" />
       <Gutter size="2" />
       <Field
         placeholder="What clicked? What still doesn't?"
@@ -235,14 +249,22 @@ export default function MoveDetailScreen() {
       <Gutter size="3" />
       {entries.map((entry) => (
         <Surface key={entry.id} p="3" gap="1">
-          <Muted>{entry.createdAt.slice(0, 10)}</Muted>
+          <Row justify="space-between" align="center">
+            <Muted>{entry.createdAt.slice(0, 10)}</Muted>
+            <IconButton
+              icon="delete"
+              label="Delete journal entry"
+              size="sm"
+              onPress={() => setConfirmJournal(entry.id)}
+            />
+          </Row>
           <Body>{entry.body}</Body>
         </Surface>
       ))}
       {entries.length === 0 ? <Muted>Nothing written about this move yet.</Muted> : null}
 
       <Gutter size="6" />
-      <SectionHeader title="SET THE COUNT" />
+      <SectionHeader title="Set the count" />
       <Gutter size="2" />
       <Row gap="2">
         {[10, 20, 50, 100].map((amount) => (
@@ -264,6 +286,31 @@ export default function MoveDetailScreen() {
       </Row>
       <Gutter size="8" />
     </Screen>
+
+    <ConfirmDialog
+      open={confirmArchive}
+      onClose={() => setConfirmArchive(false)}
+      title="Archive this move?"
+      body="It leaves the active vocabulary and stops appearing in logs. Its history is kept, and you can restore it from this screen."
+      confirmLabel="Archive"
+      onConfirm={() => {
+        setConfirmArchive(false);
+        store.archiveMove(move.id, true);
+        router.back();
+      }}
+    />
+    <ConfirmDialog
+      open={confirmJournal !== null}
+      onClose={() => setConfirmJournal(null)}
+      title="Delete this journal entry?"
+      body="The note is removed from this move. Rep logs and the move itself stay."
+      confirmLabel="Delete"
+      onConfirm={() => {
+        if (confirmJournal) store.removeJournalEntry(confirmJournal);
+        setConfirmJournal(null);
+      }}
+    />
+    </>
   );
 }
 

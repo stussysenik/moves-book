@@ -53,7 +53,7 @@ Dependency direction is strictly inward: `app → data/design → core`, `api �
 
 ```bash
 bun install                 # install everything
-bun run dev                 # Expo web dev server (:8081)
+bun run dev                 # Expo web dev server (:8099)
 bun run dev:mobile          # Expo Go / dev client
 bun run api                 # Hono API (:8787)
 bun run typecheck           # tsc --noEmit over the whole monorepo
@@ -77,19 +77,20 @@ bun run export:web          # production web bundle
 
 ```text
 bun run typecheck   → clean (app, api, all four packages)
-bun run test        → 56 passing (17 domain, 27 machine, 7 repository, 5 API)
+bun run test        → 68 passing across domain, machine, repository and API tests
 bun run export:web  → 19 route bundles exported
 ```
 
-Verified in a real browser: onboarding → tabs, empty-book state, sample book, populated Home and settings render with no console errors and the display font loads.
-
-Not verified: native iOS/Android builds, payments, a real auth provider, camera capture. The app uses only Expo-supported APIs (Reanimated, SVG, AsyncStorage, haptics), so it is dev-client/Expo Go compatible, but no native build was produced here.
+Not verified after the redesign: visual review in a browser or simulator, native iOS/Android
+builds, payments and a real auth provider. The app uses only Expo-supported APIs (Reanimated,
+SVG, AsyncStorage, haptics), so it should remain dev-client/Expo Go compatible, but no native
+build was produced here.
 
 ## Deliberate non-goals (v1)
 
-- Payments. The paywall machine owns the UX; no billing SDK is wired.
-- Real auth provider. The auth machine has a stand-in adapter and says so in the UI.
-- Real camera / replay cam. The surface exists; capture is out of scope.
+- Payments. No billing SDK or paywall surface ships in this build.
+- Real auth provider. The profile is local; there is no sign-in flow.
+- Camera / replay capture. Not included.
 - Server persistence beyond a memory journal. The `SyncJournal` port is the seam; a D1/Postgres adapter is a three-method implementation.
 
 ## Credits

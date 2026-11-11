@@ -66,6 +66,12 @@ export const sessionLogSpec = spec({
   surface: "Home → Log today, Moves → Drill → Save",
 });
 
+/** Rest days are structurally empty; no path may sneak moves or reps into one. */
+function sanitize(draft: SessionDraft): SessionDraft {
+  if (draft.kind !== "rest") return draft;
+  return { ...draft, moveIds: [], reps: 0, durationMin: 0 };
+}
+
 const emptyDraft: SessionDraft = {
   kind: "training",
   date: "",
@@ -135,6 +141,15 @@ export const sessionLogMachine = setup({
       initial: "editing",
       on: {
         BACK: "choosing",
+        CHOOSE: {
+          actions: assign({
+            draft: ({ context, event }) =>
+              event.type === "CHOOSE"
+                ? sanitize({ ...context.draft, kind: event.kind })
+                : context.draft,
+            error: null,
+          }),
+        },
         CLOSE: {
           target: "closed",
           actions: assign({ draft: emptyDraft, error: null }),
@@ -142,7 +157,7 @@ export const sessionLogMachine = setup({
         PATCH: {
           actions: assign({
             draft: ({ context, event }) =>
-              event.type === "PATCH" ? { ...context.draft, ...event.patch } : context.draft,
+              event.type === "PATCH" ? sanitize({ ...context.draft, ...event.patch }) : context.draft,
             error: null,
           }),
         },
@@ -202,7 +217,7 @@ export const sessionLogMachine = setup({
         PATCH: {
           actions: assign({
             draft: ({ context, event }) =>
-              event.type === "PATCH" ? { ...context.draft, ...event.patch } : context.draft,
+              event.type === "PATCH" ? sanitize({ ...context.draft, ...event.patch }) : context.draft,
             error: null,
           }),
         },

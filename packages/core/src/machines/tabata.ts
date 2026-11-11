@@ -17,6 +17,8 @@ export interface TabataContext extends TabataConfig {
 }
 
 export type TabataEvent =
+  | { type: "CONFIGURE"; config: Partial<TabataConfig> }
+  | { type: "SET_BODY_CHECK"; bodyCheck: number | null }
   | { type: "START"; config?: Partial<TabataConfig>; bodyCheck?: number | null }
   | { type: "TICK"; seconds: number }
   | { type: "PAUSE" }
@@ -43,7 +45,9 @@ export const tabataSpec = spec({
     { name: "complete", summary: "All rounds done; body-check snapshot available for the session." },
   ],
   events: [
-    { type: "START", summary: "Start with optional config overrides." },
+    { type: "CONFIGURE", summary: "Adjust rounds or intervals while the clock is stopped." },
+    { type: "SET_BODY_CHECK", summary: "Record the 1-10 body check before starting." },
+    { type: "START", summary: "Start with the configured rounds, work and rest." },
     { type: "TICK", summary: "Advance the clock by N seconds." },
     { type: "PAUSE", summary: "Freeze the clock." },
     { type: "RESUME", summary: "Continue the phase that was frozen." },
@@ -101,6 +105,28 @@ export const tabataMachine = setup({
   states: {
     ready: {
       on: {
+        CONFIGURE: {
+          actions: assign({
+            rounds: ({ context, event }) =>
+              event.type === "CONFIGURE"
+                ? clampInt(event.config.rounds, 1, 99, context.rounds)
+                : context.rounds,
+            workSeconds: ({ context, event }) =>
+              event.type === "CONFIGURE"
+                ? clampInt(event.config.workSeconds, 1, 600, context.workSeconds)
+                : context.workSeconds,
+            restSeconds: ({ context, event }) =>
+              event.type === "CONFIGURE"
+                ? clampInt(event.config.restSeconds, 1, 600, context.restSeconds)
+                : context.restSeconds,
+          }),
+        },
+        SET_BODY_CHECK: {
+          actions: assign({
+            bodyCheck: ({ event }) =>
+              event.type === "SET_BODY_CHECK" ? clampBodyCheck(event.bodyCheck) : null,
+          }),
+        },
         START: {
           target: "work",
           actions: assign({
@@ -120,7 +146,10 @@ export const tabataMachine = setup({
                 600,
                 context.restSeconds,
               ),
-            bodyCheck: ({ event }) => (event.type === "START" ? (event.bodyCheck ?? null) : null),
+            bodyCheck: ({ context, event }) =>
+              event.type === "START" && event.bodyCheck !== undefined
+                ? clampBodyCheck(event.bodyCheck)
+                : context.bodyCheck,
             phase: "work" as const,
             round: 1,
             remaining: ({ context, event }) =>
@@ -174,6 +203,11 @@ export const tabataMachine = setup({
     },
   },
 });
+
+function clampBodyCheck(value: number | null): number | null {
+  if (value === null || Number.isNaN(value)) return null;
+  return Math.max(1, Math.min(10, Math.round(value)));
+}
 
 function clampInt(value: number | undefined, min: number, max: number, fallback: number): number {
   if (value === undefined || Number.isNaN(value)) return fallback;

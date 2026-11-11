@@ -96,7 +96,12 @@ export const searchMachine = setup({
           target: "empty",
           actions: assign({ query: ({ event }) => (event.type === "SET_QUERY" ? event.query : ""), focusedIndex: 0 }),
         },
-        SET_SCOPE: { actions: assign({ scope: ({ event }) => (event.type === "SET_SCOPE" ? event.scope : "all") }) },
+        SET_SCOPE: {
+          actions: assign({
+            scope: ({ event }) => (event.type === "SET_SCOPE" ? event.scope : "all"),
+            focusedIndex: 0,
+          }),
+        },
         SET_RESULTS: [
           {
             guard: ({ event }) => event.type === "SET_RESULTS" && event.results.length > 0,
@@ -115,7 +120,12 @@ export const searchMachine = setup({
         SET_QUERY: {
           actions: assign({ query: ({ event }) => (event.type === "SET_QUERY" ? event.query : ""), focusedIndex: 0 }),
         },
-        SET_SCOPE: { actions: assign({ scope: ({ event }) => (event.type === "SET_SCOPE" ? event.scope : "all") }) },
+        SET_SCOPE: {
+          actions: assign({
+            scope: ({ event }) => (event.type === "SET_SCOPE" ? event.scope : "all"),
+            focusedIndex: 0,
+          }),
+        },
         SET_RESULTS: [
           {
             guard: ({ event }) => event.type === "SET_RESULTS" && event.results.length > 0,
@@ -141,7 +151,12 @@ export const searchMachine = setup({
             }),
           },
         ],
-        SET_SCOPE: { actions: assign({ scope: ({ event }) => (event.type === "SET_SCOPE" ? event.scope : "all") }) },
+        SET_SCOPE: {
+          actions: assign({
+            scope: ({ event }) => (event.type === "SET_SCOPE" ? event.scope : "all"),
+            focusedIndex: 0,
+          }),
+        },
         SET_RESULTS: [
           {
             guard: ({ event }) => event.type === "SET_RESULTS" && event.results.length > 0,

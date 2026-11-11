@@ -258,7 +258,7 @@ export const battlePlanMachine = setup({
       on: {
         SAVED: { target: "browsing", actions: assign({ dirty: false, error: null }) },
         FAILED: {
-          target: "browsing",
+          target: "error",
           actions: assign({
             error: ({ event }) => (event.type === "FAILED" ? event.message : "Could not save the plan"),
           }),

@@ -1,19 +1,21 @@
 import {
+  decayState,
   drillMachine,
+  isISODate,
   sessionLogMachine,
   sparMachine,
-  tabataMachine,
   stageFor,
-  decayState,
+  tabataMachine,
   type SessionKind,
 } from "@movesbook/core";
 import {
   Badge,
   Box,
-  Body,
   Button,
   Chip,
+  ConfirmDialog,
   Divider,
+  EmptyState,
   Field,
   Gutter,
   Heading,
@@ -29,32 +31,43 @@ import {
   SectionHeader,
   Stepper,
   Surface,
-  Switch,
   Text,
   useTheme,
 } from "@movesbook/design";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { useMachine } from "../../src/lib/useMachine";
 import { useBook } from "../../src/providers/AppProvider";
 
 type RouteKind = "training" | "battle" | "conditioning" | "rest" | "drill" | "tabata" | "spar";
 
+const SESSION_KINDS: { id: SessionKind; label: string }[] = [
+  { id: "training", label: "Training" },
+  { id: "battle", label: "Battle" },
+  { id: "conditioning", label: "Conditioning" },
+  { id: "rest", label: "Rest" },
+];
+
 export default function LogScreen() {
-  const { kind: rawKind, moveId } = useLocalSearchParams<{ kind: string; moveId?: string }>();
+  const { kind: rawKind, moveId, date } = useLocalSearchParams<{
+    kind: string;
+    moveId?: string;
+    date?: string;
+  }>();
   const kind = (rawKind ?? "training") as RouteKind;
+  const initialDate = date && isISODate(date) ? date : null;
 
   if (kind === "drill") return <DrillFlow initialMoveId={moveId ?? null} />;
   if (kind === "tabata") return <TabataFlow />;
   if (kind === "spar") return <SparFlow />;
-  return <SessionFlow initialKind={kind} />;
+  return <SessionFlow initialKind={kind} initialDate={initialDate} />;
 }
 
 function Header({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <Box gap="1">
-      <Row justify="space-between" align="center" style={{ height: 44 }}>
+      <Row justify="space-between" align="center" style={{ minHeight: 44 }}>
         <Heading>{title}</Heading>
         <IconButton icon="close" label="Close" onPress={() => router.back()} />
       </Row>
@@ -65,48 +78,84 @@ function Header({ title, subtitle }: { title: string; subtitle?: string }) {
 
 /* ── Session form ─────────────────────────────────────────────────────────── */
 
-function SessionFlow({ initialKind }: { initialKind: SessionKind }) {
+function SessionFlow({ initialKind, initialDate }: { initialKind: SessionKind; initialDate: string | null }) {
   const { book, store } = useBook();
-  const { colors } = useTheme();
   const [snapshot, send] = useMachine(sessionLogMachine);
   const draft = snapshot.context.draft;
   const moves = book.moves.filter((move) => !move.archived);
+  const logging = useRef(false);
+  const saving = snapshot.matches("saving");
+  const failed = snapshot.matches("error");
+  const date = initialDate ?? store.today;
+  const loggingToday = date === store.today;
 
   useEffect(() => {
     if (snapshot.matches("closed")) {
-      send({ type: "OPEN", date: store.today });
+      send({ type: "OPEN", date });
       send({ type: "CHOOSE", kind: initialKind });
     }
-    // Intentionally runs once for the route's kind.
+    // Runs once for the route's initial kind.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const submit = () => {
-    store.logSession({
-      kind: draft.kind,
-      date: draft.date || store.today,
-      durationMin: draft.durationMin,
-      note: draft.note,
-      moveIds: draft.moveIds,
-      detail: { type: "plain" },
-    });
-    router.back();
-  };
+  useEffect(() => {
+    if (!saving || logging.current) return;
+    logging.current = true;
+    try {
+      store.logSession({
+        kind: draft.kind,
+        date: draft.date || date,
+        durationMin: draft.durationMin,
+        note: draft.note,
+        moveIds: draft.moveIds,
+        detail: { type: "plain" },
+      });
+      send({ type: "LOGGED" });
+    } catch (error) {
+      logging.current = false;
+      send({
+        type: "FAILED",
+        message: error instanceof Error ? error.message : "Could not save the session.",
+      });
+    }
+  }, [saving, draft, store, send]);
+
+  useEffect(() => {
+    if (snapshot.matches("saved")) router.back();
+  }, [snapshot]);
 
   return (
-    <Screen footer={<Button full size="lg" label="Save session" disabled={!snapshot.matches("details")} onPress={submit} />}>
+    <Screen
+      footer={
+        <Button
+          full
+          size="lg"
+          label={saving ? "Saving…" : failed ? "Try again" : "Save session"}
+          disabled={saving || (!snapshot.matches("details") && !failed)}
+          onPress={() => {
+            logging.current = false;
+            send({ type: "SUBMIT" });
+          }}
+        />
+      }
+    >
       <Header
-        title="Log today"
-        subtitle="Rest is a log too. The book counts recovery as honestly as work."
+        title={loggingToday ? "Log today" : "Log this day"}
+        subtitle={
+          loggingToday
+            ? "A rest day is still a log. Recovery counts the same as work."
+            : `${date} · Recovery counts the same as work.`
+        }
       />
       <Gutter size="4" />
+
       <Row gap="2" wrap>
-        {(["training", "battle", "conditioning", "rest"] as SessionKind[]).map((option) => (
+        {SESSION_KINDS.map((option) => (
           <Chip
-            key={option}
-            label={option}
-            active={draft.kind === option}
-            onPress={() => send({ type: "PATCH", patch: { kind: option } })}
+            key={option.id}
+            label={option.label}
+            active={draft.kind === option.id}
+            onPress={() => send({ type: "CHOOSE", kind: option.id })}
           />
         ))}
       </Row>
@@ -116,9 +165,9 @@ function SessionFlow({ initialKind }: { initialKind: SessionKind }) {
         <Surface p="4" gap="2">
           <Row gap="2" align="center">
             <Icon name="moon" size={16} tone="textMuted" />
-            <Body>Rest is training you can't log any other way.</Body>
+            <Text variant="body">No moves, no reps.</Text>
           </Row>
-          <Muted>A rest day carries no moves and no reps. It exists so the week tells the truth.</Muted>
+          <Muted>One line in the book so the week tells the truth.</Muted>
         </Surface>
       ) : (
         <Stepper
@@ -133,13 +182,20 @@ function SessionFlow({ initialKind }: { initialKind: SessionKind }) {
       )}
 
       <Gutter size="4" />
-      <SectionHeader title="MOVES TOUCHED" />
+      <SectionHeader title="Moves touched" />
       <Gutter size="2" />
       {draft.kind === "rest" ? (
         <Muted>None on a rest day.</Muted>
+      ) : moves.length === 0 ? (
+        <EmptyState
+          icon="layers"
+          title="No moves yet"
+          description="Add a move first and it will appear here."
+          action={<Button label="Add a move" variant="secondary" onPress={() => router.push("/move/new")} />}
+        />
       ) : (
-        <Box gap="2">
-          {moves.slice(0, 20).map((move) => {
+        <Box gap="1">
+          {moves.map((move) => {
             const picked = draft.moveIds.includes(move.id);
             return (
               <ListRow
@@ -148,20 +204,10 @@ function SessionFlow({ initialKind }: { initialKind: SessionKind }) {
                 detail={stageFor(decayState(move, store.today).effective)}
                 onPress={() => send({ type: "TOGGLE_MOVE", moveId: move.id })}
                 trailing={
-                  <View
-                    style={{
-                      width: 22,
-                      height: 22,
-                      borderRadius: 6,
-                      borderWidth: 1,
-                      borderColor: picked ? colors.accent : colors.border,
-                      backgroundColor: picked ? colors.accent : "transparent",
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    {picked ? <Icon name="check" size={12} tone="accentText" /> : null}
-                  </View>
+                  <Row gap="2" align="center">
+                    {picked ? <Icon name="check" size={16} tone="accent" /> : null}
+                    <Badge label={picked ? "Included" : "Add"} tone={picked ? "accent" : "neutral"} />
+                  </Row>
                 }
               />
             );
@@ -177,8 +223,18 @@ function SessionFlow({ initialKind }: { initialKind: SessionKind }) {
         onChangeText={(note) => send({ type: "PATCH", patch: { note } })}
         multiline
       />
-      <Gutter size="4" />
-      <Row gap="2">
+
+      {failed ? (
+        <>
+          <Gutter size="3" />
+          <Text variant="bodySm" color="danger">
+            {snapshot.context.error ?? "Could not save the session."}
+          </Text>
+        </>
+      ) : null}
+
+      <Gutter size="5" />
+      <Row gap="2" wrap>
         <Button label="Drill" variant="secondary" size="sm" onPress={() => router.replace("/log/drill")} />
         <Button label="Tabata" variant="secondary" size="sm" onPress={() => router.replace("/log/tabata")} />
         <Button label="Spar" variant="secondary" size="sm" onPress={() => router.replace("/log/spar")} />
@@ -186,9 +242,7 @@ function SessionFlow({ initialKind }: { initialKind: SessionKind }) {
       <Gutter size="4" />
       <Divider />
       <Gutter size="2" />
-      <Muted>
-        Logged sessions lift every move they touch. Nothing is lifted by thinking about it.
-      </Muted>
+      <Muted>Logged sessions lift every move they touch.</Muted>
     </Screen>
   );
 }
@@ -204,6 +258,8 @@ function DrillFlow({ initialMoveId }: { initialMoveId: string | null }) {
   const move = moves.find((candidate) => candidate.id === moveId) ?? null;
   const running = snapshot.matches("running");
   const paused = snapshot.matches("paused");
+  const reps = snapshot.context.reps;
+  const finished = useRef(false);
 
   useEffect(() => {
     if (!running) return;
@@ -212,18 +268,21 @@ function DrillFlow({ initialMoveId }: { initialMoveId: string | null }) {
   }, [running, send]);
 
   const finish = () => {
-    send({ type: "FINISH" });
-    if (move && snapshot.context.reps > 0) {
-      // logSession owns reps, the level lift and the log entry in one write.
-      store.logSession({
-        kind: "training",
-        date: store.today,
-        durationMin: Math.max(1, Math.round(snapshot.context.elapsedSec / 60)),
-        note: `Drill · ${move.name}`,
-        moveIds: [move.id],
-        detail: { type: "drill", moveId: move.id, reps: snapshot.context.reps, target: snapshot.context.target },
-      });
-    }
+    if (finished.current || !move || reps === 0) return;
+    finished.current = true;
+    store.logSession({
+      kind: "training",
+      date: store.today,
+      durationMin: Math.max(1, Math.round(snapshot.context.elapsedSec / 60)),
+      note: `Drill: ${move.name}`,
+      moveIds: [move.id],
+      detail: {
+        type: "drill",
+        moveId: move.id,
+        reps,
+        target: snapshot.context.target,
+      },
+    });
     router.back();
   };
 
@@ -246,41 +305,67 @@ function DrillFlow({ initialMoveId }: { initialMoveId: string | null }) {
               style={{ flex: 1 }}
               onPress={() => send({ type: paused ? "RESUME" : "PAUSE" })}
             />
-            <Button label="Finish" style={{ flex: 1 }} onPress={finish} />
+            <Button
+              label="Save drill"
+              style={{ flex: 1 }}
+              disabled={reps === 0}
+              onPress={finish}
+            />
           </Row>
         )
       }
     >
-      <Header title="Drill" subtitle="Reps counted, dated, remembered. The clock only runs while you do." />
+      <Header title="Drill" subtitle="The clock runs only while you do." />
       <Gutter size="4" />
 
       {snapshot.matches("idle") ? (
-        <Box gap="2">
-          <SectionHeader title="PICK THE MOVE" />
-          {moves.slice(0, 16).map((candidate) => (
-            <ListRow
-              key={candidate.id}
-              title={candidate.name}
-              detail={stageFor(decayState(candidate, store.today).effective)}
-              onPress={() => {
-                setMoveId(candidate.id);
-                send({ type: "START", moveId: candidate.id, target: snapshot.context.target });
-                send({ type: "RESET" });
-              }}
-              trailing={moveId === candidate.id ? <Badge label="selected" tone="accent" /> : null}
+        moves.length === 0 ? (
+          <EmptyState
+            icon="target"
+            title="No move to drill"
+            description="A drill belongs to one move. Add it first."
+            action={<Button label="Add a move" onPress={() => router.push("/move/new")} />}
+          />
+        ) : (
+          <Box gap="2">
+            <SectionHeader title="Pick one move" />
+            <Gutter size="1" />
+            {moves.map((candidate) => (
+              <ListRow
+                key={candidate.id}
+                title={candidate.name}
+                detail={stageFor(decayState(candidate, store.today).effective)}
+                selected={moveId === candidate.id}
+                onPress={() => setMoveId(candidate.id)}
+                trailing={moveId === candidate.id ? <Badge label="Selected" tone="accent" /> : null}
+              />
+            ))}
+            <Gutter size="3" />
+            <Stepper
+              label="Rep target (optional)"
+              value={snapshot.context.target ?? 0}
+              onChange={(target) => send({ type: "SET_TARGET", target: target || null })}
+              min={0}
+              max={500}
+              step={10}
             />
-          ))}
-        </Box>
+          </Box>
+        )
       ) : (
         <Box gap="4">
           <Surface p="5" gap="3" style={{ alignItems: "center" }}>
             <Label>{move?.name ?? "Drill"}</Label>
-            <Text variant="numeric">{snapshot.context.reps}</Text>
+            <Text variant="numeric">{reps}</Text>
             <Muted>{formatClock(snapshot.context.elapsedSec)} elapsed</Muted>
             {snapshot.context.target ? (
               <>
-                <Meter value={(snapshot.context.reps / snapshot.context.target) * 100} />
-                <Muted>target {snapshot.context.target}</Muted>
+                <Meter
+                  value={Math.min(100, (reps / snapshot.context.target) * 100)}
+                  tone={reps >= snapshot.context.target ? "success" : "accent"}
+                />
+                <Muted>
+                  {Math.max(0, snapshot.context.target - reps)} to target
+                </Muted>
               </>
             ) : null}
           </Surface>
@@ -290,7 +375,7 @@ function DrillFlow({ initialMoveId }: { initialMoveId: string | null }) {
           >
             <View
               style={{
-                height: 120,
+                minHeight: 132,
                 borderRadius: 16,
                 borderWidth: 1,
                 borderColor: colors.borderStrong,
@@ -301,13 +386,20 @@ function DrillFlow({ initialMoveId }: { initialMoveId: string | null }) {
               }}
             >
               <Icon name="plus" size={28} tone="accent" />
-              <Text variant="label" color="textMuted">TAP FOR A REP</Text>
+              <Text variant="label" color="textMuted">
+                Tap for one rep
+              </Text>
             </View>
           </Pressable>
           <Row gap="2">
             <Button label="+5" variant="secondary" style={{ flex: 1 }} onPress={() => send({ type: "ADD_REPS", amount: 5 })} />
             <Button label="+10" variant="secondary" style={{ flex: 1 }} onPress={() => send({ type: "ADD_REPS", amount: 10 })} />
-            <Button label="−1" variant="ghost" style={{ flex: 1 }} onPress={() => send({ type: "SET_REPS", reps: Math.max(0, snapshot.context.reps - 1) })} />
+            <Button
+              label="−1"
+              variant="ghost"
+              style={{ flex: 1 }}
+              onPress={() => send({ type: "SET_REPS", reps: Math.max(0, reps - 1) })}
+            />
           </Row>
           <Stepper
             label="Target"
@@ -328,23 +420,26 @@ function DrillFlow({ initialMoveId }: { initialMoveId: string | null }) {
 function TabataFlow() {
   const { store } = useBook();
   const [snapshot, send] = useMachine(tabataMachine);
+  const [confirmStop, setConfirmStop] = useState(false);
   const context = snapshot.context;
   const active = snapshot.matches("work") || snapshot.matches("rest");
   const paused = snapshot.matches("paused");
+  const saved = useRef(false);
 
   useEffect(() => {
-    if (!active && !paused) return;
-    if (paused) return;
+    if (!active) return;
     const id = setInterval(() => send({ type: "TICK", seconds: 1 }), 1000);
     return () => clearInterval(id);
-  }, [active, paused, send]);
+  }, [active, send]);
 
-  const finish = () => {
+  const save = () => {
+    if (saved.current) return;
+    saved.current = true;
     store.logSession({
       kind: "conditioning",
       date: store.today,
-      durationMin: Math.max(1, Math.round((context.elapsedSec || 0) / 60)),
-      note: `Tabata ${context.rounds}×${context.workSeconds}/${context.restSeconds}`,
+      durationMin: Math.max(1, Math.round(context.elapsedSec / 60)),
+      note: `Tabata ${context.rounds} × ${context.workSeconds}/${context.restSeconds}`,
       moveIds: [],
       detail: {
         type: "tabata",
@@ -358,93 +453,121 @@ function TabataFlow() {
     router.back();
   };
 
-  return (
-    <Screen
-      footer={
-        snapshot.matches("ready") ? (
-          <Button full size="lg" label="Start protocol" onPress={() => send({ type: "START" })} />
-        ) : snapshot.matches("complete") ? (
-          <Button full size="lg" label="Save to the book" onPress={finish} />
-        ) : (
-          <Row gap="2">
-            <Button
-              label={paused ? "Resume" : "Pause"}
-              variant="secondary"
-              style={{ flex: 1 }}
-              onPress={() => send({ type: paused ? "RESUME" : "PAUSE" })}
-            />
-            <Button label="Stop" style={{ flex: 1 }} onPress={finish} />
-          </Row>
-        )
-      }
-    >
-      <Header title="Tabata" subtitle="Interval protocol with a body-check snapshot." />
-      <Gutter size="4" />
+  const toggleBodyCheck = (score: number) => {
+    send({ type: "SET_BODY_CHECK", bodyCheck: context.bodyCheck === score ? null : score });
+  };
 
-      {snapshot.matches("ready") ? (
-        <Box gap="2">
-          <Stepper
-            label="Rounds"
-            value={context.rounds}
-            onChange={(rounds) => send({ type: "START", config: { rounds } })}
-            min={1}
-            max={20}
-          />
-          <Stepper
-            label="Work"
-            value={context.workSeconds}
-            onChange={(workSeconds) => send({ type: "START", config: { workSeconds } })}
-            min={5}
-            max={120}
-            step={5}
-            suffix="s"
-          />
-          <Stepper
-            label="Rest"
-            value={context.restSeconds}
-            onChange={(restSeconds) => send({ type: "START", config: { restSeconds } })}
-            min={5}
-            max={120}
-            step={5}
-            suffix="s"
-          />
-          <Gutter size="2" />
-          <Label>BODY CHECK</Label>
-          <Row gap="2" wrap>
-            {[2, 4, 6, 8, 10].map((score) => (
-              <Chip
-                key={score}
-                label={`${score}/10`}
-                active={context.bodyCheck === score}
-                onPress={() => send({ type: "START", bodyCheck: score })}
+  return (
+    <>
+      <Screen
+        footer={
+          snapshot.matches("ready") ? (
+            <Button full size="lg" label="Start protocol" onPress={() => send({ type: "START" })} />
+          ) : snapshot.matches("complete") ? (
+            <Button full size="lg" label="Save to the book" onPress={save} />
+          ) : (
+            <Row gap="2">
+              <Button
+                label={paused ? "Resume" : "Pause"}
+                variant="secondary"
+                style={{ flex: 1 }}
+                onPress={() => send({ type: paused ? "RESUME" : "PAUSE" })}
               />
-            ))}
-          </Row>
-          <Muted>Snapshot only. The protocol never blocks on it.</Muted>
-        </Box>
-      ) : snapshot.matches("complete") ? (
-        <Surface p="5" gap="3">
-          <Badge label="complete" tone="accent" />
-          <Heading>Protocol done</Heading>
-          <Muted>
-            {context.rounds} rounds · {context.workSeconds}s work / {context.restSeconds}s rest
-            {context.bodyCheck ? ` · body check ${context.bodyCheck}/10` : ""}
-          </Muted>
-        </Surface>
-      ) : (
-        <Box gap="4">
-          <Surface p="5" gap="3" style={{ alignItems: "center" }}>
-            <Badge label={snapshot.matches("work") || (paused && context.phase === "work") ? "WORK" : "REST"} tone="accent" />
-            <Text variant="numeric">{formatClock(context.remaining)}</Text>
-            <Muted>round {context.round} of {context.rounds}</Muted>
-            <Meter value={(context.remaining / Math.max(1, context.phase === "work" ? context.workSeconds : context.restSeconds)) * 100} />
+              <Button label="Stop" style={{ flex: 1 }} onPress={() => setConfirmStop(true)} />
+            </Row>
+          )
+        }
+      >
+        <Header title="Tabata" subtitle="Intervals with an optional body check before you start." />
+        <Gutter size="4" />
+
+        {snapshot.matches("ready") ? (
+          <Box gap="3">
+            <Stepper
+              label="Rounds"
+              value={context.rounds}
+              onChange={(rounds) => send({ type: "CONFIGURE", config: { rounds } })}
+              min={1}
+              max={20}
+            />
+            <Stepper
+              label="Work"
+              value={context.workSeconds}
+              onChange={(workSeconds) => send({ type: "CONFIGURE", config: { workSeconds } })}
+              min={5}
+              max={120}
+              step={5}
+              suffix="s"
+            />
+            <Stepper
+              label="Rest"
+              value={context.restSeconds}
+              onChange={(restSeconds) => send({ type: "CONFIGURE", config: { restSeconds } })}
+              min={5}
+              max={120}
+              step={5}
+              suffix="s"
+            />
+            <Gutter size="2" />
+            <Label>Body check</Label>
+            <Row gap="2" wrap>
+              {[2, 4, 6, 8, 10].map((score) => (
+                <Chip
+                  key={score}
+                  label={`${score}/10`}
+                  active={context.bodyCheck === score}
+                  onPress={() => toggleBodyCheck(score)}
+                />
+              ))}
+            </Row>
+            <Muted>Optional snapshot. The protocol never waits for it.</Muted>
+          </Box>
+        ) : snapshot.matches("complete") ? (
+          <Surface p="5" gap="3">
+            <Badge label="Complete" tone="success" />
+            <Heading>Protocol done</Heading>
+            <Muted>
+              {context.rounds} rounds · {context.workSeconds}s work / {context.restSeconds}s rest
+              {context.bodyCheck ? ` · body check ${context.bodyCheck}/10` : ""}
+            </Muted>
           </Surface>
-          <Row gap="2">
-            <Button label="Skip phase" variant="secondary" style={{ flex: 1 }} onPress={() => send({ type: "SKIP_PHASE" })} />
-          </Row>
-        </Box>
-      )}
-    </Screen>
+        ) : (
+          <Box gap="4">
+            <Surface p="5" gap="3" style={{ alignItems: "center" }}>
+              <Badge
+                label={snapshot.matches("work") || (paused && context.phase === "work") ? "Work" : "Rest"}
+                tone="accent"
+              />
+              <Text variant="numeric">{formatClock(context.remaining)}</Text>
+              <Muted>
+                Round {context.round} of {context.rounds}
+              </Muted>
+              <Meter
+                value={
+                  (context.remaining /
+                    Math.max(1, context.phase === "work" ? context.workSeconds : context.restSeconds)) *
+                  100
+                }
+              />
+            </Surface>
+            <Button label="Skip phase" variant="secondary" onPress={() => send({ type: "SKIP_PHASE" })} />
+          </Box>
+        )}
+      </Screen>
+
+      <ConfirmDialog
+        open={confirmStop}
+        onClose={() => setConfirmStop(false)}
+        title="Stop this protocol?"
+        body="Nothing is saved when you stop early. The body check stays out of the book."
+        confirmLabel="Stop"
+        onConfirm={() => {
+          setConfirmStop(false);
+          send({ type: "ABORT" });
+          router.back();
+        }}
+      />
+    </>
   );
 }
 
@@ -457,6 +580,7 @@ function SparFlow() {
   const active = snapshot.matches("round") || snapshot.matches("break");
   const paused = snapshot.matches("paused");
   const partners = book.people.filter((person) => person.role !== "rival");
+  const saved = useRef(false);
 
   useEffect(() => {
     if (!active) return;
@@ -464,12 +588,14 @@ function SparFlow() {
     return () => clearInterval(id);
   }, [active, send]);
 
-  const finish = () => {
+  const save = () => {
+    if (saved.current) return;
+    saved.current = true;
     store.logSession({
-      kind: book.people.length > 0 ? "battle" : "training",
+      kind: context.mode === "duo" ? "battle" : "training",
       date: store.today,
       durationMin: Math.max(1, Math.round(context.elapsedSec / 60)),
-      note: `Spar ${context.totalRounds} rounds`,
+      note: `Spar: ${context.totalRounds} rounds`,
       moveIds: [],
       detail: {
         type: "spar",
@@ -482,6 +608,15 @@ function SparFlow() {
     router.back();
   };
 
+  const duoMissingPartner = context.mode === "duo" && !context.partnerId;
+  const pickPartner = (personId: string) => {
+    if (context.partnerId === personId) {
+      send({ type: "CONFIGURE", config: { mode: "solo", partnerId: null } });
+      return;
+    }
+    send({ type: "CONFIGURE", config: { mode: "duo", partnerId: personId } });
+  };
+
   return (
     <Screen
       footer={
@@ -490,6 +625,7 @@ function SparFlow() {
             full
             size="lg"
             label="Start spar"
+            disabled={duoMissingPartner}
             onPress={() =>
               send({
                 type: "START",
@@ -501,7 +637,7 @@ function SparFlow() {
             }
           />
         ) : snapshot.matches("review") ? (
-          <Button full size="lg" label="Save spar" onPress={finish} />
+          <Button full size="lg" label="Save spar" onPress={save} />
         ) : (
           <Row gap="2">
             <Button
@@ -519,22 +655,29 @@ function SparFlow() {
       <Gutter size="4" />
 
       {snapshot.matches("setup") ? (
-        <Box gap="2">
-          <Label>MODE</Label>
+        <Box gap="3">
+          <Label>Mode</Label>
           <Row gap="2">
             <Chip
               label="Solo"
               active={context.mode === "solo"}
-              onPress={() => send({ type: "END" })}
+              onPress={() => send({ type: "CONFIGURE", config: { mode: "solo", partnerId: null } })}
             />
-            <Chip label="1v1" active={context.mode === "duo"} onPress={() => send({ type: "END" })} />
+            <Chip
+              label="1v1"
+              active={context.mode === "duo"}
+              onPress={() => send({ type: "CONFIGURE", config: { mode: "duo" } })}
+            />
           </Row>
-          <Muted>Configuration applies when you start. Picking a partner makes it a 1v1 log.</Muted>
-          <Gutter size="2" />
+          <Muted>
+            {duoMissingPartner
+              ? "Choose a partner below, or switch to solo."
+              : "Picking a partner makes the log a 1v1."}
+          </Muted>
           <Stepper
             label="Round length"
             value={context.roundSeconds}
-            onChange={(roundSeconds) => send({ type: "START", mode: context.mode, roundSeconds })}
+            onChange={(roundSeconds) => send({ type: "CONFIGURE", config: { roundSeconds } })}
             min={30}
             max={300}
             step={15}
@@ -543,36 +686,45 @@ function SparFlow() {
           <Stepper
             label="Rounds"
             value={context.totalRounds}
-            onChange={(rounds) => send({ type: "START", mode: context.mode, rounds })}
+            onChange={(totalRounds) => send({ type: "CONFIGURE", config: { totalRounds } })}
             min={1}
             max={10}
           />
           <Gutter size="2" />
-          <Label>PARTNER</Label>
+          <Label>Partner</Label>
           <Row gap="2" wrap>
             {partners.map((person) => (
               <Chip
                 key={person.id}
                 label={person.name}
                 active={context.partnerId === person.id}
-                onPress={() => send({ type: "START", mode: "duo", partnerId: person.id })}
+                onPress={() => pickPartner(person.id)}
               />
             ))}
-            {partners.length === 0 ? <Muted>Add sparring mates under Battle → Breakers.</Muted> : null}
+            {partners.length === 0 ? (
+              <Muted>No one saved yet. Add training partners under Battle → People.</Muted>
+            ) : null}
           </Row>
         </Box>
       ) : snapshot.matches("review") ? (
         <Surface p="5" gap="3">
-          <Badge label="review" tone="accent" />
-          <Heading>{context.totalRounds} rounds done</Heading>
-          <Muted>{formatClock(context.elapsedSec)} on the floor · {context.mode === "duo" ? "1v1" : "solo"}</Muted>
+          <Badge label="Review" tone="accent" />
+          <Heading>
+            {context.totalRounds} {context.totalRounds === 1 ? "round" : "rounds"} done
+          </Heading>
+          <Muted>
+            {formatClock(context.elapsedSec)} on the floor ·{" "}
+            {context.mode === "duo" ? "1v1" : "solo"}
+          </Muted>
         </Surface>
       ) : (
         <Box gap="4">
           <Surface p="5" gap="3" style={{ alignItems: "center" }}>
-            <Badge label={snapshot.matches("break") ? "BREAK" : "ROUND"} tone="accent" />
+            <Badge label={snapshot.matches("break") ? "Break" : "Round"} tone="accent" />
             <Text variant="numeric">{formatClock(context.remaining)}</Text>
-            <Muted>round {context.round} of {context.totalRounds}</Muted>
+            <Muted>
+              Round {context.round} of {context.totalRounds}
+            </Muted>
             <Meter value={(context.remaining / Math.max(1, context.roundSeconds)) * 100} />
           </Surface>
           <Button label="Next" variant="secondary" onPress={() => send({ type: "NEXT" })} />

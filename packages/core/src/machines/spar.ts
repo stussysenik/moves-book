@@ -17,6 +17,12 @@ export interface SparContext {
 
 export type SparEvent =
   | {
+      type: "CONFIGURE";
+      config: Partial<
+        Pick<SparContext, "mode" | "partnerId" | "roundSeconds" | "breakSeconds" | "totalRounds">
+      >;
+    }
+  | {
       type: "START";
       mode: "solo" | "duo";
       partnerId?: string | null;
@@ -49,6 +55,7 @@ export const sparSpec = spec({
     { name: "review", summary: "Terminal summary ready to log." },
   ],
   events: [
+    { type: "CONFIGURE", summary: "Adjust mode, partner, round length or rounds before starting." },
     { type: "START", summary: "Begin sparring with the chosen configuration." },
     { type: "TICK", summary: "Advance the clock." },
     { type: "NEXT", summary: "Move to the next round or skip a break." },
@@ -105,6 +112,30 @@ export const sparMachine = setup({
   states: {
     setup: {
       on: {
+        CONFIGURE: {
+          actions: assign({
+            mode: ({ context, event }) =>
+              event.type === "CONFIGURE" ? (event.config.mode ?? context.mode) : context.mode,
+            partnerId: ({ context, event }) =>
+              event.type === "CONFIGURE"
+                ? event.config.partnerId !== undefined
+                  ? event.config.partnerId
+                  : context.partnerId
+                : context.partnerId,
+            roundSeconds: ({ context, event }) =>
+              event.type === "CONFIGURE"
+                ? clampInt(event.config.roundSeconds, 15, 600, context.roundSeconds)
+                : context.roundSeconds,
+            breakSeconds: ({ context, event }) =>
+              event.type === "CONFIGURE"
+                ? clampInt(event.config.breakSeconds, 5, 300, context.breakSeconds)
+                : context.breakSeconds,
+            totalRounds: ({ context, event }) =>
+              event.type === "CONFIGURE"
+                ? clampInt(event.config.totalRounds, 1, 20, context.totalRounds)
+                : context.totalRounds,
+          }),
+        },
         START: {
           target: "round",
           actions: assign({

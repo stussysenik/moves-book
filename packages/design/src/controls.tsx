@@ -1,22 +1,23 @@
 import { Feather } from "@expo/vector-icons";
-import { resolveIcon, type AnyIconName } from "./icons";
 import * as Haptics from "expo-haptics";
 import { useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Platform,
   Pressable as RNPressable,
-  StyleSheet,
-  Switch as RNSwitch,
+  ScrollView,
   TextInput,
   View,
+  type AccessibilityRole,
+  type AccessibilityState,
   type StyleProp,
   type TextInputProps,
   type ViewStyle,
 } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { resolveIcon, type AnyIconName } from "./icons";
 import { Box, Row } from "./layout";
-import { useMotionEnabled, useTheme } from "./theme";
+import { useHapticsEnabled, useMotionEnabled, useTheme } from "./theme";
 import { Text } from "./typography";
 import {
   BORDER,
@@ -28,18 +29,14 @@ import {
   type SpaceToken,
 } from "./tokens";
 
-function feedback(kind: "light" | "medium" | "success" = "light") {
+function impact(kind: "light" | "medium" | "success") {
   if (Platform.OS === "web") return;
-  const map = {
-    light: Haptics.ImpactFeedbackStyle.Light,
-    medium: Haptics.ImpactFeedbackStyle.Medium,
-    success: Haptics.NotificationFeedbackType.Success,
-  } as const;
   if (kind === "success") {
-    void Haptics.notificationAsync(map.success).catch(() => undefined);
-  } else {
-    void Haptics.impactAsync(map[kind]).catch(() => undefined);
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => undefined);
+    return;
   }
+  const style = kind === "medium" ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light;
+  void Haptics.impactAsync(style).catch(() => undefined);
 }
 
 export interface PressableProps {
@@ -50,11 +47,18 @@ export interface PressableProps {
   haptic?: "light" | "medium" | "success" | "none";
   accessibilityLabel?: string;
   accessibilityHint?: string;
+  role?: AccessibilityRole;
+  selected?: boolean;
+  accessibilityState?: AccessibilityState;
+  hitSlop?: number;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
 
-/** Every tappable thing in the app goes through this: scale + haptics + a11y. */
+/**
+ * Every tappable thing goes through this: 44pt semantics, press feedback,
+ * haptics that honour Settings, and a visible keyboard focus ring on web.
+ */
 export function Pressable({
   children,
   onPress,
@@ -63,34 +67,58 @@ export function Pressable({
   haptic = "light",
   accessibilityLabel,
   accessibilityHint,
+  role = "button",
+  selected,
+  accessibilityState,
+  hitSlop,
   style,
   testID,
 }: PressableProps) {
   const motion = useMotionEnabled();
+  const haptics = useHapticsEnabled();
+  const { colors } = useTheme();
+  const [focused, setFocused] = useState(false);
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
   return (
     <RNPressable
       testID={testID}
-      accessibilityRole="button"
+      style={style}
+      accessibilityRole={role}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: Boolean(disabled) }}
+      accessibilityState={{ disabled: Boolean(disabled), selected, ...accessibilityState }}
       disabled={disabled}
+      hitSlop={hitSlop ?? (role === "tab" || role === "link" ? 0 : 2)}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
       onPressIn={() => {
-        if (motion) scale.value = withTiming(0.97, { duration: MOTION.instant });
+        if (motion) scale.value = withTiming(0.98, { duration: MOTION.instant });
       }}
       onPressOut={() => {
         if (motion) scale.value = withTiming(1, { duration: MOTION.fast });
       }}
       onPress={() => {
-        if (haptic !== "none") feedback(haptic);
+        if (haptic !== "none" && haptics) impact(haptic);
         onPress?.();
       }}
       onLongPress={onLongPress}
     >
-      <Animated.View style={[animated, disabled ? { opacity: 0.45 } : null, style]}>
+      <Animated.View
+        style={[
+          animated,
+          focused && Platform.OS === "web"
+            ? {
+                outlineColor: colors.accent,
+                outlineOffset: 2,
+                outlineStyle: "solid",
+                outlineWidth: 2,
+              }
+            : null,
+          disabled ? { opacity: 0.45 } : null,
+        ]}
+      >
         {children}
       </Animated.View>
     </RNPressable>
@@ -126,14 +154,14 @@ export function Button({
   testID,
 }: ButtonProps) {
   const { colors } = useTheme();
-  const height = size === "lg" ? HIT.lg : size === "sm" ? HIT.sm : HIT.min;
+  const minHeight = size === "lg" ? HIT.lg + 4 : size === "sm" ? HIT.sm : HIT.min;
   const isDisabled = disabled || loading;
 
   const background: Record<ButtonVariant, string> = {
     primary: colors.accent,
-    secondary: colors.surfaceRaised,
+    secondary: colors.surface,
     ghost: "transparent",
-    danger: colors.surfaceRaised,
+    danger: colors.dangerSoft,
   };
   const fg: Record<ButtonVariant, ColorToken> = {
     primary: "accentText",
@@ -148,18 +176,20 @@ export function Button({
       disabled={isDisabled}
       haptic={variant === "primary" ? "medium" : "light"}
       accessibilityLabel={label}
+      accessibilityState={{ busy: Boolean(loading) }}
       testID={testID}
       style={[{ width: full ? "100%" : undefined }, style]}
     >
       <View
         style={{
-          height,
+          minHeight,
           minWidth: HIT.min,
-          borderRadius: variant === "primary" ? RADIUS.md : RADIUS.md,
+          borderRadius: RADIUS.md,
           borderWidth: variant === "secondary" || variant === "danger" ? BORDER.hairline : 0,
-          borderColor: variant === "danger" ? colors.borderStrong : colors.border,
+          borderColor: variant === "danger" ? colors.danger : colors.border,
           backgroundColor: background[variant],
-          paddingHorizontal: space("4"),
+          paddingHorizontal: space(size === "sm" ? "3" : "4"),
+          paddingVertical: space("2"),
           alignItems: "center",
           justifyContent: "center",
           flexDirection: "row",
@@ -168,16 +198,21 @@ export function Button({
       >
         {loading ? (
           <ActivityIndicator size="small" color={colors[fg[variant]]} />
-        ) : (
-          <>
-            {icon ? (
-              <Feather name={resolveIcon(icon)} size={size === "sm" ? 14 : 16} color={colors[fg[variant]]} />
-            ) : null}
-            <Text variant={size === "sm" ? "label" : "subheading"} color={fg[variant]} weight="700" uppercase={size === "sm"}>
-              {label}
-            </Text>
-          </>
-        )}
+        ) : icon ? (
+          <Feather
+            name={resolveIcon(icon)}
+            size={size === "sm" ? 15 : 17}
+            color={colors[fg[variant]]}
+          />
+        ) : null}
+        <Text
+          variant={size === "sm" ? "bodySm" : "subheading"}
+          color={fg[variant]}
+          weight="600"
+          numberOfLines={1}
+        >
+          {label}
+        </Text>
       </View>
     </Pressable>
   );
@@ -189,6 +224,7 @@ export function IconButton({
   label,
   size = "md",
   tone = "textMuted",
+  disabled,
   testID,
 }: {
   icon: AnyIconName;
@@ -196,12 +232,19 @@ export function IconButton({
   label: string;
   size?: "sm" | "md" | "lg";
   tone?: ColorToken;
+  disabled?: boolean;
   testID?: string;
 }) {
   const { colors } = useTheme();
-  const box = size === "sm" ? 32 : size === "lg" ? 48 : 40;
+  const box = size === "sm" ? 36 : size === "lg" ? 50 : HIT.min;
   return (
-    <Pressable onPress={onPress} accessibilityLabel={label} testID={testID}>
+    <Pressable
+      onPress={onPress}
+      accessibilityLabel={label}
+      disabled={disabled}
+      hitSlop={size === "sm" ? 4 : 0}
+      testID={testID}
+    >
       <View
         style={{
           width: box,
@@ -211,7 +254,11 @@ export function IconButton({
           justifyContent: "center",
         }}
       >
-        <Feather name={resolveIcon(icon)} size={size === "sm" ? 16 : size === "lg" ? 22 : 19} color={colors[tone]} />
+        <Feather
+          name={resolveIcon(icon)}
+          size={size === "sm" ? 17 : size === "lg" ? 23 : 20}
+          color={colors[tone]}
+        />
       </View>
     </Pressable>
   );
@@ -230,22 +277,59 @@ export function Chip({
 }) {
   const { colors } = useTheme();
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityLabel={label}>
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityLabel={label}
+      selected={Boolean(active)}
+      haptic="light"
+      hitSlop={2}
+    >
       <View
         style={{
           paddingHorizontal: space("3"),
-          height: 34,
+          minHeight: 38,
           borderRadius: RADIUS.pill,
           borderWidth: BORDER.hairline,
           borderColor: active ? colors.accent : colors.border,
-          backgroundColor: active ? colors.accent : "transparent",
+          backgroundColor: active ? colors.accent : colors.surface,
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        <Text variant="label" color={active ? "accentText" : "textMuted"}>
+        <Text variant="bodySm" weight="600" color={active ? "accentText" : "textMuted"}>
           {label}
         </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+export function Checkbox({
+  checked,
+  onPress,
+  label,
+}: {
+  checked: boolean;
+  onPress: () => void;
+  label: string;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable onPress={onPress} accessibilityLabel={label} selected={checked} hitSlop={6}>
+      <View
+        style={{
+          width: 26,
+          height: 26,
+          borderRadius: RADIUS.sm,
+          borderWidth: checked ? 0 : BORDER.thick,
+          borderColor: colors.borderStrong,
+          backgroundColor: checked ? colors.accent : "transparent",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {checked ? <Feather name="check" size={15} color={colors.accentText} /> : null}
       </View>
     </Pressable>
   );
@@ -262,14 +346,37 @@ export function Switch({
 }) {
   const { colors } = useTheme();
   return (
-    <RNSwitch
+    <Pressable
+      role="switch"
+      accessibilityState={{ checked: value }}
       accessibilityLabel={label}
-      value={value}
-      onValueChange={onChange}
-      trackColor={{ false: colors.surfaceRaised, true: colors.accent }}
-      thumbColor={value ? colors.accentText : colors.textFaint}
-      ios_backgroundColor={colors.surfaceRaised}
-    />
+      onPress={() => onChange(!value)}
+      style={{ minWidth: 44, minHeight: 44, justifyContent: "center", alignItems: "flex-end" }}
+    >
+      <View
+        style={{
+          width: 48,
+          height: 28,
+          borderRadius: 14,
+          padding: 3,
+          borderWidth: 1,
+          borderColor: value ? colors.accent : colors.borderStrong,
+          backgroundColor: value ? colors.accent : colors.surfaceRaised,
+          flexDirection: "row",
+          justifyContent: value ? "flex-end" : "flex-start",
+          alignItems: "center",
+        }}
+      >
+        <View
+          style={{
+            width: 20,
+            height: 20,
+            borderRadius: 10,
+            backgroundColor: value ? colors.accentText : colors.textMuted,
+          }}
+        />
+      </View>
+    </Pressable>
   );
 }
 
@@ -280,8 +387,9 @@ export interface SegmentedOption<T extends string> {
 }
 
 /**
- * Section tabs. The indicator is measured once and animated, so switching
- * never reflows the labels. Keyboard/screen-reader semantics come from role=tab.
+ * Section tabs. Sentence case, 48pt tall, and horizontally scrollable when a
+ * screen has more tabs than fit. The active rule sits under the label, so no
+ * measurement step can leave the indicator stranded.
  */
 export function Segmented<T extends string>({
   options,
@@ -295,73 +403,57 @@ export function Segmented<T extends string>({
   scrollable?: boolean;
 }) {
   const { colors } = useTheme();
-  const motion = useMotionEnabled();
-  const [width, setWidth] = useState(0);
-  const index = Math.max(0, options.findIndex((option) => option.value === value));
-  const segment = width > 0 ? width / options.length : 0;
-  const under = useSharedValue(0);
-
-  const indicator = useAnimatedStyle(() => ({
-    transform: [{ translateX: under.value }],
-  }));
-
-  under.value = withTiming(index * segment, { duration: motion ? MOTION.base : 0 });
-
   return (
-    <View
-      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      style={{
-        flexDirection: "row",
-        borderBottomWidth: StyleSheet.hairlineWidth,
-        borderBottomColor: colors.border,
-        overflow: scrollable ? "scroll" : "hidden",
-      }}
-    >
-      {width > 0 && motion ? (
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            {
-              position: "absolute",
-              bottom: 0,
-              height: 2,
-              width: segment,
-              backgroundColor: colors.accent,
-            },
-            indicator,
-          ]}
-        />
-      ) : (
-        <View
-          style={{
-            position: "absolute",
-            bottom: 0,
-            height: 2,
-            width: segment,
-            left: index * segment,
-            backgroundColor: colors.accent,
-          }}
-        />
-      )}
-      {options.map((option) => {
-        const active = option.value === value;
-        return (
-          <Pressable
-            key={option.value}
-            onPress={() => onChange(option.value)}
-            haptic="light"
-            accessibilityLabel={option.label}
-            style={{ flex: 1 }}
-          >
-            <View style={{ paddingVertical: space("3"), alignItems: "center", gap: 2 }}>
-              <Text variant="label" color={active ? "text" : "textFaint"}>
-                {option.label}
-                {option.badge ? ` ${option.badge}` : ""}
-              </Text>
-            </View>
-          </Pressable>
-        );
-      })}
+    <View style={{ borderBottomWidth: 1, borderBottomColor: colors.border }}>
+      <ScrollView
+        horizontal={Boolean(scrollable)}
+        scrollEnabled={Boolean(scrollable)}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ flexGrow: scrollable ? 0 : 1, flexDirection: "row" }}
+      >
+        {options.map((option) => {
+          const active = option.value === value;
+          return (
+            <Pressable
+              key={option.value}
+              onPress={() => onChange(option.value)}
+              role="tab"
+              selected={active}
+              accessibilityLabel={option.badge ? `${option.label}, ${option.badge}` : option.label}
+              haptic="light"
+              style={scrollable ? undefined : { flex: 1 }}
+            >
+              <View
+                style={{
+                  minHeight: 48,
+                  paddingHorizontal: space(scrollable ? "4" : "2"),
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Text
+                  variant="bodySm"
+                  weight={active ? "600" : "500"}
+                  color={active ? "text" : "textMuted"}
+                  numberOfLines={1}
+                >
+                  {option.label}
+                  {option.badge ? ` · ${option.badge}` : ""}
+                </Text>
+                <View
+                  style={{
+                    height: 2,
+                    width: "100%",
+                    marginTop: 6,
+                    borderRadius: 1,
+                    backgroundColor: active ? colors.accent : "transparent",
+                  }}
+                />
+              </View>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
     </View>
   );
 }
@@ -374,39 +466,62 @@ export interface FieldProps extends Omit<TextInputProps, "style"> {
   size?: "md" | "lg";
 }
 
-export function Field({ label, hint, error, trailing, size = "md", ...rest }: FieldProps) {
+export function Field({ label, hint, error, trailing, size = "md", multiline, ...rest }: FieldProps) {
   const { colors } = useTheme();
+  const [focused, setFocused] = useState(false);
+  const minHeight = size === "lg" ? 54 : 50;
+
   return (
     <Box gap="2">
-      {label ? <Text variant="label" color="textFaint">{label}</Text> : null}
+      {label ? (
+        <Text variant="label" color="textMuted">
+          {label}
+        </Text>
+      ) : null}
       <Row
-        align="center"
+        align={multiline ? "flex-start" : "center"}
         style={{
-          borderWidth: BORDER.hairline,
-          borderColor: error ? colors.danger : colors.border,
+          borderWidth: BORDER.thick,
+          borderColor: error ? colors.danger : focused ? colors.accent : colors.border,
           borderRadius: RADIUS.md,
           backgroundColor: colors.surface,
-          minHeight: size === "lg" ? 52 : HIT.min,
+          minHeight: multiline ? 112 : minHeight,
           paddingHorizontal: space("3"),
         }}
       >
         <TextInput
           {...rest}
-          accessibilityLabel={label}
+          multiline={multiline}
+          accessibilityLabel={rest.accessibilityLabel ?? label}
           placeholderTextColor={colors.textFaint}
+          onFocus={(event) => {
+            setFocused(true);
+            rest.onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setFocused(false);
+            rest.onBlur?.(event);
+          }}
           style={{
             flex: 1,
-            color: colors.text,
-            fontSize: 15,
-            paddingVertical: space("2"),
+            color: rest.editable === false ? colors.textMuted : colors.text,
+            fontSize: 16,
+            lineHeight: 22,
+            minHeight: multiline ? 108 : minHeight - 4,
+            paddingVertical: space("3"),
+            textAlignVertical: multiline ? "top" : "center",
           }}
         />
         {trailing}
       </Row>
       {error ? (
-        <Text variant="bodySm" color="danger">{error}</Text>
+        <Text variant="bodySm" color="danger" accessibilityLiveRegion="polite">
+          {error}
+        </Text>
       ) : hint ? (
-        <Text variant="bodySm" color="textMuted">{hint}</Text>
+        <Text variant="bodySm" color="textMuted">
+          {hint}
+        </Text>
       ) : null}
     </Box>
   );
@@ -432,44 +547,53 @@ export function Stepper({
 }) {
   const { colors } = useTheme();
   const clamp = (next: number) => Math.max(min, Math.min(max, next));
+  const button = (direction: -1 | 1) => {
+    const disabled = direction < 0 ? value <= min : value >= max;
+    return (
+      <Pressable
+        onPress={() => onChange(clamp(value + direction * step))}
+        accessibilityLabel={`${direction < 0 ? "Decrease" : "Increase"} ${label}`}
+        disabled={disabled}
+        haptic="light"
+      >
+        <View
+          style={{
+            width: HIT.min,
+            height: HIT.min,
+            borderRadius: RADIUS.md,
+            borderWidth: BORDER.hairline,
+            borderColor: colors.border,
+            backgroundColor: colors.surface,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Feather
+            name={direction < 0 ? "minus" : "plus"}
+            size={17}
+            color={disabled ? colors.textFaint : colors.textMuted}
+          />
+        </View>
+      </Pressable>
+    );
+  };
+
   return (
-    <Row align="center" justify="space-between" style={{ minHeight: HIT.min }}>
-      <Text variant="body" color="textMuted">{label}</Text>
+    <Row align="center" justify="space-between" style={{ minHeight: HIT.min + 8, gap: space("3") }}>
+      <Text variant="body" color="textMuted" style={{ flexShrink: 1 }}>
+        {label}
+      </Text>
       <Row align="center" gap="2">
-        <Pressable onPress={() => onChange(clamp(value - step))} accessibilityLabel={`${label} minus`}>
-          <View
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: RADIUS.md,
-              borderWidth: BORDER.hairline,
-              borderColor: colors.border,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Feather name="minus" size={15} color={colors.textMuted} />
-          </View>
-        </Pressable>
-        <Text variant="subheading" weight="700" style={{ minWidth: 58, textAlign: "center" }}>
+        {button(-1)}
+        <Text
+          variant="subheading"
+          weight="600"
+          style={{ minWidth: 64, textAlign: "center", fontVariant: ["tabular-nums"] }}
+        >
           {value}
           {suffix ? ` ${suffix}` : ""}
         </Text>
-        <Pressable onPress={() => onChange(clamp(value + step))} accessibilityLabel={`${label} plus`}>
-          <View
-            style={{
-              width: 34,
-              height: 34,
-              borderRadius: RADIUS.md,
-              borderWidth: BORDER.hairline,
-              borderColor: colors.border,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Feather name="plus" size={15} color={colors.textMuted} />
-          </View>
-        </Pressable>
+        {button(1)}
       </Row>
     </Row>
   );

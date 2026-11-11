@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BookStore } from "./repository";
 import { createMemoryStore } from "./storage";
-import { SCHEMA_VERSION, STORAGE_KEY } from "./schema";
+import { createEmptyBook, parseBookEnvelope, SCHEMA_VERSION, STORAGE_KEY } from "./schema";
 import type { MoveDraftInput } from "./repository";
 
 const clock = () => new Date("2026-11-11T09:00:00.000Z");
@@ -121,6 +121,63 @@ describe("book store", () => {
     expect(book.schemaVersion).toBe(SCHEMA_VERSION);
   });
 
+  it("marks onboarding complete without inventing a profile", async () => {
+    const { store } = makeStore();
+    await store.hydrate();
+    expect(store.getSnapshot().settings.onboarded).toBe(false);
+    store.completeOnboarding();
+    const book = store.getSnapshot();
+    expect(book.settings.onboarded).toBe(true);
+    expect(book.profile.displayName).toBe("");
+    expect(book.profile.birthDate).toBeNull();
+  });
+
+  it("adds and removes book keepsakes through the outbox", async () => {
+    const { store } = makeStore();
+    await store.hydrate();
+    const move = store.saveMove(draft());
+    store.addNote("Shoulder felt good today.");
+    const note = store.getSnapshot().notes[0]!;
+    store.toggleNotePin(note.id);
+    expect(store.getSnapshot().notes[0]?.pinned).toBe(true);
+
+    const habit = store.addHabit("Morning stretch", 3);
+    store.addGoal("Own the flare", 100, null);
+    const created = store.getSnapshot().goals[0]!;
+    store.addInjury("Left wrist");
+    const injury = store.getSnapshot().injuries[0]!;
+    store.archiveInjury(injury.id);
+    expect(store.getSnapshot().injuries[0]?.archivedAt).toBe("2026-11-11");
+    store.restoreInjury(injury.id);
+    expect(store.getSnapshot().injuries[0]?.archivedAt).toBeNull();
+
+    store.addJournalEntry(move.id, "Found the pocket.");
+    const journal = store.getSnapshot().journal[0]!;
+    expect(store.getOutbox().some((entry) => entry.entity === "journal")).toBe(true);
+    store.removeJournalEntry(journal.id);
+
+    store.addBattle("Autumn Jam", "2026-12-01", "Rotterdam");
+    const battle = store.getSnapshot().battles[0]!;
+    store.addPerson("Mina", "sparring");
+    const person = store.getSnapshot().people[0]!;
+
+    store.removeNote(note.id);
+    store.removeHabit(habit.id);
+    store.removeGoal(created.id);
+    store.removeInjury(injury.id);
+    store.removeBattle(battle.id);
+    store.removePerson(person.id);
+
+    const book = store.getSnapshot();
+    expect(book.notes).toHaveLength(0);
+    expect(book.habits).toHaveLength(0);
+    expect(book.goals).toHaveLength(0);
+    expect(book.injuries).toHaveLength(0);
+    expect(book.journal).toHaveLength(0);
+    expect(book.battles).toHaveLength(0);
+    expect(book.people).toHaveLength(0);
+  });
+
   it("persists to the storage port on write", async () => {
     const { storage, store } = makeStore();
     await store.hydrate();
@@ -129,5 +186,32 @@ describe("book store", () => {
     const raw = storage.dump()[STORAGE_KEY];
     expect(raw).toBeTruthy();
     expect(JSON.parse(raw!).book.moves[0].name).toBe("Flare");
+  });
+});
+
+
+describe("schema migration", () => {
+  it("treats a v1 book with history as already onboarded", () => {
+    const base = createEmptyBook(clock());
+    const { onboarded: _onboarded, ...legacySettings } = base.settings;
+    const parsed = parseBookEnvelope(
+      {
+        schemaVersion: 1,
+        book: { ...base, settings: legacySettings, moves: [{ id: "m1" }] },
+      },
+      clock(),
+    );
+    expect(parsed.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(parsed.settings.onboarded).toBe(true);
+  });
+
+  it("sends an untouched v1 book through optional onboarding", () => {
+    const base = createEmptyBook(clock());
+    const { onboarded: _onboarded, ...legacySettings } = base.settings;
+    const parsed = parseBookEnvelope(
+      { schemaVersion: 1, book: { ...base, settings: legacySettings, moves: [] } },
+      clock(),
+    );
+    expect(parsed.settings.onboarded).toBe(false);
   });
 });

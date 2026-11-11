@@ -5,9 +5,9 @@ import {
   Body,
   Button,
   Chip,
+  Field,
   Gutter,
   Heading,
-  Icon,
   IconButton,
   Label,
   Muted,
@@ -20,7 +20,7 @@ import {
   useTheme,
 } from "@movesbook/design";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 import { View } from "react-native";
 import { useMachine } from "../src/lib/useMachine";
 import { useBook } from "../src/providers/AppProvider";
@@ -29,8 +29,10 @@ export default function StanceScreen() {
   const { book, store } = useBook();
   const { colors } = useTheme();
   const [snapshot, send] = useMachine(stanceMachine);
-  const [note, setNote] = useState("");
+  const writing = useRef(false);
   const previous = book.stances[0];
+  const saving = snapshot.matches("saving");
+  const failed = snapshot.matches("error");
 
   useEffect(() => {
     if (snapshot.matches("closed")) send({ type: "OPEN" });
@@ -38,7 +40,27 @@ export default function StanceScreen() {
   }, [snapshot.value]);
 
   const scores = snapshot.context.scores;
+  const note = snapshot.context.note;
   const answered = STANCE_KEYS.filter((key) => scores[key] > 0).length;
+
+  useEffect(() => {
+    if (!saving || writing.current) return;
+    writing.current = true;
+    try {
+      store.saveStance(scores, note);
+      send({ type: "SAVED" });
+    } catch (error) {
+      writing.current = false;
+      send({
+        type: "FAILED",
+        message: error instanceof Error ? error.message : "Could not save the check.",
+      });
+    }
+  }, [saving, scores, note, store, send]);
+
+  useEffect(() => {
+    if (snapshot.matches("complete")) router.back();
+  }, [snapshot]);
 
   return (
     <Screen
@@ -55,16 +77,15 @@ export default function StanceScreen() {
               onPress={() => send({ type: "NEXT" })}
             />
           </Row>
-        ) : snapshot.matches("review") ? (
+        ) : snapshot.matches("review") || failed || saving ? (
           <Button
             full
             size="lg"
-            label="Save check"
+            label={saving ? "Saving…" : failed ? "Try again" : "Save check"}
+            disabled={saving}
             onPress={() => {
-              store.saveStance(scores, note);
+              writing.current = false;
               send({ type: "SUBMIT" });
-              send({ type: "SAVED" });
-              router.back();
             }}
           />
         ) : (
@@ -80,20 +101,20 @@ export default function StanceScreen() {
       {snapshot.matches("intro") ? (
         <Box gap="4">
           <Muted>
-            The O.U.R. System's five perspectives, mapped onto your own training book. Created and reviewed by
-            pioneers in each dimension — Formula, Flavor, Dynamics, Execution, Exchange.
+            Five perspectives on your own training: foundation, originality, dynamics, execution
+            and the cypher.
           </Muted>
           <Surface p="4" gap="2">
-            <Label>HOW IT WORKS</Label>
-            <Body>Five honest questions. Answer with where you are, not where you want to be.</Body>
-            <Muted>Two minutes. Compare each new radar with your past self.</Muted>
+            <Label>How it works</Label>
+            <Body>Five questions. Answer with where you are, not where you want to be.</Body>
+            <Muted>About two minutes. Each new map is compared with the last.</Muted>
           </Surface>
           <Row gap="2" wrap>
             {STANCE_KEYS.map((key) => (
-              <Chip key={key} label={STANCE_COPY[key].label} onPress={() => send({ type: "NEXT" })} />
+              <Badge key={key} label={STANCE_COPY[key].label} />
             ))}
           </Row>
-          <Muted>Personal self-assessment only — not an official O.U.R. score.</Muted>
+          <Muted>This is a personal self-assessment, not an official O.U.R. score.</Muted>
         </Box>
       ) : null}
 
@@ -143,21 +164,20 @@ export default function StanceScreen() {
           <Muted>
             {previous ? "Dashed outline is your last check. Solid is today." : "This is your first map — it becomes the line you compare against."}
           </Muted>
-          <SectionHeader title="NOTES" />
-          <Surface p="3" gap="1">
-            <Muted>What moved since last time?</Muted>
-            <Row gap="2" align="center">
-              <Icon name="edit" size={14} tone="textFaint" />
-              <Text
-                variant="body"
-                color={note ? "text" : "textFaint"}
-                onPress={() => setNote("Focus on originality next month — everything else is holding.")}
-              >
-                {note || "Tap to add a note for your future self"}
-              </Text>
-            </Row>
-          </Surface>
-          <Muted>Standards by O.U.R. / BLOC. Used and translated with permission from Karl 'Dyzee' Alba.</Muted>
+          <SectionHeader title="Notes" />
+          <Field
+            label="What moved since last time?"
+            placeholder="Optional note for your future self"
+            value={note}
+            onChangeText={(next) => send({ type: "SET_NOTE", note: next })}
+            multiline
+          />
+          {failed ? (
+            <Text variant="bodySm" color="danger">
+              {snapshot.context.error ?? "Could not save the check."}
+            </Text>
+          ) : null}
+          <Muted>Not an official O.U.R. score.</Muted>
         </Box>
       ) : null}
     </Screen>
