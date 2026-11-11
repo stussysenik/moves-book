@@ -12,8 +12,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "./theme";
 import { BORDER, RADIUS, space, type ColorToken, type RadiusToken, type SpaceToken } from "./tokens";
 
-/** 720 keeps prose and forms comfortable on tablets and the web. */
-export const CONTENT_MAX_WIDTH = 720;
+/** 68–72 characters at body size; comfortable on tablets and the web. */
+export const CONTENT_MAX_WIDTH = 680;
 
 export interface BoxProps {
   children?: ReactNode;
@@ -107,6 +107,7 @@ export function Screen({
   gutter = "4",
   background = "bg",
   footer,
+  bottomInset = true,
 }: {
   children: ReactNode;
   scroll?: boolean;
@@ -114,17 +115,27 @@ export function Screen({
   background?: ColorToken;
   /** Pinned above the home indicator and the keyboard; never scrolls away. */
   footer?: ReactNode;
+  /** Off inside tabs, where the tab bar already owns the bottom inset. */
+  bottomInset?: boolean;
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const horizontal = space(gutter);
+  const bottom = bottomInset ? insets.bottom : 0;
 
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: colors[background] }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <View style={{ flex: 1, paddingTop: insets.top }}>
+      <View
+        style={{
+          flex: 1,
+          paddingTop: insets.top,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        }}
+      >
         {scroll ? (
           <ScrollView
             style={{ flex: 1 }}
@@ -132,7 +143,7 @@ export function Screen({
               flexGrow: 1,
               paddingHorizontal: horizontal,
               paddingTop: space("2"),
-              paddingBottom: space("8") + (footer ? space("4") : 0),
+              paddingBottom: space("8") + bottom + (footer ? space("4") : 0),
             }}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
@@ -148,6 +159,7 @@ export function Screen({
               flex: 1,
               paddingHorizontal: horizontal,
               paddingTop: space("2"),
+              paddingBottom: bottom,
               width: "100%",
               maxWidth: CONTENT_MAX_WIDTH,
               alignSelf: "center",
@@ -161,7 +173,7 @@ export function Screen({
             style={{
               paddingHorizontal: horizontal,
               paddingTop: space("3"),
-              paddingBottom: Math.max(insets.bottom, space("3")),
+              paddingBottom: Math.max(bottom, space("3")),
               borderTopWidth: StyleSheet.hairlineWidth,
               borderTopColor: colors.border,
               backgroundColor: colors[background],

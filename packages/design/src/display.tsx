@@ -101,7 +101,7 @@ export function PageHeader({
               size="md"
             />
           ) : null}
-          <Text variant="heading" numberOfLines={1} style={{ flexShrink: 1 }}>
+          <Text variant="title" numberOfLines={2} style={{ flexShrink: 1 }}>
             {title}
           </Text>
         </Row>
@@ -159,7 +159,7 @@ export function Stat({
       <Text variant="micro" color="textMuted">
         {label}
       </Text>
-      <Text variant="title">{value}</Text>
+      <Text variant="figure">{value}</Text>
       {hint ? <Muted>{hint}</Muted> : null}
     </Box>
   );

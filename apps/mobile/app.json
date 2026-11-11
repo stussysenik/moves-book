@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
-      "backgroundColor": "#08080A",
+      "backgroundColor": "#F6F4EF",
       "resizeMode": "contain",
       "image": "./assets/splash-icon.png"
     },
@@ -21,7 +21,7 @@
       "package": "app.movesbook.client",
       "edgeToEdgeEnabled": true,
       "adaptiveIcon": {
-        "backgroundColor": "#08080A",
+        "backgroundColor": "#F6F4EF",
         "foregroundImage": "./assets/android-icon-foreground.png"
       }
     },
@@ -31,7 +31,9 @@
       "favicon": "./assets/favicon.png",
       "name": "MovesBook — Breaking Training"
     },
-    "plugins": ["expo-router", "expo-font"],
+    "plugins": [
+      "expo-router"
+    ],
     "experiments": {
       "typedRoutes": false
     }

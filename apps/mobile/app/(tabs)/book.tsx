@@ -63,7 +63,7 @@ export default function BookScreen() {
   const gap = useMemo(() => gapCandidates(moves, todayIso, 50), [moves, todayIso]);
 
   return (
-    <Screen>
+    <Screen bottomInset={false}>
       <AppBar />
       <Gutter size="3" />
       <Row justify="space-between" align="flex-end">

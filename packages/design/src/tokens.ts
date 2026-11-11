@@ -6,36 +6,46 @@
  * slot. Dark mode is the same system after dusk, not a second design.
  */
 
+import { Platform } from "react-native";
+
 const grey = {
   light: {
-    1: "#F7F6F2",
-    2: "#FCFBF8",
-    3: "#F1EEE7",
-    4: "#E9E5DC",
-    5: "#E2DDD3",
-    6: "#D8D3C7",
+    1: "#F6F4EF",
+    2: "#FCFAF6",
+    3: "#EFEBE2",
+    4: "#E7E2D7",
+    5: "#DED8CC",
+    6: "#DAD4C7",
     7: "#C8C2B5",
     8: "#B3AC9D",
-    9: "#6E6A61",
-    10: "#5F5B53",
-    11: "#4D4A43",
-    12: "#1B1A17",
+    9: "#6B675D",
+    10: "#5A564D",
+    11: "#4A473F",
+    12: "#14130F",
   },
   dark: {
-    1: "#121210",
-    2: "#181816",
-    3: "#1E1D1A",
-    4: "#252420",
-    5: "#2C2A26",
-    6: "#383631",
-    7: "#48453E",
-    8: "#5E5A51",
-    9: "#8C877B",
-    10: "#A6A093",
-    11: "#C9C3B6",
-    12: "#F5F2EB",
+    1: "#12110F",
+    2: "#191815",
+    3: "#211F1B",
+    4: "#282621",
+    5: "#2E2B26",
+    6: "#38352F",
+    7: "#4A463F",
+    8: "#5E594F",
+    9: "#948D7E",
+    10: "#A8A192",
+    11: "#C3BCAD",
+    12: "#F2EEE4",
   },
 } as const;
+
+/**
+ * A decorative hairline is allowed to be quiet; a control boundary is not.
+ * These values clear 3:1 against canvas, surface and raised surface in both
+ * modes (light 3.2–3.6:1, dark 3.5–4.1:1), while staying below body ink so a
+ * form never reads as a heavy box.
+ */
+const CONTROL_BORDER = { light: "#8A8478", dark: "#7A7468" } as const;
 
 export type GreyStep = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 
@@ -43,8 +53,8 @@ export type GreyStep = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 export const ACCENTS = {
   mono: {
     label: "Ink",
-    light: { accent: "#1B1A17", accentText: "#FBFAF6", accentSoft: "#E9E5DC" },
-    dark: { accent: "#F5F2EB", accentText: "#121210", accentSoft: "#2C2A26" },
+    light: { accent: "#14130F", accentText: "#FBFAF6", accentSoft: "#E7E2D7" },
+    dark: { accent: "#F2EEE4", accentText: "#12110F", accentSoft: "#282621" },
   },
   ember: {
     label: "Ember",
@@ -95,39 +105,56 @@ export function space(token: SpaceToken | number | undefined): number {
 
 export const RADIUS = {
   none: 0,
-  sm: 6,
-  md: 10,
-  lg: 14,
-  xl: 18,
-  "2xl": 24,
+  sm: 2,
+  md: 4,
+  lg: 6,
+  xl: 8,
+  "2xl": 12,
   pill: 999,
 } as const;
 
 export type RadiusToken = keyof typeof RADIUS;
 
 /**
- * One family, a handful of sizes. Body stays at 16 so the book is legible for
- * a 12-year-old and a 72-year-old without a font-size setting.
+ * Two voices: a platform serif for the book's editorial layer (display, page
+ * titles, figures, wordmark) and the platform sans for anything the user
+ * operates. Body stays at 16pt so the page is legible without a settings trip.
+ *
+ * Georgia is on every iOS and macOS device; Android's `serif` resolves to Noto
+ * Serif. Both paint immediately, which a downloaded webfont does not.
  */
+const SERIF = Platform.select({
+  ios: "Georgia",
+  android: "serif",
+  web: 'Georgia, "Iowan Old Style", "Times New Roman", serif',
+  default: "serif",
+});
+
+const SANS = Platform.select({
+  web: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif',
+  default: undefined,
+});
+
+export const FONTS = {
+  serif: SERIF,
+  sans: SANS,
+} as const;
+
 export const TYPE = {
-  display: { fontSize: 34, lineHeight: 40, letterSpacing: -0.6 },
-  title: { fontSize: 26, lineHeight: 32, letterSpacing: -0.4 },
+  display: { fontSize: 34, lineHeight: 40, letterSpacing: -0.5 },
+  title: { fontSize: 27, lineHeight: 33, letterSpacing: -0.4 },
   heading: { fontSize: 20, lineHeight: 28, letterSpacing: -0.2 },
   subheading: { fontSize: 16, lineHeight: 24, letterSpacing: -0.1 },
   body: { fontSize: 16, lineHeight: 26, letterSpacing: 0 },
   bodySm: { fontSize: 14, lineHeight: 21, letterSpacing: 0 },
   label: { fontSize: 12, lineHeight: 16, letterSpacing: 0.3 },
   micro: { fontSize: 11, lineHeight: 14, letterSpacing: 0.2 },
+  figure: { fontSize: 30, lineHeight: 34, letterSpacing: -0.4 },
   numeric: { fontSize: 44, lineHeight: 48, letterSpacing: -0.5 },
-  wordmark: { fontSize: 24, lineHeight: 28, letterSpacing: 0.4 },
+  wordmark: { fontSize: 22, lineHeight: 26, letterSpacing: 2 },
 } as const;
 
 export type TypeToken = keyof typeof TYPE;
-
-export const FONTS = {
-  display: "BebasNeue_400Regular",
-  body: undefined as string | undefined,
-} as const;
 
 export const MOTION = {
   instant: 100,
@@ -141,7 +168,7 @@ export const MOTION = {
 /** Minimum touch target is 44. Small visual controls carry hit slop to match. */
 export const HIT = { min: 44, sm: 40, lg: 52 } as const;
 
-export const BORDER = { hairline: 1, thick: 2, rail: 3 } as const;
+export const BORDER = { hairline: 1, thick: 2, rail: 2 } as const;
 
 export interface ThemeColors {
   bg: string;
@@ -149,6 +176,8 @@ export interface ThemeColors {
   surfaceRaised: string;
   border: string;
   borderStrong: string;
+  /** Boundaries of interactive controls; guaranteed 3:1 against adjacent surfaces. */
+  borderControl: string;
   text: string;
   textMuted: string;
   textFaint: string;
@@ -183,6 +212,7 @@ export function buildTheme(mode: "light" | "dark", accentId: AccentId): Theme {
       surfaceRaised: palette[3],
       border: palette[6],
       borderStrong: palette[8],
+      borderControl: CONTROL_BORDER[mode],
       text: palette[12],
       textMuted: palette[11],
       textFaint: palette[9],

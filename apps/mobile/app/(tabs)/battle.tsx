@@ -64,7 +64,7 @@ export default function BattleScreen() {
   }, [params.tab]);
 
   return (
-    <Screen>
+    <Screen bottomInset={false}>
       <AppBar />
       <Gutter size="3" />
       <Segmented

@@ -186,7 +186,7 @@ export function Button({
           minWidth: HIT.min,
           borderRadius: RADIUS.md,
           borderWidth: variant === "secondary" || variant === "danger" ? BORDER.hairline : 0,
-          borderColor: variant === "danger" ? colors.danger : colors.border,
+          borderColor: variant === "danger" ? colors.danger : colors.borderControl,
           backgroundColor: background[variant],
           paddingHorizontal: space(size === "sm" ? "3" : "4"),
           paddingVertical: space("2"),
@@ -209,7 +209,7 @@ export function Button({
           variant={size === "sm" ? "bodySm" : "subheading"}
           color={fg[variant]}
           weight="600"
-          numberOfLines={1}
+          style={{ flexShrink: 1 }}
         >
           {label}
         </Text>
@@ -236,13 +236,12 @@ export function IconButton({
   testID?: string;
 }) {
   const { colors } = useTheme();
-  const box = size === "sm" ? 36 : size === "lg" ? 50 : HIT.min;
+  const box = size === "sm" ? HIT.min : size === "lg" ? 50 : HIT.min;
   return (
     <Pressable
       onPress={onPress}
       accessibilityLabel={label}
       disabled={disabled}
-      hitSlop={size === "sm" ? 4 : 0}
       testID={testID}
     >
       <View
@@ -288,10 +287,10 @@ export function Chip({
       <View
         style={{
           paddingHorizontal: space("3"),
-          minHeight: 38,
-          borderRadius: RADIUS.pill,
+          minHeight: HIT.min,
+          borderRadius: RADIUS.md,
           borderWidth: BORDER.hairline,
-          borderColor: active ? colors.accent : colors.border,
+          borderColor: active ? colors.accent : colors.borderControl,
           backgroundColor: active ? colors.accent : colors.surface,
           alignItems: "center",
           justifyContent: "center",
@@ -316,20 +315,29 @@ export function Checkbox({
 }) {
   const { colors } = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityLabel={label} selected={checked} hitSlop={6}>
+    <Pressable onPress={onPress} accessibilityLabel={label} selected={checked}>
       <View
         style={{
-          width: 26,
-          height: 26,
-          borderRadius: RADIUS.sm,
-          borderWidth: checked ? 0 : BORDER.thick,
-          borderColor: colors.borderStrong,
-          backgroundColor: checked ? colors.accent : "transparent",
+          width: HIT.min,
+          height: HIT.min,
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        {checked ? <Feather name="check" size={15} color={colors.accentText} /> : null}
+        <View
+          style={{
+            width: 26,
+            height: 26,
+            borderRadius: RADIUS.sm,
+            borderWidth: checked ? 0 : BORDER.thick,
+            borderColor: colors.borderControl,
+            backgroundColor: checked ? colors.accent : "transparent",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          {checked ? <Feather name="check" size={15} color={colors.accentText} /> : null}
+        </View>
       </View>
     </Pressable>
   );
@@ -357,10 +365,10 @@ export function Switch({
         style={{
           width: 48,
           height: 28,
-          borderRadius: 14,
-          padding: 3,
+          borderRadius: RADIUS.pill,
+          padding: space("1"),
           borderWidth: 1,
-          borderColor: value ? colors.accent : colors.borderStrong,
+          borderColor: value ? colors.accent : colors.borderControl,
           backgroundColor: value ? colors.accent : colors.surfaceRaised,
           flexDirection: "row",
           justifyContent: value ? "flex-end" : "flex-start",
@@ -369,9 +377,9 @@ export function Switch({
       >
         <View
           style={{
-            width: 20,
-            height: 20,
-            borderRadius: 10,
+            width: 18,
+            height: 18,
+            borderRadius: RADIUS.pill,
             backgroundColor: value ? colors.accentText : colors.textMuted,
           }}
         />
@@ -481,8 +489,8 @@ export function Field({ label, hint, error, trailing, size = "md", multiline, ..
       <Row
         align={multiline ? "flex-start" : "center"}
         style={{
-          borderWidth: BORDER.thick,
-          borderColor: error ? colors.danger : focused ? colors.accent : colors.border,
+          borderWidth: BORDER.hairline,
+          borderColor: error ? colors.danger : focused ? colors.accent : colors.borderControl,
           borderRadius: RADIUS.md,
           backgroundColor: colors.surface,
           minHeight: multiline ? 112 : minHeight,
@@ -562,7 +570,7 @@ export function Stepper({
             height: HIT.min,
             borderRadius: RADIUS.md,
             borderWidth: BORDER.hairline,
-            borderColor: colors.border,
+            borderColor: colors.borderControl,
             backgroundColor: colors.surface,
             alignItems: "center",
             justifyContent: "center",

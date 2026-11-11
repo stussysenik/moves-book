@@ -1,6 +1,4 @@
-import { BebasNeue_400Regular } from "@expo-google-fonts/bebas-neue";
 import { useTheme } from "@movesbook/design";
-import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -35,10 +33,6 @@ function Shell() {
 }
 
 export default function RootLayout() {
-  const [loaded, fontError] = useFonts({ BebasNeue_400Regular });
-  // A font failure must never blank the product; the wordmark falls back.
-  if (!loaded && !fontError) return null;
-
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>

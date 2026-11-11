@@ -100,7 +100,7 @@ export default function MovesScreen() {
   }, [activeMoves, query, category, sort, todayIso]);
 
   return (
-    <Screen>
+    <Screen bottomInset={false}>
       <AppBar />
       <Gutter size="3" />
       <Segmented

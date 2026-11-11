@@ -71,7 +71,7 @@ export default function HomeScreen() {
   const date = fromISODate(selected);
 
   return (
-    <Screen footer={null}>
+    <Screen bottomInset={false} footer={null}>
       <AppBar />
       <Gutter size="3" />
 
