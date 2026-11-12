@@ -1,0 +1,109 @@
+## 1. Discovery and contracts
+
+- [ ] 1.1 Create `docs/remix/parity.md` with one row per file in `screenshots/` (26 rows): file, route, view (tab/sheet/step), sections present, status `match | divergent | missing`, one-line note
+- [ ] 1.2 Add the state inventory to each parity row: empty, loading, error, offline, success, disabled and busy where applicable
+- [ ] 1.3 Write `docs/remix/tokens.md`: global ramps → semantic aliases → usage, including light/dark values and the wordmark exception
+- [ ] 1.4 Add `scripts/check-contrast.ts` that imports the token object, computes every text/control/focus pair against its real surface in both modes, prints a table and exits non-zero below 4.5:1 text or 3:1 UI
+- [ ] 1.5 Capture the current build at 393pt in light and dark into `docs/remix/shots/before/` for the later comparison
+- [ ] 1.6 Create `feat/fluent-klein-rebuild`; confirm baseline `bun run typecheck` is clean and `bun run test` passes 87/87
+- [ ] 1.7 Commit the matrix, token map, contrast harness and baseline shots as `docs: add fluent rebuild parity and token contracts`
+
+## 2. Foundation: tokens, type, theme
+
+- [ ] 2.1 Replace `packages/design/src/tokens.ts` with the Klein Graphite globals and semantic aliases; delete `ACCENTS`, `AccentId` and every accent branch from `buildTheme`
+- [ ] 2.2 Update `packages/design/src/theme.tsx`: `DesignSettings` keeps `mode`, `reduceMotion`, `haptics` and drops `accent`; provider resolves light/dark/system only
+- [ ] 2.3 Rewrite `packages/design/src/typography.tsx` to the grotesque ramp, keep `wordmark` on the condensed stack, remove the serif roles and the runtime font load/gate
+- [ ] 2.4 Update geometry and motion tokens: keep the 4pt `SPACE`, set `RADIUS` to `0/2/4/6/8/12/16/pill`, remove shadow tokens, add `MOTION` durations and easings
+- [ ] 2.5 Run the contrast harness in both modes and record the ratios in `docs/remix/tokens.md`; no text below 4.5:1, no control or focus below 3:1
+- [ ] 2.6 Fix every compile error caused by the removed accent argument across `packages/*` and `apps/mobile`; no screen may reference `ACCENTS`
+- [ ] 2.7 Commit as `feat(design)!: replace paper theme with Klein Graphite and one brand`
+
+## 3. Brand migration (test first)
+
+- [ ] 3.1 Write failing fixtures and tests in `packages/data`: a v2 book with `accent: "cobalt"` loads as v3 with every session, move, note and date intact
+- [ ] 3.2 Write failing tests for idempotency (parse twice, byte-identical), unknown accent values, and the damaged-document recovery path
+- [ ] 3.3 Bump `SCHEMA_VERSION` to 3, remove `accent` from `Settings` and `DEFAULT_SETTINGS`, add the migration in `parseBookEnvelope`; make the tests green
+- [ ] 3.4 Update every `Settings` consumer (`AppProvider`, Settings screen, tests); verify a v2 fixture and a v3 fixture round-trip
+- [ ] 3.5 Replace the Settings accent picker with an appearance control (Light / Dark / System) and keep export/import and motion/haptics
+- [ ] 3.6 Commit as `feat(data)!: migrate books to one brand and appearance-only settings`
+
+## 4. Primitives
+
+- [ ] 4.1 Rebuild `Button` and `IconButton`: `primary | secondary | subtle | danger`, `sm | md`, rest/hover/pressed/focus-visible/disabled/loading, 44pt minimum, 2px focus ring
+- [ ] 4.2 Rebuild `Field`, `TextArea`, `Select`, `Checkbox`, `Switch` and `Stepper`: label, hint, error string, required marker, 44pt targets, error announced
+- [ ] 4.3 Rebuild `Segmented` and `Tabs` as generics over their value union; arrow-key navigation on web; selected state not colour-only
+- [ ] 4.4 Rebuild `Card`, `ListRow`, `Badge`, `Skeleton`, `EmptyState` and `InlineError` with hairline depth and no shadows
+- [ ] 4.5 Rebuild `Sheet`: scrim, `borderStrong` edge, safe-area padding, focus trap, Escape to close, focus restore, zero motion when reduced
+- [ ] 4.6 Update `Screen` and `AppBar`: four-edge insets, 680pt measure, keyboard-safe footer, reserved tab-bar inset
+- [ ] 4.7 Audit `icons.tsx`: every icon has a semantic name, no raw glyph or emoji in a screen, decorative icons hidden from assistive tech
+- [ ] 4.8 Add control-behaviour tests: disabled ignores press, double press fires once, busy state keeps size, generic selection narrows its callback
+- [ ] 4.9 Commit as `feat(design): rebuild Fluent 2 primitives with full states`
+
+## 5. Home — the visual proof
+
+- [ ] 5.1 Rebuild Home to the reference skeleton: wordmark row with search/profile/settings, month title plus inline month grid, log-today card, selected-day block, five-destination tab bar with centre add
+- [ ] 5.2 Wire the log-today card and centre add to the log location sheet: training, battle, conditioning, rest; save returns to Home with the date reflected
+- [ ] 5.3 Implement Home states: no session, session logged, empty month, saving, save error, offline pending
+- [ ] 5.4 Make calendar cells 44×44pt with a 26pt visible circle; announce date, selected and logged to assistive tech; mark logged days with a non-colour cue
+- [ ] 5.5 Verify Home at 200% text size and at 320pt without clipping; keep the primary action reachable
+- [ ] 5.6 Capture 393pt light and dark and compare against the reference; fix weight, scale, rhythm and contrast findings
+- [ ] 5.7 Owner review gate: record the approval and any vetoes in `docs/remix/decisions.md`; do not fan out before this passes
+- [ ] 5.8 Commit as `feat(home): rebuild Home as the Fluent 2 parity proof`
+
+## 6. Moves and move detail
+
+- [ ] 6.1 Rebuild Moves index: category sections, search field, rows, empty state and add action; preserve reference labels
+- [ ] 6.2 Rebuild Move detail: header, tabs (overview, variations, links, notes), metadata, edit and add-variation actions; no tab without content
+- [ ] 6.3 Rebuild Move new/edit: fields, validation, unsaved-changes guard, single-flight save, success confirmation and error recovery
+- [ ] 6.4 Add empty/loading/error states and 44pt targets; capture at 393 in both modes; commit as `feat(moves): rebuild vocabulary and move detail`
+
+## 7. Training: battle, spar and drills
+
+- [ ] 7.1 Rebuild Battle index to the reference sections, with the primary plan action and empty state
+- [ ] 7.2 Rebuild Spar setup (rounds, rest), running clock and summary; use the existing ticker adapter, no machine side effects
+- [ ] 7.3 Rebuild Drill and Tabata screens; preserve pause/resume behaviour and add tests for double pause, resume and abort
+- [ ] 7.4 Rebuild the log flows for training, battle, conditioning and rest: required fields, zero-value rejection, exactly one write per save
+- [ ] 7.5 Add running/paused/finished/error states, background-return catch-up and 44pt controls; commit as `feat(training): rebuild battle, spar and log flows`
+
+## 8. Book, reports and search
+
+- [ ] 8.1 Rebuild Book: date range, session rows, filters and detail; reference labels and empty state
+- [ ] 8.2 Rebuild Reports: monthly summary, consistency, mastery distribution; no invented insight, no coaching copy
+- [ ] 8.3 Rebuild Search: query field, results, recent searches, no-results state and clear action
+- [ ] 8.4 Memoise derived arrays and maps in these screens before capture; commit as `feat(book): rebuild log, reports and search`
+
+## 9. Account: profile, settings, onboarding, stance
+
+- [ ] 9.1 Rebuild Profile to the reference rows and states; no premium or auth surfaces
+- [ ] 9.2 Finish Settings: appearance only, motion and haptics, export and import, about; destructive actions confirm
+- [ ] 9.3 Rebuild Onboarding as the three implied steps; skip preserves typed answers and sets `onboarded` once
+- [ ] 9.4 Rebuild Stance with its reference layout and selection semantics
+- [ ] 9.5 Add empty/error states and captures; commit as `feat(account): rebuild profile, settings and onboarding`
+
+## 10. Accessibility and state sweep
+
+- [ ] 10.1 Run the contrast harness over every real foreground/surface pair used by the screens; fix every failure and record the table
+- [ ] 10.2 Render Home, Moves, Book and the log sheet in grayscale and protanopia/deuteranopia/tritanopia simulations; fix any status that loses meaning
+- [ ] 10.3 Test every screen at 200% text size at 320pt; remove fixed text heights, ellipsised values and overlapping controls
+- [ ] 10.4 Keyboard pass on web: logical order, visible focus, sheet trap and restore, no focus behind a scrim
+- [ ] 10.5 Reduced-motion pass: no sheet transform, no press scale, no autoplay or looping decoration
+- [ ] 10.6 Copy pass for kids and seniors: sentence case, concrete verbs, no unexplained breaking jargon in primary labels, errors state the next action
+- [ ] 10.7 Screen-reader pass: roles, labels, values and states for calendar cells, tabs, switches, steppers and busy buttons
+- [ ] 10.8 Commit fixes as `fix(a11y): close contrast, scaling and focus gaps`
+
+## 11. Performance
+
+- [ ] 11.1 Memoise filtered/sorted arrays and day/month maps in Moves, Book, Reports and Search; remove per-row collection scans
+- [ ] 11.2 Memoise `MoveRow` and `ListRow`; keep list identity stable across parent re-renders
+- [ ] 11.3 Build the 500-move fixture and measure the production web export at 375×812, 1× and 4× CPU
+- [ ] 11.4 Record first paint, long tasks and scroll frames in the verification section; fix anything over the budget
+- [ ] 11.5 Commit as `perf: hold the 500-move library inside budget`
+
+## 12. Verification and hand-off
+
+- [ ] 12.1 Run `bun run typecheck`, `bun run test`, `bun run export:web` and `openspec validate fluent-klein-rebuild`; record exact output and date
+- [ ] 12.2 Capture the full set at 320, 393 and 1440 in light and dark into `docs/remix/shots/after/`
+- [ ] 12.3 Produce side-by-side reference/rebuild captures for Home, Moves, Book and Battle
+- [ ] 12.4 Update `README.md`, the state-machine map and add an ADR for the palette, type ramp and single-brand decision
+- [ ] 12.5 Record unverified areas explicitly: native builds, physical devices, payments and real auth were not exercised
+- [ ] 12.6 Tick the completed OpenSpec tasks, commit as `docs: record the fluent rebuild verification` and push the branch
