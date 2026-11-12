@@ -1,6 +1,6 @@
 # ADR 0002 — Mathematical tokens and a monochrome palette
 
-**Status:** accepted
+**Status:** accepted · superseded in part by ADR 0005 (radii, type roles, control boundary, rail width)
 
 ## Context
 

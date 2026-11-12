@@ -46,7 +46,7 @@ Acceptance criteria include, verbatim:
 - A `rest` log must never carry moves or reps.
 - Trust Mode must not render the prepared list until `REVEAL`.
 - Search focus must not wrap at either end.
-- The paywall sheet must never let a locked surface render its contents first.
+- A session date can never be later than the adapter's today, at the machine or at the store.
 - GAP must show the effective (decayed) level and the lost points, never the stored level alone.
 
 ## UX acceptance

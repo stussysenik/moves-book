@@ -1,6 +1,6 @@
 # The explicit state machines
 
-Thirteen machines live in `packages/core/src/machines/`. Each ships a `MachineSpec` (purpose, states, events, invariants, surface) which is:
+Eleven machines live in `packages/core/src/machines/`. Each ships a `MachineSpec` (purpose, states, events, invariants, surface) which is:
 
 - rendered in-code for tests and docs,
 - exported at `GET /agent/machines` and `GET /agent/machines/:id`,
@@ -11,18 +11,16 @@ Machines own **no side effects**. Clocks and I/O are adapters that send events (
 | # | Machine | Surface | The state it makes impossible |
 | --- | --- | --- | --- |
 | 1 | `onboarding` | First launch | Hardcoded Back landing on a step the user skipped |
-| 2 | `auth` | Profile → Account | Linking an account without a verified code |
-| 3 | `move-composer` | Moves → Add / Edit | Saving a duplicate or double-saved move |
-| 4 | `session-log` | Home → Log today | Two sessions from one double tap; a rest day with moves |
-| 5 | `drill` | Moves → Drill | Finishing a drill with zero reps; a clock running while paused |
-| 6 | `tabata` | Moves → Drill → Tabata | Showing work and rest at once; a round counted before rest ends |
-| 7 | `spar` | Battle → Breakers → Start spar | A round timer during a break; pausing losing its phase |
-| 8 | `battle-plan` | Battle → Plan | Editing the plan while it is saving; deleting the last round |
-| 9 | `freestyle` | Battle → Freestyle | Trust Mode leaking the hidden list; starting with no moves |
-| 10 | `stance` | Book → My Stance | Submitting an incomplete radar; Back skipping a perspective |
-| 11 | `search` | Global search | Focus wrapping past the last result; selecting nothing |
-| 12 | `sync` | Settings → Sync, status | Draining while offline; losing the pending count on failure |
-| 13 | `paywall` | Any premium surface | A locked surface flashing before the gate resolves; double charge |
+| 2 | `move-composer` | Moves → Add / Edit | Saving a duplicate or double-saved move |
+| 3 | `session-log` | Home → Log today | Two sessions from one double tap; a rest day with moves |
+| 4 | `drill` | Moves → Drill | Finishing a drill with zero reps; a clock running while paused |
+| 5 | `tabata` | Moves → Drill → Tabata | Showing work and rest at once; a round counted before rest ends |
+| 6 | `spar` | Battle → Breakers → Start spar | A round timer during a break; pausing losing its phase |
+| 7 | `battle-plan` | Battle → Plan | Editing the plan while it is saving; deleting the last round |
+| 8 | `freestyle` | Battle → Freestyle | Trust Mode leaking the hidden list; starting with no moves |
+| 9 | `stance` | Book → My Stance | Submitting an incomplete radar; Back skipping a perspective |
+| 10 | `search` | Global search | Focus wrapping past the last result; selecting nothing |
+| 11 | `sync` | Settings → Sync, status | Draining while offline; losing the pending count on failure |
 
 ## Invariants worth reading
 
@@ -35,7 +33,7 @@ Machines own **no side effects**. Clocks and I/O are adapters that send events (
 ### drill
 
 - A target can be set before the drill starts; a drill cannot finish with zero reps.
-- Ticks freeze while paused; starting again resets the clock.
+- Ticks freeze while paused; resuming continues from the same elapsed seconds.
 
 ### move-composer
 
@@ -47,12 +45,14 @@ Machines own **no side effects**. Clocks and I/O are adapters that send events (
 
 - Four kinds, one lifecycle. Choosing or editing into `rest` clears moves, reps and duration.
 - `BACK` to kind choice preserves the date.
-- `SUBMIT` is ignored while saving.
+- `SUBMIT` is ignored while saving and while the draft date is after the adapter's today.
+- `OPEN` clamps a future deep-link date to today before the form renders.
 
 ### tabata
 
-- Phase and `remaining` are one value; boundaries are handled once, by state entry.
+- Phase and `remaining` are one value; a phase reset happens only on a real transition.
 - A round increments only when its rest phase completes.
+- Pausing freezes `remaining`; resuming re-enters the phase without rewriting it.
 - The body check survives `START` without an override and never blocks the protocol.
 - `paused` remembers whether it was work or rest.
 
@@ -92,11 +92,6 @@ Machines own **no side effects**. Clocks and I/O are adapters that send events (
 - `FLUSH` is ignored offline and while already syncing.
 - A failure keeps `pending`; retries are explicit and counted.
 
-### paywall
-
-- `ACTIVATE` in `activating` is a no-op.
-- Entitlement is derived from the book (`premium` / `trial`), so feature screens never branch on billing.
-
 ## Testing map
 
 `packages/core/src/machines/machines.test.ts` covers:
@@ -113,6 +108,7 @@ Machines own **no side effects**. Clocks and I/O are adapters that send events (
 - clamped focus, scope reset and selection,
 - offline drain and failure accounting,
 - five-perspective gating and trail Back,
-- double activation and auth verification gating.
+- future-date clamping at open, patch and submit,
+- catalog completeness: every machine has a purpose, states, events, invariants and surface.
 
 `apps/api/src/app.test.ts` covers the catalog, contract validation, idempotent push/pull and the deterministic weekly narrative.

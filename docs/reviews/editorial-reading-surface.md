@@ -28,7 +28,7 @@ These block the change. Each one is a contradiction between what the product cla
 
 Answered by the design, listed so the answers are auditable.
 
-- **Is dark mode a real design or an inversion?** Designed separately: night canvas `#12110F`, raised `#191815`, ink `#F2EEE4`. Control borders rise to `#8C8578`. It is not a filter over light.
+- **Is dark mode a real design or an inversion?** Designed separately: night canvas `#12110F`, raised `#191815`, ink `#F2EEE4`. Control borders rise to `#7A7468`. It is not a filter over light.
 - **Does light-first mean ignoring system dark?** No. `themeMode: "system"` still follows the OS; light is the default for a new book, not a forced mode.
 - **Can a user finish without a profile?** Yes. Skip on any onboarding step marks the book onboarded and preserves typed answers. A name and birth date are optional forever.
 - **What happens to old books with `premium`/`trialEndsAt`?** `parseBookEnvelope` merges tolerated unknown keys, so they persist harmlessly. No migration step is needed; removing the read path is enough.
@@ -64,3 +64,51 @@ Answered by the design, listed so the answers are auditable.
 - A 500-move fixture opens the library and search without a long task over 50ms, and the timer adapter sends one TICK per elapsed second after a background gap.
 - The diff removes more surface than it adds: no premium, no auth, no dead feature, no second state library.
 - A human has reviewed the diff and run the checks. A generator saying "done" is not evidence.
+
+## Resolution — 2026-11-12
+
+All eight blockers were closed before this review was accepted. The fixes are in commits
+`9a97382`, `b3da054`, `0943ef1` and the polish commits that follow them.
+
+1. **Premium/auth removed.** `auth` and `paywall` machines, `PremiumGate`, `usePremium`, trial
+   fields and the settings account row are gone. `MACHINE_CATALOG` has 11 entries, each with a
+   surface, and a catalog test fails if a dormant machine returns.
+2. **Catalog trimmed.** `FEATURES` has 29 entries, all routed, with no `premium` flag. Search
+   indexes only shipped routes; the catalog test asserts routes, copy, keywords and the absence
+   of `premium`.
+3. **Tabata pause fixed.** Entering `work`/`rest` sets `remaining` only on a fresh phase; `PAUSE`
+   freezes it and `RESUME` re-enters the phase without rewriting it. Tests cover pause at 12s,
+   double pause, resume and abort.
+4. **Control boundaries separated.** `borderControl` is a distinct token: light 3.12–3.56:1 and
+   dark 3.55–4.07:1 against canvas, surface and raised. Decorative rules keep the quiet hairline.
+5. **44pt targets enforced in primitives.** `IconButton`, `Chip`, `Checkbox`, `Switch`,
+   `Stepper` and `Segmented` clear 44pt. Calendar cells, mastery bars and inline remove actions
+   have 44pt wrappers. The mastery bar is one press target with a label, not ten unlabeled slivers.
+6. **Font gate removed.** No `@expo-google-fonts` package, no `useFonts` hold. Display, title,
+   figure and wordmark use the platform serif; body and UI use the system sans. First content
+   paints in the 360–410ms range in the throttled harness with no font request.
+7. **Drill reaches `finished`.** `FINISH` is the only terminal transition, Save goes through the
+   machine, zero reps cannot finish, and the machine tests assert a single write. The screen no
+   longer writes a session behind the machine's back.
+8. **Future dates guarded.** `WeekStrip` will not select a future day, the month sheet disables
+   future cells, and `sessionLogMachine` plus `BookStore` clamp or reject a future date. `OPEN`
+   clamps a cold deep link to today.
+
+Additional findings from the same pass:
+
+- **Windowing.** The 500-move library now renders through `FlatList` with 3-row initial and
+  batch windows inside a non-scrolling `Screen`. At normal speed the mount produces zero long
+  tasks; under a 4× CPU throttle it produces one 50–57ms mount task, with scroll frames at
+  17–28ms. This is recorded as a caveat, not hidden.
+- **Search idle.** An empty query returns no results instead of an arbitrary slice of the book.
+  The idle screen says "Search the book"; the result footer (privacy line and arrow targets)
+  appears only when there are results.
+- **Contrast.** Text is 14.20–17.83:1, muted text 7.80–9.99:1, faint text 4.74–5.72:1, control
+  borders 3.12–4.07:1, accents 6.44–17.80:1, status colors 5.93–11.69:1 across the three
+  adjacent surfaces in both themes.
+- **Visual pass.** 25 route/view combinations at 320, 375 and 1440pt in light and dark render
+  with no page errors and no horizontal overflow.
+
+The trade-off at the end of the review still stands: a real device, a native build, payments
+and a real auth provider were not exercised. The profile is a production web export in Chrome
+with CPU throttling, not an iPhone SE.
