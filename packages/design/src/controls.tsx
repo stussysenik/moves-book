@@ -389,17 +389,21 @@ export function Switch({
   value,
   onChange,
   label,
+  disabled = false,
 }: {
   value: boolean;
   onChange: (next: boolean) => void;
   label: string;
+  /** Renders the switch inert and dimmed; announced as disabled. Use for surfaces that are not built yet. */
+  disabled?: boolean;
 }) {
   const { colors } = useTheme();
   return (
     <Pressable
       role="switch"
-      accessibilityState={{ checked: value }}
+      accessibilityState={{ checked: value, disabled }}
       accessibilityLabel={label}
+      disabled={disabled}
       onPress={() => onChange(!value)}
       style={{ minWidth: 44, minHeight: 44, justifyContent: "center", alignItems: "flex-end" }}
     >
@@ -415,6 +419,7 @@ export function Switch({
           flexDirection: "row",
           justifyContent: value ? "flex-end" : "flex-start",
           alignItems: "center",
+          opacity: disabled ? 0.45 : 1,
         }}
       >
         <View

@@ -61,9 +61,82 @@ function parseArgs(argv: string[]): Args {
   return args;
 }
 
-/** A book with a little history so populated screens are never captured empty. */
+/**
+ * Seed presets: 0 = empty book (reference empty screens), 1 = one move,
+ * 2 = rich book (three moves, a Top 32 plan with entries, an upcoming battle,
+ * a rival, one session) for populated tabs.
+ */
 function fixtureBook(mode: "light" | "dark", seedMoves: number) {
   const now = new Date().toISOString();
+  const iso = (offset: number) => {
+    const date = new Date();
+    date.setDate(date.getDate() + offset);
+    return date.toISOString().slice(0, 10);
+  };
+
+  const moves = [
+    {
+      id: "move-1",
+      name: "Baby Freeze",
+      categoryId: "cat-toprock",
+      origin: "foundation",
+      parentId: null,
+      direction: "clockwise",
+      level: 72,
+      difficulty: 2,
+      attributes: {},
+      videoUrl: null,
+      notes: "",
+      totalReps: 140,
+      createdAt: now,
+      updatedAt: now,
+      lastTrainedAt: null,
+      archived: false,
+    },
+    ...(seedMoves >= 2
+      ? [
+          {
+            id: "move-2",
+            name: "Six-step",
+            categoryId: "cat-footwork",
+            origin: "foundation",
+            parentId: null,
+            direction: "left",
+            level: 44,
+            difficulty: 2,
+            attributes: {},
+            videoUrl: null,
+            notes: "",
+            totalReps: 90,
+            createdAt: now,
+            updatedAt: now,
+            lastTrainedAt: now,
+            archived: false,
+          },
+          {
+            id: "move-3",
+            name: "Galaxy Glide",
+            categoryId: "cat-footwork",
+            origin: "creation",
+            parentId: "move-2",
+            direction: "right",
+            level: 18,
+            difficulty: 4,
+            attributes: {},
+            videoUrl: null,
+            notes: "Born from the six-step exit.",
+            totalReps: 30,
+            createdAt: now,
+            updatedAt: now,
+            lastTrainedAt: null,
+            archived: false,
+          },
+        ]
+      : []),
+  ];
+
+  const rich = seedMoves >= 2;
+
   return {
     schemaVersion: 3,
     book: {
@@ -80,30 +153,81 @@ function fixtureBook(mode: "light" | "dark", seedMoves: number) {
         { id: "cat-toprock", name: "Toprock", builtin: true, order: 0 },
         { id: "cat-footwork", name: "Footwork", builtin: true, order: 1 },
       ],
-      moves:
-        seedMoves > 0
-          ? [
-              {
-                id: "move-1",
-                name: "Baby Freeze",
-                categoryId: "cat-toprock",
-                origin: "foundation",
-                parentId: null,
-                direction: "clockwise",
-                level: 72,
-                difficulty: 2,
-                attributes: {},
-                videoUrl: null,
-                notes: "",
-                totalReps: 140,
-                createdAt: now,
-                updatedAt: now,
-                lastTrainedAt: null,
-                archived: false,
-              },
-            ]
-          : [],
-      sessions: [],
+      moves: seedMoves > 0 ? moves : [],
+      plans: rich
+        ? [
+            {
+              id: "plan-1",
+              name: "Top 32",
+              rounds: [
+                {
+                  id: "round-1",
+                  name: "Prelims",
+                  entries: [
+                    {
+                      id: "entry-1",
+                      items: [
+                        { id: "item-1", moveId: "move-2", role: "flow", note: "" },
+                        { id: "item-2", moveId: "move-1", role: "hit", note: "" },
+                      ],
+                    },
+                  ],
+                },
+                {
+                  id: "round-2",
+                  name: "Top 32",
+                  entries: [
+                    {
+                      id: "entry-2",
+                      items: [{ id: "item-3", moveId: "move-3", role: "peak", note: "" }],
+                    },
+                  ],
+                },
+                { id: "round-3", name: "Top 16", entries: [] },
+              ],
+              updatedAt: now,
+            },
+          ]
+        : [],
+      battles: rich
+        ? [
+            {
+              id: "battle-1",
+              name: "Autumn Jam",
+              date: iso(23),
+              location: "Rotterdam",
+              planId: "plan-1",
+              tasks: [{ id: "battle-task-1", label: "Eight-count finisher", date: iso(7), done: false }],
+            },
+          ]
+        : [],
+      people: rich
+        ? [
+            {
+              id: "person-1",
+              name: "Mika",
+              role: "rival",
+              note: "Fast feet, weak toprock.",
+              signatureMoveIds: [],
+              gamePlan: "",
+              createdAt: now,
+            },
+          ]
+        : [],
+      sessions: rich
+        ? [
+            {
+              id: "session-1",
+              kind: "training",
+              date: iso(-2),
+              createdAt: now,
+              durationMin: 45,
+              note: "Footwork session",
+              detail: { type: "plain" },
+              moveIds: ["move-2"],
+            },
+          ]
+        : [],
       notes: [],
       updatedAt: now,
     },

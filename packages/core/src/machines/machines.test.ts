@@ -280,6 +280,20 @@ describe("battle plan", () => {
     expect(items.map((item) => item.role)).toEqual(["flow", "peak"]);
   });
 
+  it("renames a round and trims the name", () => {
+    const actor = createActor(battlePlanMachine).start();
+    actor.send({ type: "LOAD", planId: "p", planName: "P", rounds: [{ id: "r1", name: "Prelims", entries: [] }] });
+    actor.send({ type: "RENAME_ROUND", roundId: "r1", name: "  Top 32  " });
+    expect(actor.getSnapshot().context.rounds[0]?.name).toBe("Top 32");
+  });
+
+  it("ignores a rename that empties the name", () => {
+    const actor = createActor(battlePlanMachine).start();
+    actor.send({ type: "LOAD", planId: "p", planName: "P", rounds: [{ id: "r1", name: "Prelims", entries: [] }] });
+    actor.send({ type: "RENAME_ROUND", roundId: "r1", name: "   " });
+    expect(actor.getSnapshot().context.rounds[0]?.name).toBe("Prelims");
+  });
+
   it("locks edits while saving", () => {
     const actor = createActor(battlePlanMachine).start();
     actor.send({ type: "LOAD", planId: "p", planName: "P", rounds: [{ id: "r1", name: "Prelims", entries: [] }] });

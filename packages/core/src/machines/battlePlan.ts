@@ -18,6 +18,7 @@ export type BattlePlanEvent =
   | { type: "CLOSE_ROUND" }
   | { type: "ADD_ROUND"; name: string }
   | { type: "REMOVE_ROUND"; roundId: string }
+  | { type: "RENAME_ROUND"; roundId: string; name: string }
   | { type: "ADD_ENTRY"; roundId: string }
   | { type: "REMOVE_ENTRY"; roundId: string; entryId: string }
   | { type: "ADD_ITEM"; roundId: string; entryId: string; moveId: string; role: RoundRole }
@@ -48,6 +49,7 @@ export const battlePlanSpec = spec({
     { type: "LOAD", summary: "Hydrate from storage." },
     { type: "OPEN_ROUND", summary: "Drill into a round." },
     { type: "ADD_ROUND", summary: "Append a round (Prelims, Top 32, …)." },
+    { type: "RENAME_ROUND", summary: "Rename a round; blank names are ignored." },
     { type: "ADD_ENTRY", summary: "Entries are the units judges see: one per round turn." },
     { type: "ADD_ITEM", summary: "Add a move with a role." },
     { type: "SET_ROLE", summary: "Retag a move's tension role." },
@@ -117,6 +119,22 @@ export const battlePlanMachine = setup({
             rounds: ({ context, event }) =>
               event.type === "REMOVE_ROUND"
                 ? context.rounds.filter((round) => round.id !== event.roundId)
+                : context.rounds,
+            dirty: true,
+          }),
+        },
+        RENAME_ROUND: {
+          actions: assign({
+            rounds: ({ context, event }) =>
+              event.type === "RENAME_ROUND"
+                ? context.rounds.map((round) =>
+                    round.id === event.roundId
+                      ? {
+                          ...round,
+                          name: event.name.trim().length > 0 ? event.name.trim() : round.name,
+                        }
+                      : round,
+                  )
                 : context.rounds,
             dirty: true,
           }),
@@ -249,6 +267,22 @@ export const battlePlanMachine = setup({
               event.type === "REMOVE_ROUND" && context.activeRoundId === event.roundId
                 ? null
                 : context.activeRoundId,
+            dirty: true,
+          }),
+        },
+        RENAME_ROUND: {
+          actions: assign({
+            rounds: ({ context, event }) =>
+              event.type === "RENAME_ROUND"
+                ? context.rounds.map((round) =>
+                    round.id === event.roundId
+                      ? {
+                          ...round,
+                          name: event.name.trim().length > 0 ? event.name.trim() : round.name,
+                        }
+                      : round,
+                  )
+                : context.rounds,
             dirty: true,
           }),
         },

@@ -15,7 +15,7 @@ import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from "react-nati
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Line, Polygon, Text as SvgText } from "react-native-svg";
 import { Button, IconButton, Pressable } from "./controls";
-import { resolveIcon, type AnyIconName } from "./icons";
+import { Icon, resolveIcon, type AnyIconName } from "./icons";
 import { Box, Divider, Row } from "./layout";
 import { useMotionEnabled, useTheme } from "./theme";
 import { Body, Label, Muted, Text } from "./typography";
@@ -725,5 +725,45 @@ export function KeyValue({ label, value }: { label: string; value: string }) {
         {value}
       </Body>
     </Row>
+  );
+}
+
+/**
+ * Entry card for reference-style indexes (Drill three-card, Create five-card).
+ * Cards without a backing feature render with a `badge` and no press action;
+ * they never fake a flow.
+ */
+export function EntryCard({
+  rail,
+  icon,
+  iconTone,
+  title,
+  description,
+  badge,
+  onPress,
+}: {
+  rail: ColorToken;
+  icon: AnyIconName;
+  iconTone: ColorToken;
+  title: string;
+  description: string;
+  badge?: string;
+  onPress?: () => void;
+}) {
+  return (
+    <Surface rail={rail} p="4" gap="2" onPress={onPress}>
+      <Row gap="3" align="center">
+        <Icon name={icon} size={22} tone={iconTone} />
+        <Box flex={1} gap="1">
+          <Row justify="space-between" align="center" gap="2">
+            <Text variant="subheading" weight="700">
+              {title}
+            </Text>
+            {badge ? <Badge label={badge} /> : null}
+          </Row>
+          <Muted>{description}</Muted>
+        </Box>
+      </Row>
+    </Surface>
   );
 }

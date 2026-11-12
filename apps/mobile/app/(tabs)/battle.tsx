@@ -4,14 +4,12 @@ import {
   daysBetween,
   isISODate,
   decayState,
-  planReadiness,
   ROLE_HINT,
   ROLE_LABEL,
   ROUND_ROLES,
   stageFor,
   battlePlanMachine,
   freestyleMachine,
-  type BattlePlan,
   type Move,
   type RoundRole,
 } from "@movesbook/core";
@@ -24,6 +22,7 @@ import {
   ConfirmDialog,
   Divider,
   EmptyState,
+  EntryCard,
   Field,
   Gutter,
   Heading,
@@ -34,6 +33,7 @@ import {
   Meter,
   Muted,
   Pressable,
+  RADIUS,
   Row,
   Screen,
   Segmented,
@@ -44,17 +44,18 @@ import {
   Text,
   Title,
   useTheme,
+  space,
 } from "@movesbook/design";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { View } from "react-native";
+import { Share, View } from "react-native";
 import { AppBar } from "../../src/components/AppBar";
 import { plural } from "../../src/lib/copy";
 import { useMachine } from "../../src/lib/useMachine";
 import { useTicker } from "../../src/lib/useTicker";
 import { useBook } from "../../src/providers/AppProvider";
 
-type BattleTab = "plan" | "prep" | "freestyle" | "people";
+type BattleTab = "plan" | "prep" | "freestyle" | "breakers";
 
 export default function BattleScreen() {
   const { book, store } = useBook();
@@ -78,7 +79,7 @@ export default function BattleScreen() {
           { value: "plan", label: "Plan" },
           { value: "prep", label: "Prep" },
           { value: "freestyle", label: "Freestyle" },
-          { value: "people", label: "People" },
+          { value: "breakers", label: "Breakers" },
         ]}
       />
       <Gutter size="4" />
@@ -86,15 +87,13 @@ export default function BattleScreen() {
       {tab === "plan" ? <PlanPanel /> : null}
       {tab === "prep" ? <PrepPanel /> : null}
       {tab === "freestyle" ? <FreestylePanel /> : null}
-      {tab === "people" ? <PeoplePanel /> : null}
+      {tab === "breakers" ? <BreakersPanel /> : null}
     </Screen>
   );
 }
 
 function PlanPanel() {
   const { book, store } = useBook();
-  const { colors } = useTheme();
-  const todayIso = store.today;
   const [snapshot, send] = useMachine(battlePlanMachine);
   const [roundOpen, setRoundOpen] = useState(false);
   const [itemSheet, setItemSheet] = useState<{ entryId: string } | null>(null);
@@ -106,7 +105,10 @@ function PlanPanel() {
   const moves = useMemo(() => book.moves.filter((move) => !move.archived), [book.moves]);
   const moveById = useMemo(() => new Map(moves.map((move) => [move.id, move])), [moves]);
   const rounds = snapshot.context.rounds;
-  const readiness = useMemo(() => planReadiness(rounds, moves, todayIso), [rounds, moves, todayIso]);
+  const entryCount = useMemo(
+    () => rounds.reduce((total, round) => total + round.entries.length, 0),
+    [rounds],
+  );
   const activeRound = rounds.find((round) => round.id === snapshot.context.activeRoundId) ?? null;
 
   // Hooks stay above the empty state: hydration turns an empty book into a plan.
@@ -137,6 +139,23 @@ function PlanPanel() {
     }
   }, [plan, saving, snapshot.context.planName, snapshot.context.rounds, store, send]);
 
+  const openRound = (roundId: string) => {
+    send({ type: "OPEN_ROUND", roundId });
+    setRoundOpen(true);
+  };
+
+  const shareRound = (round: NonNullable<typeof activeRound>) => {
+    const lines = [round.name];
+    round.entries.forEach((entry, index) => {
+      const names = entry.items
+        .map((item) => moveById.get(item.moveId)?.name ?? "A removed move")
+        .join(", ");
+      lines.push(`Entry ${index + 1}: ${names || "empty"}`);
+    });
+    // navigator.share where available; a dismissed or missing share surface is fine.
+    Share.share({ message: lines.join("\n") }).catch(() => undefined);
+  };
+
   if (!plan) {
     return (
       <EmptyState
@@ -145,15 +164,16 @@ function PlanPanel() {
         description="Add a battle you're going to. MovesBook plans your training up to the day."
         action={
           <Button
+            full
             label="New plan"
             icon="add"
             onPress={() => {
-              const rounds = ["Prelims", "Top 32", "Top 16"].map((name) => ({
+              const seeded = ["Prelims", "Top 32", "Top 16"].map((name) => ({
                 id: createId(),
                 name,
                 entries: [],
               }));
-              store.savePlan({ id: createId(), name: "Top 32", rounds, updatedAt: new Date().toISOString() });
+              store.savePlan({ id: createId(), name: "Top 32", rounds: seeded, updatedAt: new Date().toISOString() });
             }}
           />
         }
@@ -168,73 +188,86 @@ function PlanPanel() {
           <Label>Battle plan</Label>
           <Title>{plan.name}</Title>
         </Box>
-        <Row gap="3">
-          <Box align="center">
+        <Row gap="4">
+          <Box align="center" gap="1">
             <Text variant="title">{rounds.length}</Text>
-            <Text variant="micro" color="textFaint">Rounds</Text>
+            <Text variant="micro" color="textFaint">
+              Rounds
+            </Text>
           </Box>
-          <Box align="center">
-            <Text variant="title">{readiness.entries}</Text>
-            <Text variant="micro" color="textFaint">Entries</Text>
+          <Box align="center" gap="1">
+            <Text variant="title">{entryCount}</Text>
+            <Text variant="micro" color="textFaint">
+              Entries
+            </Text>
           </Box>
         </Row>
       </Row>
       <Gutter size="3" />
       <Muted>
-        Build the battle round by round. The arc is read from your moves, never stored.
+        Build your battle strategy round by round. The arc is read from your moves, never stored.
       </Muted>
 
       <Gutter size="4" />
-      <Surface rail="accent" p="4" gap="1" onPress={() => router.push("/log/spar")}>
-        <Row justify="space-between" align="center">
-          <Text variant="subheading" weight="700">Open spar timer</Text>
-          <Icon name="trophy" size={18} tone="accent" />
+      {/* No battle-view engine exists; the control is present, honest and disabled. */}
+      <Row justify="space-between" align="center" gap="3">
+        <Row gap="2" align="center" flex={1}>
+          <Icon name="eye" size={18} tone="textMuted" />
+          <Box gap="1">
+            <Text variant="label">Battle view</Text>
+            <Muted>Not built yet. The rounds stay as they are.</Muted>
+          </Box>
         </Row>
-        <Muted>Run timed rounds with a partner or solo. Plan rounds stay in the book.</Muted>
-      </Surface>
+        <Switch label="Battle view" value={false} onChange={() => undefined} disabled />
+      </Row>
 
-      <Gutter size="3" />
-      <Surface p="4" gap="3">
-        <Row justify="space-between">
-          <Label>Strength</Label>
-          <Muted>{Math.round(readiness.strength)} avg level</Muted>
-        </Row>
-        <Meter value={readiness.strength} />
-        <Row justify="space-between">
-          <Muted>{plural(readiness.emptyRounds, "empty round")}</Muted>
-          <Muted>{readiness.weakRounds} weak arcs</Muted>
-        </Row>
-      </Surface>
+      <Gutter size="4" />
+      <EntryCard
+        rail="danger"
+        icon="trophy"
+        iconTone="danger"
+        title="Simulate competition"
+        description="Run your planned rounds like a real battle."
+        badge="Not built yet"
+      />
 
       <Gutter size="4" />
       <Box gap="2">
-        {rounds.map((round, index) => {
-          const arc = analyseRound(round.entries[0]?.items ?? []);
-          return (
-            <Surface key={round.id} p="4" gap="2" onPress={() => {
-              send({ type: "OPEN_ROUND", roundId: round.id });
-              setRoundOpen(true);
-            }}>
-              <Row justify="space-between" align="center">
-                <Row gap="3" align="center">
-                  <Text variant="label" color="textFaint">{`0${index + 1}`.slice(-2)}</Text>
-                  <Text variant="subheading" weight="700">{round.name}</Text>
-                </Row>
-                <Row gap="2" align="center">
-                  <Muted>{plural(round.entries.length, "entry", "entries")}</Muted>
-                  <Icon name="next" size={16} tone="textFaint" />
-                </Row>
+        {rounds.map((round, index) => (
+          <Surface
+            key={round.id}
+            rail={ROUND_RAILS[index % ROUND_RAILS.length]}
+            p="4"
+            gap="2"
+            onPress={() => openRound(round.id)}
+          >
+            <Row justify="space-between" align="center">
+              <Row gap="3" align="center" flex={1}>
+                <Icon name="next" size={16} tone="textFaint" />
+                <Text variant="subheading" weight="700" numberOfLines={1}>
+                  {round.name}
+                </Text>
               </Row>
-              <Row gap="2" align="center">
-                <Badge label={arc.feedback.label} tone={arc.feedback.tone === "warn" ? "warning" : "neutral"} />
-                <Muted numberOfLines={1}>{arc.feedback.detail}</Muted>
+              <Row gap="1" align="center">
+                <IconButton
+                  icon="edit"
+                  size="sm"
+                  label={`Edit ${round.name}`}
+                  onPress={() => openRound(round.id)}
+                />
+                <IconButton
+                  icon="close"
+                  size="sm"
+                  label={`Remove ${round.name}`}
+                  onPress={() => setConfirmRound(round.id)}
+                />
               </Row>
-            </Surface>
-          );
-        })}
+            </Row>
+          </Surface>
+        ))}
       </Box>
 
-      <Gutter size="3" />
+      <Gutter size="4" />
       <Row gap="2">
         <Button
           label="Add round"
@@ -256,51 +289,101 @@ function PlanPanel() {
       {failed ? (
         <>
           <Gutter size="2" />
-          <Text variant="bodySm" color="danger">
+          <Text variant="bodySm" color="danger" accessibilityLiveRegion="polite">
             {snapshot.context.error ?? "Could not save the plan."}
           </Text>
         </>
       ) : null}
 
-      <Sheet open={roundOpen} onClose={() => setRoundOpen(false)} title={activeRound?.name ?? "Round"}>
+      <Sheet
+        open={roundOpen}
+        onClose={() => setRoundOpen(false)}
+        title={activeRound?.name ?? "Round"}
+        footer={
+          <Button
+            full
+            size="lg"
+            label={saving ? "Saving…" : failed ? "Try again" : "Save round"}
+            loading={saving}
+            disabled={saving}
+            onPress={() => {
+              writing.current = false;
+              send({ type: "SAVE" });
+            }}
+          />
+        }
+      >
         {activeRound ? (
           <Box gap="3">
+            <Row gap="2" align="flex-end">
+              <Box flex={1}>
+                <Field
+                  label="Round name"
+                  value={activeRound.name}
+                  onChangeText={(name) =>
+                    send({ type: "RENAME_ROUND", roundId: activeRound.id, name })
+                  }
+                  returnKeyType="done"
+                />
+              </Box>
+              <IconButton icon="share" label="Share round" onPress={() => shareRound(activeRound)} />
+            </Row>
             <Muted>An entry is one turn on the floor. Build it from your own moves.</Muted>
             {activeRound.entries.map((entry, index) => {
               const arc = analyseRound(entry.items);
               return (
                 <Surface key={entry.id} p="3" gap="2">
                   <Row justify="space-between" align="center">
-                    <Label>Entry {index + 1}</Label>
-                    <Badge label={arc.feedback.label} tone={arc.feedback.tone === "warn" ? "warning" : "neutral"} />
+                    <Row gap="2" align="center">
+                      <Text variant="label" color="textFaint">
+                        {`0${index + 1}`.slice(-2)}
+                      </Text>
+                      <Text variant="label">Entry {index + 1}</Text>
+                      <Badge
+                        label={arc.feedback.label}
+                        tone={arc.feedback.tone === "warn" ? "warning" : "neutral"}
+                      />
+                    </Row>
+                    <IconButton
+                      icon="close"
+                      size="sm"
+                      label={`Remove entry ${index + 1}`}
+                      onPress={() =>
+                        send({ type: "REMOVE_ENTRY", roundId: activeRound.id, entryId: entry.id })
+                      }
+                    />
                   </Row>
-                  {entry.items.map((item) => {
-                    const move = moveById.get(item.moveId);
-                    return (
-                      <Row key={item.id} justify="space-between" align="center">
-                        <Box flex={1} gap="1">
-                          <Body>{move?.name ?? "Removed move"}</Body>
-                          <Muted>{ROLE_HINT[item.role]}</Muted>
-                        </Box>
-                        <Row gap="2" align="center">
-                          <Badge label={ROLE_LABEL[item.role]} tone="accent" />
-                          <IconButton
-                            icon="close"
-                            size="sm"
-                            label={`Remove ${move?.name ?? "move"}`}
-                            onPress={() =>
-                              send({
-                                type: "REMOVE_ITEM",
-                                roundId: activeRound.id,
-                                entryId: entry.id,
-                                itemId: item.id,
-                              })
-                            }
-                          />
+                  {entry.items.length === 0 ? (
+                    <Muted>Empty — add moves from your library.</Muted>
+                  ) : (
+                    entry.items.map((item) => {
+                      const move = moveById.get(item.moveId);
+                      return (
+                        <Row key={item.id} justify="space-between" align="center">
+                          <Box flex={1} gap="1">
+                            <Body>{move?.name ?? "Removed move"}</Body>
+                            <Muted>{ROLE_HINT[item.role]}</Muted>
+                          </Box>
+                          <Row gap="2" align="center">
+                            <Badge label={ROLE_LABEL[item.role]} tone="accent" />
+                            <IconButton
+                              icon="close"
+                              size="sm"
+                              label={`Remove ${move?.name ?? "move"}`}
+                              onPress={() =>
+                                send({
+                                  type: "REMOVE_ITEM",
+                                  roundId: activeRound.id,
+                                  entryId: entry.id,
+                                  itemId: item.id,
+                                })
+                              }
+                            />
+                          </Row>
                         </Row>
-                      </Row>
-                    );
-                  })}
+                      );
+                    })
+                  )}
                   <Row gap="2">
                     <Button
                       label="Add move"
@@ -310,18 +393,6 @@ function PlanPanel() {
                       style={{ flex: 1 }}
                       onPress={() => setItemSheet({ entryId: entry.id })}
                     />
-                    <Button
-                      label="Remove entry"
-                      size="sm"
-                      variant="subtle"
-                      onPress={() =>
-                        send({
-                          type: "REMOVE_ENTRY",
-                          roundId: activeRound.id,
-                          entryId: entry.id,
-                        })
-                      }
-                    />
                   </Row>
                 </Surface>
               );
@@ -330,12 +401,14 @@ function PlanPanel() {
               label="Add entry"
               variant="secondary"
               icon="add"
+              full
               onPress={() => send({ type: "ADD_ENTRY", roundId: activeRound.id })}
             />
             {rounds.length > 1 ? (
               <Button
                 label="Remove round"
                 variant="subtle"
+                full
                 onPress={() => setConfirmRound(activeRound.id)}
               />
             ) : null}
@@ -368,6 +441,8 @@ function PlanPanel() {
     </>
   );
 }
+
+const ROUND_RAILS = ["accent", "danger", "success", "warning", "textMuted"] as const;
 
 function MovePickerWithRole({ onPick }: { onPick: (moveId: string, role: RoundRole) => void }) {
   const { book, store } = useBook();
@@ -417,9 +492,9 @@ function PrepPanel() {
       {upcoming.length === 0 ? (
         <EmptyState
           icon="calendar"
-          title="No battle on the horizon"
-          description="Add the next date you are dancing. The countdown counts days, not practices."
-          action={<Button label="Add battle" icon="add" onPress={() => setSheet(true)} />}
+          title="Get ready for a battle"
+          description="Add a battle you're going to. MovesBook plans your training up to the day."
+          action={<Button full label="Add battle" icon="add" onPress={() => setSheet(true)} />}
         />
       ) : (
         <Box gap="3">
@@ -532,24 +607,36 @@ function FreestylePanel() {
     <>
       <Muted>Prepare a list, then dance it with or without the list in sight.</Muted>
       <Gutter size="3" />
+      <EntryCard
+        rail="danger"
+        icon="video"
+        iconTone="danger"
+        title="Replay Cam"
+        description="Watch yourself dance a few seconds late, like a mirror with a delay."
+        badge="Not built yet"
+      />
+      <Gutter size="3" />
       {snapshot.matches("closed") ? (
         <EmptyState
           icon="target"
-          title="Build a freestyle list"
-          description="Choose from the moves you own. Trust mode can hide the list once the round starts."
+          title="Build your freestyle list"
+          description={
+            moves.length === 0
+              ? "The moves you want to use in your next freestyle. Add a move first."
+              : "Choose from the moves you own. Trust mode can hide the list once the round starts."
+          }
           action={
             moves.length === 0 ? (
-              <Button label="Add a move" icon="add" onPress={() => router.push("/move/new")} />
+              <Button full label="Add move" icon="add" onPress={() => router.push("/move/new")} />
             ) : (
               <Button
+                full
                 label="Start a list"
                 icon="add"
-                onPress={() =>
-                  {
-                    logged.current = false;
-                    send({ type: "OPEN", trustMode: book.settings.trustModeDefault, moveIds: [] });
-                  }
-                }
+                onPress={() => {
+                  logged.current = false;
+                  send({ type: "OPEN", trustMode: book.settings.trustModeDefault, moveIds: [] });
+                }}
               />
             )
           }
@@ -704,76 +791,107 @@ function FreestylePanel() {
   );
 }
 
-function PeoplePanel() {
+function BreakersPanel() {
   const { book, store } = useBook();
+  const { colors } = useTheme();
   const [sheet, setSheet] = useState(false);
   const [name, setName] = useState("");
   const [role, setRole] = useState<"rival" | "sparring" | "crew">("rival");
   const [confirmPerson, setConfirmPerson] = useState<string | null>(null);
 
   const groups: { role: "rival" | "sparring" | "crew"; title: string; hint: string }[] = [
-    { role: "rival", title: "Rivals", hint: "Dancers you'd like to face in the cypher. Plan how you'd answer them." },
+    {
+      role: "rival",
+      title: "Rivals",
+      hint: "Dancers you'd like to face in the cypher. Plan how you'd answer them.",
+    },
     { role: "sparring", title: "Sparring mates", hint: "The people you train and spar with." },
     { role: "crew", title: "Crew mates", hint: "The people you roll with and represent." },
   ];
 
+  const openAdd = (target: "rival" | "sparring" | "crew") => {
+    setRole(target);
+    setSheet(true);
+  };
+
   return (
     <>
-      <Muted>Rivals, sparring mates and crew.</Muted>
+      <Muted>Track your rivals, sparring mates, and crew.</Muted>
       <Gutter size="3" />
-      <Surface rail="accent" p="4" gap="1" onPress={() => router.push("/log/spar")}>
-        <Row justify="space-between" align="center">
-          <Text variant="subheading" weight="700">Start spar</Text>
-          <Icon name="battle" size={18} tone="accent" />
-        </Row>
-        <Muted>Spar rounds to a beat — solo or with a mate.</Muted>
-      </Surface>
+      <EntryCard
+        rail="danger"
+        icon="battle"
+        iconTone="danger"
+        title="Start spar"
+        description="Spar rounds to a beat"
+        onPress={() => router.push("/log/spar")}
+      />
 
       {groups.map((group) => {
         const people = book.people.filter((person) => person.role === group.role);
         return (
           <View key={group.role}>
             <Gutter size="6" />
-            <Row justify="space-between" align="center">
-              <Text variant="heading">{group.title}</Text>
-              <Button
-                label="Add"
-                size="sm"
-                variant="subtle"
-                icon="add"
-                onPress={() => {
-                  setRole(group.role);
-                  setSheet(true);
-                }}
-              />
-            </Row>
-            <Gutter size="2" />
-            {people.length === 0 ? (
-              <Surface tone="bg" p="4">
+            <Text variant="subheading" weight="700">
+              {group.title}
+            </Text>
+            {people.length > 0 ? (
+              <>
+                <Gutter size="2" />
+                <Box gap="2">
+                  {people.map((person) => (
+                    <Surface key={person.id} p="4" gap="1">
+                      <Row justify="space-between" align="center">
+                        <Text variant="subheading" weight="700">
+                          {person.name}
+                        </Text>
+                        <IconButton
+                          icon="delete"
+                          label={`Remove ${person.name}`}
+                          size="sm"
+                          onPress={() => setConfirmPerson(person.id)}
+                        />
+                      </Row>
+                      <Muted>{person.note || group.hint}</Muted>
+                    </Surface>
+                  ))}
+                </Box>
+              </>
+            ) : null}
+            <Gutter size="3" />
+            <Row gap="4" align="center">
+              <Pressable
+                onPress={() => openAdd(group.role)}
+                accessibilityLabel={`Add ${group.title}`}
+                style={{ alignItems: "center", gap: space("1") }}
+              >
+                <View
+                  style={{
+                    width: 64,
+                    height: 64,
+                    borderRadius: RADIUS.pill,
+                    borderWidth: 1.5,
+                    borderStyle: "dashed",
+                    borderColor: colors.danger,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Icon name="add" size={26} tone="danger" />
+                </View>
+                <Text variant="micro" color="danger" weight="700">
+                  Add
+                </Text>
+              </Pressable>
+              <Box flex={1}>
                 <Muted>{group.hint}</Muted>
-              </Surface>
-            ) : (
-              <Box gap="2">
-                {people.map((person) => (
-                  <Surface key={person.id} p="4" gap="1">
-                    <Row justify="space-between" align="center">
-                      <Text variant="subheading" weight="700">{person.name}</Text>
-                      <IconButton
-                        icon="delete"
-                        label={`Remove ${person.name}`}
-                        size="sm"
-                        onPress={() => setConfirmPerson(person.id)}
-                      />
-                    </Row>
-                    <Muted>{person.note || group.hint}</Muted>
-                  </Surface>
-                ))}
               </Box>
-            )}
+            </Row>
           </View>
         );
       })}
 
+      <Gutter size="6" />
       <Sheet
         open={sheet}
         onClose={() => setSheet(false)}
@@ -791,7 +909,7 @@ function PeoplePanel() {
           />
         }
       >
-        <Field label="Name" placeholder="Mika" value={name} onChangeText={setName} />
+        <Field label="Name" placeholder="Mika" value={name} onChangeText={setName} autoFocus />
         <Row gap="2" wrap>
           {(["rival", "sparring", "crew"] as const).map((option) => (
             <Chip
@@ -827,5 +945,7 @@ function formatClock(totalSeconds: number): string {
 }
 
 function asBattleTab(value: string | undefined): BattleTab {
-  return value === "prep" || value === "freestyle" || value === "people" ? value : "plan";
+  // `people` was the tab name before the reference rename; keep old links working.
+  if (value === "people") return "breakers";
+  return value === "prep" || value === "freestyle" || value === "breakers" ? value : "plan";
 }

@@ -66,7 +66,8 @@
 
 ## 7. Training: battle, spar and drills
 
-- [ ] 7.1 Rebuild Battle index to the reference sections, with the primary plan action and empty state
+- [x] 7.1 Rebuild Battle index to the reference sections, with the primary plan action and empty state
+  - Note (2026-11-12): Plan/Prep/Freestyle/Breakers all rebuilt (parity rows 14–18 `match`). Plan keeps a single-flight machine and shows Rounds/Entries counts, a disabled-honest Battle view switch, a badged Simulate competition card and coloured rails; spar moved to Breakers; Strength meter removed. RENAME_ROUND added to the battlePlan machine (red-before-green). People → Breakers rename; old links remap.
 - [ ] 7.2 Rebuild Spar setup (rounds, rest), running clock and summary; use the existing ticker adapter, no machine side effects
 - [ ] 7.3 Rebuild Drill and Tabata screens; preserve pause/resume behaviour and add tests for double pause, resume and abort
 - [ ] 7.4 Rebuild the log flows for training, battle, conditioning and rest: required fields, zero-value rejection, exactly one write per save
@@ -135,3 +136,10 @@
 - Task 6.1 deliberately not marked: the reference vocabulary populated view is a flat list, and move detail/new/edit (6.2/6.3) have not landed.
 - Home (row 4) stays `divergent` pending the owner review gate (task 5.7).
 - Verification: `bun run typecheck` clean; `bun run test` 94/94; `bun run check:contrast` all pairs pass, both modes; `bun run export:web`; captures `moves-{empty,sets-empty,drill,links,links-1of2,create}-{light,dark}.png` at 393pt under `docs/remix/shots/after/`.
+
+## Notes (2026-11-12, Battle slice)
+
+- 7.1 done with rows 14–18 `match` and captures under `docs/remix/shots/after/battle-{plan,plan-empty,prep,freestyle,freestyle-2moves,breakers}-*.png`. `scripts/shoot.ts --seed-moves 2` seeds the rich book (three moves incl. one creation lineage, Top 32 plan with two populated entries, Autumn Jam battle, rival Mika, one session).
+- `Switch` in the design system gained an optional `disabled` prop (inert + dimmed + announced) so "Not built yet" surfaces are honest.
+- Round sheet is not captured (no click harness); it is covered by machine tests (96/96) and by the owner's in-app review.
+- Verification: `bun run typecheck`; `bun run test` 96/96; `bun run export:web`; `bun run check:contrast` (both modes pass); captures above.

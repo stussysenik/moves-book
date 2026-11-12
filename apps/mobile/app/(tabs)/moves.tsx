@@ -16,6 +16,7 @@ import {
   ConfirmDialog,
   Divider,
   EmptyState,
+  EntryCard,
   Field,
   Gutter,
   Heading,
@@ -35,8 +36,6 @@ import {
   Title,
   space,
   useTheme,
-  type AnyIconName,
-  type ColorToken,
 } from "@movesbook/design";
 import { router, useLocalSearchParams } from "expo-router";
 import { memo, useEffect, useMemo, useState } from "react";
@@ -739,46 +738,6 @@ function asMoveTab(value: string | undefined): MoveTab {
   return value === "sets" || value === "drill" || value === "links" || value === "create"
     ? value
     : "vocabulary";
-}
-
-/**
- * Entry card for the three-card Drill index and the five-card Create tab.
- * Cards without a backing feature stay visible and say so; they never fake a
- * flow.
- */
-function EntryCard({
-  rail,
-  icon,
-  iconTone,
-  title,
-  description,
-  badge,
-  onPress,
-}: {
-  rail: ColorToken;
-  icon: AnyIconName;
-  iconTone: ColorToken;
-  title: string;
-  description: string;
-  badge?: string;
-  onPress?: () => void;
-}) {
-  return (
-    <Surface rail={rail} p="4" gap="2" onPress={onPress}>
-      <Row gap="3" align="center">
-        <Icon name={icon} size={22} tone={iconTone} />
-        <Box flex={1} gap="1">
-          <Row justify="space-between" align="center" gap="2">
-            <Text variant="subheading" weight="700">
-              {title}
-            </Text>
-            {badge ? <Badge label={badge} /> : null}
-          </Row>
-          <Muted>{description}</Muted>
-        </Box>
-      </Row>
-    </Surface>
-  );
 }
 
 /**
