@@ -10,6 +10,8 @@
     "dev": "bun run --cwd apps/mobile web",
     "dev:mobile": "bun run --cwd apps/mobile start",
     "api": "bun run --cwd apps/api dev",
+    "dev:app": "bun run scripts/dev.ts",
+    "dev:stop": "bun run scripts/dev.ts stop",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",

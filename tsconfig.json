@@ -33,7 +33,8 @@
     "apps/mobile/src/**/*.ts",
     "apps/mobile/src/**/*.tsx",
     "apps/mobile/app/**/*.ts",
-    "apps/mobile/app/**/*.tsx"
+    "apps/mobile/app/**/*.tsx",
+    "scripts/**/*.ts"
   ],
   "exclude": ["node_modules", "**/node_modules", "**/dist", "**/.expo", "**/*.test.ts"]
 }

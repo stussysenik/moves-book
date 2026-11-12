@@ -12,3 +12,4 @@ coverage/
 ios/
 android/
 .vitest/
+.movesbook-dev.lock

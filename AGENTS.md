@@ -60,6 +60,8 @@ bun run test        # required before a PR
 bun run export:web  # required when routes or native deps change
 ```
 
+Start the full stack with `bun run dev:app` and stop it with `bun run dev:stop`. The orchestrator owns `:8787` and `:8099` through `.movesbook-dev.lock`: it reclaims stale MovesBook listeners, refuses to kill a foreign process, and releases both ports when either server exits or the session is interrupted. Do not add blind `lsof | xargs kill` shortcuts.
+
 Never commit `node_modules/`, `.expo/`, `dist/`, secrets or local `.env` files.
 
 ## Commits

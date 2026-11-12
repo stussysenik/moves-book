@@ -56,10 +56,14 @@ bun install                 # install everything
 bun run dev                 # Expo web dev server (:8099)
 bun run dev:mobile          # Expo Go / dev client
 bun run api                 # Hono API (:8787)
+bun run dev:app             # API (:8787) + Expo web (:8099), owned together
+bun run dev:stop            # stop only MovesBook's servers on those ports
 bun run typecheck           # tsc --noEmit over the whole monorepo
 bun run test                # Vitest: domain, machines, API contracts
 bun run export:web          # production web bundle
 ```
+
+`dev:app` claims both ports before starting. A stale MovesBook listener is stopped and replaced; a process from another project is reported and left alone. One lock (`.movesbook-dev.lock`, removed on exit) makes the orchestrator the single owner: a second `dev:app` takes over the old stack instead of racing it. Ctrl-C — or either server exiting — stops both and sweeps any leftover listener, so neither port is left orphaned. Use `dev:stop` when a previous session was killed abruptly.
 
 ## What is implemented
 
