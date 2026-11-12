@@ -224,12 +224,9 @@ export interface Profile {
 }
 
 export type ThemeMode = "system" | "dark" | "light";
-/** The accent slot keeps the UI a design primitive: swap it, keep the system. */
-export type AccentId = "mono" | "ember" | "cobalt" | "moss";
 
 export interface Settings {
   themeMode: ThemeMode;
-  accent: AccentId;
   haptics: boolean;
   reminders: boolean;
   trustModeDefault: boolean;

@@ -1,4 +1,4 @@
-import { syncMachine, type AccentId } from "@movesbook/core";
+import { syncMachine } from "@movesbook/core";
 import { createSyncClient } from "@movesbook/data";
 import {
   Badge,
@@ -29,13 +29,6 @@ import { useEffect, useRef, useState } from "react";
 import { Platform, Share, View } from "react-native";
 import { useMachine } from "../src/lib/useMachine";
 import { loadSampleBook, useBook } from "../src/providers/AppProvider";
-
-const ACCENTS: { id: AccentId; label: string }[] = [
-  { id: "mono", label: "Ink" },
-  { id: "ember", label: "Ember" },
-  { id: "cobalt", label: "Cobalt" },
-  { id: "moss", label: "Moss" },
-];
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8787";
 
@@ -99,19 +92,6 @@ export default function SettingsScreen() {
             />
           ))}
         </Row>
-        <Divider />
-        <Label>Accent</Label>
-        <Row gap="2" wrap>
-          {ACCENTS.map((accent) => (
-            <Chip
-              key={accent.id}
-              label={accent.label}
-              active={settings.accent === accent.id}
-              onPress={() => store.updateSettings({ accent: accent.id })}
-            />
-          ))}
-        </Row>
-        <Muted>The accent colours links, meters and selected controls. Nothing else changes.</Muted>
         <Divider />
         <Row justify="space-between" align="center">
           <Box gap="1" flex={1}>

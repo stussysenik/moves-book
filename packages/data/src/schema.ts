@@ -9,7 +9,7 @@ import {
 } from "@movesbook/core";
 import { z } from "zod";
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 export const STORAGE_KEY = "movesbook.book";
 
 /**
@@ -36,7 +36,6 @@ export function createProfile(now: Date = new Date()): Profile {
 export function createSettings(now: Date = new Date()): Settings {
   return {
     themeMode: "light",
-    accent: "mono",
     haptics: true,
     reminders: false,
     trustModeDefault: false,
@@ -168,6 +167,14 @@ export function migrate(book: Book, now: Date = new Date()): Book {
       schemaVersion: 2,
       settings: { ...next.settings, onboarded: next.settings.onboarded || hasHistory },
     };
+  }
+  if (next.schemaVersion < 3) {
+    // The accent slot was removed in v3. The key is dropped, never rewritten,
+    // so parsing a migrated book is byte-identical to the first pass.
+    const { accent: _legacyAccent, ...settings } = next.settings as Settings & {
+      accent?: unknown;
+    };
+    next = { ...next, schemaVersion: 3, settings };
   }
   return { ...next, updatedAt: next.updatedAt ?? now.toISOString() };
 }

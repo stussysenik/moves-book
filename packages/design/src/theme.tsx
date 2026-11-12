@@ -1,23 +1,21 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { useColorScheme } from "react-native";
-import { buildTheme, type AccentId, type Theme } from "./tokens";
+import { buildTheme, type Theme } from "./tokens";
 
 export interface DesignSettings {
   /** `system` follows the OS; anything else pins the mode. */
   mode: "system" | "light" | "dark";
-  accent: AccentId;
   reduceMotion: boolean;
   haptics: boolean;
 }
 
 export const DEFAULT_DESIGN_SETTINGS: DesignSettings = {
   mode: "light",
-  accent: "mono",
   reduceMotion: false,
   haptics: true,
 };
 
-const ThemeContext = createContext<Theme>(buildTheme("light", "mono"));
+const ThemeContext = createContext<Theme>(buildTheme("light"));
 const SettingsContext = createContext<DesignSettings>(DEFAULT_DESIGN_SETTINGS);
 
 export function DesignProvider({
@@ -33,7 +31,7 @@ export function DesignProvider({
     return settings.mode;
   }, [settings.mode, systemScheme]);
 
-  const theme = useMemo(() => buildTheme(resolved, settings.accent), [resolved, settings.accent]);
+  const theme = useMemo(() => buildTheme(resolved), [resolved]);
 
   return (
     <SettingsContext.Provider value={settings}>

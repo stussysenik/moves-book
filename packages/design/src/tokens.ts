@@ -2,8 +2,8 @@
  * Tokens are the only source of visual truth. Screens never use raw pixels:
  * they speak in scale steps (`p="4"` = 16pt), type roles and semantic colors.
  *
- * The light palette is the primary one: warm paper, ink and a single accent
- * slot. Dark mode is the same system after dusk, not a second design.
+ * The light palette is the primary one: warm paper and ink. Dark mode is the
+ * same system after dusk, not a second design.
  */
 
 import { Platform } from "react-native";
@@ -48,32 +48,6 @@ const grey = {
 const CONTROL_BORDER = { light: "#8A8478", dark: "#7A7468" } as const;
 
 export type GreyStep = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
-
-/** The one color decision a product team makes. Everything else is scale. */
-export const ACCENTS = {
-  mono: {
-    label: "Ink",
-    light: { accent: "#14130F", accentText: "#FBFAF6", accentSoft: "#E7E2D7" },
-    dark: { accent: "#F2EEE4", accentText: "#12110F", accentSoft: "#282621" },
-  },
-  ember: {
-    label: "Ember",
-    light: { accent: "#B3261E", accentText: "#FFFFFF", accentSoft: "#F8E9E6" },
-    dark: { accent: "#F09183", accentText: "#24100C", accentSoft: "#3A1D19" },
-  },
-  cobalt: {
-    label: "Cobalt",
-    light: { accent: "#2748B8", accentText: "#FFFFFF", accentSoft: "#E9EDFA" },
-    dark: { accent: "#A6B8FF", accentText: "#10162E", accentSoft: "#1D2440" },
-  },
-  moss: {
-    label: "Moss",
-    light: { accent: "#1F6B4A", accentText: "#FFFFFF", accentSoft: "#E6F0EA" },
-    dark: { accent: "#98D8B6", accentText: "#0A1F14", accentSoft: "#173024" },
-  },
-} as const;
-
-export type AccentId = keyof typeof ACCENTS;
 
 /**
  * 4pt base scale. `space("4") === 16`.
@@ -196,16 +170,19 @@ export interface ThemeColors {
 
 export interface Theme {
   mode: "light" | "dark";
-  accentId: AccentId;
   colors: ThemeColors;
 }
 
-export function buildTheme(mode: "light" | "dark", accentId: AccentId): Theme {
+export function buildTheme(mode: "light" | "dark"): Theme {
   const palette = grey[mode];
-  const accent = ACCENTS[accentId]?.[mode] ?? ACCENTS.mono[mode];
+  // The accent slot is gone. These mono values hold the current surface until
+  // the Klein Graphite token pass replaces them; they are not a new brand.
+  const accent =
+    mode === "dark"
+      ? { accent: "#F2EEE4", accentText: "#12110F", accentSoft: "#282621" }
+      : { accent: "#14130F", accentText: "#FBFAF6", accentSoft: "#E7E2D7" };
   return {
     mode,
-    accentId,
     colors: {
       bg: palette[1],
       surface: palette[2],

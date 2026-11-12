@@ -33,16 +33,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const settings = useMemo(
     () => ({
       mode: book.settings.themeMode,
-      accent: book.settings.accent,
       reduceMotion: book.settings.reduceMotion ?? false,
       haptics: book.settings.haptics,
     }),
-    [
-      book.settings.themeMode,
-      book.settings.accent,
-      book.settings.reduceMotion,
-      book.settings.haptics,
-    ],
+    [book.settings.themeMode, book.settings.reduceMotion, book.settings.haptics],
   );
 
   const value = useMemo<BookContextValue>(() => ({ book, store, ready }), [book, store, ready]);

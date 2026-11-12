@@ -39,11 +39,11 @@ describe("book store", () => {
     ]);
     expect(book.settings).toMatchObject({
       themeMode: "light",
-      accent: "mono",
       haptics: true,
       onboarded: false,
       reduceMotion: null,
     });
+    expect(book.settings).not.toHaveProperty("accent");
     expect(book.settings).not.toHaveProperty("premium");
     expect(book.settings).not.toHaveProperty("trialEndsAt");
   });
@@ -238,5 +238,68 @@ describe("schema migration", () => {
       clock(),
     );
     expect(parsed.settings.onboarded).toBe(false);
+  });
+
+  it("drops a v2 accent and keeps every session, move, note and date", () => {
+    const base = createEmptyBook(clock());
+    const parsed = parseBookEnvelope(
+      {
+        schemaVersion: 2,
+        book: {
+          ...base,
+          settings: { ...base.settings, accent: "cobalt" },
+          moves: [{ id: "m1", name: "Six-step", lastTrainedAt: "2026-11-11" }],
+          sessions: [{ id: "s1", at: "2026-11-10", kind: "training" }],
+          notes: [{ id: "n1", body: "worked on freezes" }],
+        },
+      },
+      clock(),
+    );
+    expect(parsed.schemaVersion).toBe(3);
+    expect(parsed.settings).not.toHaveProperty("accent");
+    expect(parsed.moves).toEqual([{ id: "m1", name: "Six-step", lastTrainedAt: "2026-11-11" }]);
+    expect(parsed.sessions).toEqual([{ id: "s1", at: "2026-11-10", kind: "training" }]);
+    expect(parsed.notes).toEqual([{ id: "n1", body: "worked on freezes" }]);
+  });
+
+  it("drops an unknown legacy accent value without throwing", () => {
+    const base = createEmptyBook(clock());
+    const parsed = parseBookEnvelope(
+      {
+        schemaVersion: 2,
+        book: { ...base, settings: { ...base.settings, accent: "neon" } },
+      },
+      clock(),
+    );
+    expect(parsed.schemaVersion).toBe(3);
+    expect(parsed.settings).not.toHaveProperty("accent");
+  });
+
+  it("is idempotent: a migrated book reparses to the same JSON", () => {
+    const base = createEmptyBook(clock());
+    const first = parseBookEnvelope(
+      {
+        schemaVersion: 2,
+        book: {
+          ...base,
+          settings: { ...base.settings, accent: "moss" },
+          moves: [{ id: "m1", name: "Six-step" }],
+        },
+      },
+      clock(),
+    );
+    const second = parseBookEnvelope({ schemaVersion: 3, book: first }, clock());
+    expect(JSON.stringify(second)).toBe(JSON.stringify(first));
+  });
+
+  it("migrates a v2 book that never stored an accent", () => {
+    const base = createEmptyBook(clock());
+    const { accent: _legacyAccent, ...settings } = base.settings;
+    const parsed = parseBookEnvelope(
+      { schemaVersion: 2, book: { ...base, settings } },
+      clock(),
+    );
+    expect(parsed.schemaVersion).toBe(3);
+    expect(parsed.settings).not.toHaveProperty("accent");
   });
 });

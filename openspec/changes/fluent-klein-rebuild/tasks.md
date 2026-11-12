@@ -1,11 +1,11 @@
 ## 1. Discovery and contracts
 
-- [ ] 1.1 Create `docs/remix/parity.md` with one row per file in `screenshots/` (26 rows): file, route, view (tab/sheet/step), sections present, status `match | divergent | missing`, one-line note
-- [ ] 1.2 Add the state inventory to each parity row: empty, loading, error, offline, success, disabled and busy where applicable
-- [ ] 1.3 Write `docs/remix/tokens.md`: global ramps → semantic aliases → usage, including light/dark values and the wordmark exception
+- [x] 1.1 Create `docs/remix/parity.md` with one row per file in `screenshots/` (26 rows): file, route, view (tab/sheet/step), sections present, status `match | divergent | missing`, one-line note
+- [x] 1.2 Add the state inventory to each parity row: empty, loading, error, offline, success, disabled and busy where applicable
+- [x] 1.3 Write `docs/remix/tokens.md`: global ramps → semantic aliases → usage, including light/dark values and the wordmark exception
 - [ ] 1.4 Add `scripts/check-contrast.ts` that imports the token object, computes every text/control/focus pair against its real surface in both modes, prints a table and exits non-zero below 4.5:1 text or 3:1 UI
 - [ ] 1.5 Capture the current build at 393pt in light and dark into `docs/remix/shots/before/` for the later comparison
-- [ ] 1.6 Create `feat/fluent-klein-rebuild`; confirm baseline `bun run typecheck` is clean and `bun run test` passes 87/87
+- [x] 1.6 Create `feat/fluent-klein-rebuild`; confirm baseline `bun run typecheck` is clean and `bun run test` passes 87/87
 - [ ] 1.7 Commit the matrix, token map, contrast harness and baseline shots as `docs: add fluent rebuild parity and token contracts`
 
 ## 2. Foundation: tokens, type, theme
@@ -20,12 +20,12 @@
 
 ## 3. Brand migration (test first)
 
-- [ ] 3.1 Write failing fixtures and tests in `packages/data`: a v2 book with `accent: "cobalt"` loads as v3 with every session, move, note and date intact
-- [ ] 3.2 Write failing tests for idempotency (parse twice, byte-identical), unknown accent values, and the damaged-document recovery path
-- [ ] 3.3 Bump `SCHEMA_VERSION` to 3, remove `accent` from `Settings` and `DEFAULT_SETTINGS`, add the migration in `parseBookEnvelope`; make the tests green
-- [ ] 3.4 Update every `Settings` consumer (`AppProvider`, Settings screen, tests); verify a v2 fixture and a v3 fixture round-trip
-- [ ] 3.5 Replace the Settings accent picker with an appearance control (Light / Dark / System) and keep export/import and motion/haptics
-- [ ] 3.6 Commit as `feat(data)!: migrate books to one brand and appearance-only settings`
+- [x] 3.1 Write failing fixtures and tests in `packages/data`: a v2 book with `accent: "cobalt"` loads as v3 with every session, move, note and date intact
+- [x] 3.2 Write failing tests for idempotency (parse twice, byte-identical), unknown accent values, and the damaged-document recovery path
+- [x] 3.3 Bump `SCHEMA_VERSION` to 3, remove `accent` from `Settings` and `DEFAULT_SETTINGS`, add the migration in `parseBookEnvelope`; make the tests green
+- [x] 3.4 Update every `Settings` consumer (`AppProvider`, Settings screen, tests); verify a v2 fixture and a v3 fixture round-trip
+- [x] 3.5 Replace the Settings accent picker with an appearance control (Light / Dark / System) and keep export/import and motion/haptics
+- [x] 3.6 Commit as `feat(data)!: migrate books to one brand and appearance-only settings`
 
 ## 4. Primitives
 
