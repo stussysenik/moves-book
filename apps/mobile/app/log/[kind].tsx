@@ -55,15 +55,21 @@ const SESSION_KINDS: { id: SessionKind; label: string }[] = [
 ];
 
 export default function LogScreen() {
-  const { kind: rawKind, moveId, date } = useLocalSearchParams<{
+  const { kind: rawKind, moveId, date, target } = useLocalSearchParams<{
     kind: string;
     moveId?: string;
     date?: string;
+    target?: string;
   }>();
   const kind = (rawKind ?? "training") as RouteKind;
   const initialDate = date && isISODate(date) ? date : null;
+  const initialTarget = target ? Number.parseInt(target, 10) : null;
+  const repTarget =
+    initialTarget !== null && Number.isFinite(initialTarget) && initialTarget > 0
+      ? initialTarget
+      : null;
 
-  if (kind === "drill") return <DrillFlow initialMoveId={moveId ?? null} />;
+  if (kind === "drill") return <DrillFlow initialMoveId={moveId ?? null} initialTarget={repTarget} />;
   if (kind === "tabata") return <TabataFlow />;
   if (kind === "spar") return <SparFlow />;
   return <SessionFlow initialKind={kind} initialDate={initialDate} />;
@@ -255,7 +261,7 @@ function SessionFlow({ initialKind, initialDate }: { initialKind: SessionKind; i
 
 /* ── Drill ────────────────────────────────────────────────────────────────── */
 
-function DrillFlow({ initialMoveId }: { initialMoveId: string | null }) {
+function DrillFlow({ initialMoveId, initialTarget }: { initialMoveId: string | null; initialTarget: number | null }) {
   const { book, store } = useBook();
   const { colors } = useTheme();
   const [snapshot, send] = useMachine(drillMachine);
@@ -268,6 +274,16 @@ function DrillFlow({ initialMoveId }: { initialMoveId: string | null }) {
   const finished = useRef(false);
 
   useTicker(running, (seconds) => send({ type: "TICK", seconds }));
+
+  // Grind passes ?target=100 so the run starts with a rep goal; the stepper
+  // owns it from there. Runs once.
+  const targetSent = useRef(false);
+  useEffect(() => {
+    if (targetSent.current || initialTarget === null) return;
+    targetSent.current = true;
+    send({ type: "SET_TARGET", target: initialTarget });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!snapshot.matches("finished") || finished.current) return;

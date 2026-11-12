@@ -25,9 +25,9 @@ import {
   Meter,
   Muted,
   Pressable,
+  RADIUS,
   Row,
   Screen,
-  SectionHeader,
   Segmented,
   Sheet,
   Surface,
@@ -35,6 +35,8 @@ import {
   Title,
   space,
   useTheme,
+  type AnyIconName,
+  type ColorToken,
 } from "@movesbook/design";
 import { router, useLocalSearchParams } from "expo-router";
 import { memo, useEffect, useMemo, useState } from "react";
@@ -43,7 +45,7 @@ import { AppBar } from "../../src/components/AppBar";
 import { plural } from "../../src/lib/copy";
 import { useBook } from "../../src/providers/AppProvider";
 
-type MoveTab = "vocabulary" | "sets" | "drill" | "links";
+type MoveTab = "vocabulary" | "sets" | "drill" | "links" | "create";
 type MoveSort = "recent" | "level" | "name" | "stage";
 
 const ORIGIN_LABEL: Record<MoveOrigin, string> = {
@@ -69,6 +71,8 @@ export default function MovesScreen() {
   const [setMoves, setSetMoves] = useState<string[]>([]);
   const [editingSetId, setEditingSetId] = useState<string | null>(null);
   const [confirmDeleteSet, setConfirmDeleteSet] = useState<string | null>(null);
+  const [combineSheet, setCombineSheet] = useState(false);
+  const [comboNonce, setComboNonce] = useState(0);
 
   const todayIso = store.today;
   const activeMoves = useMemo(() => book.moves.filter((move) => !move.archived), [book.moves]);
@@ -76,6 +80,19 @@ export default function MovesScreen() {
   // the tab bar — the modules (mastery, search, filters) only earn their place
   // once there is something to find.
   const libraryEmpty = tab === "vocabulary" && activeMoves.length === 0;
+  // Each empty tab pins its primary action above the tab bar, matching the
+  // reference; the modules only earn their place once there is data.
+  const setsEmpty = tab === "sets" && book.sets.length === 0;
+  const linksEmpty = tab === "links" && activeMoves.length < 2;
+  // Full-screen empty states own the viewport; nothing else may render or scroll.
+  const fullscreenEmpty = libraryEmpty || setsEmpty || linksEmpty;
+  const emptyFooter = libraryEmpty
+    ? { label: "Add your first move" }
+    : setsEmpty && activeMoves.length === 0
+      ? { label: "Add move" }
+      : linksEmpty
+        ? { label: "Add a move" }
+        : undefined;
   // One decay pass per move; sorting and the distribution read the same map.
   const effectiveById = useMemo(
     () => new Map(activeMoves.map((move) => [move.id, decayState(move, todayIso).effective])),
@@ -114,13 +131,13 @@ export default function MovesScreen() {
   return (
     <Screen
       bottomInset={false}
-      scroll={tab !== "vocabulary"}
+      scroll={!fullscreenEmpty && tab !== "vocabulary"}
       footer={
-        libraryEmpty ? (
+        emptyFooter ? (
           <Button
             full
             size="lg"
-            label="Add your first move"
+            label={emptyFooter.label}
             icon="add"
             onPress={() => router.push("/move/new")}
           />
@@ -134,10 +151,11 @@ export default function MovesScreen() {
         onChange={setTab}
         scrollable
         options={[
-          { value: "vocabulary", label: "Library" },
+          { value: "vocabulary", label: "Vocabulary" },
           { value: "sets", label: "Sets", badge: book.sets.length || undefined },
           { value: "drill", label: "Drill" },
           { value: "links", label: "Links" },
+          { value: "create", label: "Create" },
         ]}
       />
       <Gutter size="4" />
@@ -274,7 +292,34 @@ export default function MovesScreen() {
       ) : null}
 
       {tab === "sets" ? (
-        <>
+        book.sets.length === 0 ? (
+          <Box flex={1} align="center" justify="center" gap="4" pb="8">
+            <EmptyState
+              icon="layers"
+              title="Build your first set"
+              description={
+                activeMoves.length === 0
+                  ? "A set is a run of moves you throw together. Add a move first, then build your set."
+                  : "A set is a small, repeatable block you can drill and memorise."
+              }
+              action={
+                activeMoves.length > 0 ? (
+                  <Button
+                    label="New set"
+                    icon="add"
+                    onPress={() => {
+                      setEditingSetId(null);
+                      setSetName("");
+                      setSetMoves([]);
+                      setSetSheet(true);
+                    }}
+                  />
+                ) : undefined
+              }
+            />
+          </Box>
+        ) : (
+          <>
           <Row justify="space-between" align="center">
             <Heading>Sets</Heading>
             <Button
@@ -292,92 +337,177 @@ export default function MovesScreen() {
           <Gutter size="2" />
           <Muted>Group moves the way you actually train them.</Muted>
           <Gutter size="3" />
-          {book.sets.length === 0 ? (
-            <EmptyState
-              icon="layers"
-              title="Build your first set"
-              description="A set is a small, repeatable block you can drill and memorise."
-              action={<Button label="New set" icon="add" onPress={() => setSetSheet(true)} />}
-            />
-          ) : (
-            <Box gap="2">
-              {book.sets.map((set) => (
-                <Surface
-                  key={set.id}
-                  p="4"
-                  gap="2"
-                  onPress={() => {
-                    setEditingSetId(set.id);
-                    setSetName(set.name);
-                    setSetMoves(set.moveIds);
-                    setSetSheet(true);
-                  }}
-                >
-                  <Row justify="space-between" align="center">
-                    <Text variant="subheading" weight="700">{set.name}</Text>
-                    <Badge label={`${Math.round(set.level)} · ${stageFor(set.level)}`} />
-                  </Row>
-                  <Muted>
-                    {set.moveIds
-                      .map((id) => book.moves.find((move) => move.id === id)?.name)
-                      .filter(Boolean)
-                      .join(" · ") || "Empty set"}
-                  </Muted>
-                  <Meter value={set.level} />
-                </Surface>
-              ))}
-            </Box>
-          )}
-          <Gutter size="4" />
-          <Surface rail="accent" p="4" gap="1" onPress={() => router.push("/log/tabata")}>
-            <Row justify="space-between" align="center">
-              <Text variant="subheading" weight="700">Tabata</Text>
-              <Icon name="timer" size={18} tone="accent" />
-            </Row>
-            <Muted>Conditioning for the days that need a clock, not a set.</Muted>
-          </Surface>
+          <Box gap="2">
+            {book.sets.map((set) => (
+              <Surface
+                key={set.id}
+                p="4"
+                gap="2"
+                onPress={() => {
+                  setEditingSetId(set.id);
+                  setSetName(set.name);
+                  setSetMoves(set.moveIds);
+                  setSetSheet(true);
+                }}
+              >
+                <Row justify="space-between" align="center">
+                  <Text variant="subheading" weight="700">{set.name}</Text>
+                  <Badge label={`${Math.round(set.level)} · ${stageFor(set.level)}`} />
+                </Row>
+                <Muted>
+                  {set.moveIds
+                    .map((id) => book.moves.find((move) => move.id === id)?.name)
+                    .filter(Boolean)
+                    .join(" · ") || "Empty set"}
+                </Muted>
+                <Meter value={set.level} />
+              </Surface>
+            ))}
+          </Box>
         </>
+        )
       ) : null}
 
       {tab === "drill" ? (
         <>
-          <Heading>Train from anywhere</Heading>
-          <Gutter size="2" />
-          <Muted>Reps are counted, dated and remembered per move. The clock never runs without you.</Muted>
-          <Gutter size="4" />
-          <Surface rail="accent" p="4" gap="1" onPress={() => router.push("/log/tabata")}>
-            <Row justify="space-between" align="center">
-              <Text variant="subheading" weight="700">Tabata</Text>
-              <Icon name="timer" size={18} />
-            </Row>
-            <Muted>8 × 20s work / 10s rest, with a body-check snapshot.</Muted>
-          </Surface>
+          <Gutter size="1" />
+          <EntryCard
+            rail="accent"
+            icon="target"
+            iconTone="accent"
+            title="Drill"
+            description="Drill the moves slipping out of your vocabulary."
+            onPress={() => router.push("/log/drill")}
+          />
           <Gutter size="3" />
-          <SectionHeader title="Pick a move to drill" />
-          <Gutter size="2" />
-          {activeMoves.length === 0 ? (
-            <EmptyState
-              icon="target"
-              title="Nothing to drill yet"
-              description="A drill counts reps for one move. Add it first."
-              action={<Button label="Add a move" onPress={() => router.push("/move/new")} />}
-            />
-          ) : null}
-          {activeMoves.map((move) => (
-            <View key={move.id}>
-              <ListRow
-                title={move.name}
-                detail={`${stageFor(decayState(move, todayIso).effective)} · ${Math.round(decayState(move, todayIso).effective)}`}
-                onPress={() => router.push(`/log/drill?moveId=${move.id}`)}
-                trailing={<Icon name="play" size={16} tone="accent" />}
-              />
-              <Gutter size="2" />
-            </View>
-          ))}
+          <EntryCard
+            rail="warning"
+            icon="timer"
+            iconTone="warning"
+            title="Tabata"
+            description="Rounds of work and rest on a timer. Save the timers you use and run them again."
+            onPress={() => router.push("/log/tabata")}
+          />
+          <Gutter size="3" />
+          <EntryCard
+            rail="success"
+            icon="zap"
+            iconTone="success"
+            title="Grind"
+            description="Pick a move and a number of reps to reach. Every rep you log on it counts, however you log it."
+            onPress={() => router.push("/log/drill?target=100")}
+          />
         </>
       ) : null}
 
-      {tab === "links" ? <LinksPanel book={book} todayIso={todayIso} /> : null}
+      {tab === "create" ? (
+        <>
+          <Gutter size="1" />
+          <EntryCard
+            rail="accent"
+            icon="compass"
+            iconTone="accent"
+            title="Explore"
+            description="Constraints breed invention — the weirder the combo, the more original the result."
+            badge="Not built yet"
+          />
+          <Gutter size="3" />
+          <EntryCard
+            rail="danger"
+            icon="remix"
+            iconTone="danger"
+            title="Restore / Remix / Rebuild"
+            description="Three ways to evolve your existing vocabulary. Pick a move and choose your path."
+            onPress={() => router.push("/move/new")}
+          />
+          <Gutter size="3" />
+          <EntryCard
+            rail="warning"
+            icon="link"
+            iconTone="warning"
+            title="Combine"
+            description="Spin random combinations from your move vocabulary. The stranger the combo, the more you learn."
+            onPress={() => {
+              setComboNonce((nonce) => nonce + 1);
+              setCombineSheet(true);
+            }}
+          />
+          <Gutter size="3" />
+          <EntryCard
+            rail="textMuted"
+            icon="music"
+            iconTone="textMuted"
+            title="Flow"
+            description="Ride the music. Stop thinking. Move with what you hear."
+            badge="Not built yet"
+          />
+          <Gutter size="3" />
+          <EntryCard
+            rail="success"
+            icon="shuffle"
+            iconTone="success"
+            title="Switch"
+            description="Switch between your categories on the beat, as the app calls them."
+            badge="Not built yet"
+          />
+        </>
+      ) : null}
+
+      {tab === "links" && linksEmpty ? (
+        <>
+          <Gutter size="8" />
+          <Surface p="4">
+            <Row gap="2" align="center">
+              <View
+                style={{
+                  flex: 1,
+                  borderRadius: RADIUS.md,
+                  backgroundColor: colors.surfaceRaised,
+                  paddingVertical: space("3"),
+                  paddingHorizontal: space("3"),
+                }}
+              >
+                <Text variant="body" weight="600">
+                  Your move
+                </Text>
+              </View>
+              <Icon name="next" size={20} tone="accent" />
+              <View
+                style={{
+                  flex: 1,
+                  borderRadius: RADIUS.md,
+                  backgroundColor: colors.surfaceRaised,
+                  paddingVertical: space("3"),
+                  paddingHorizontal: space("3"),
+                }}
+              >
+                <Text variant="body" weight="600">
+                  Next move
+                </Text>
+              </View>
+            </Row>
+          </Surface>
+          <Gutter size="6" />
+          <Text variant="title" weight="700">
+            Moves are words. Links are how you put them together.
+          </Text>
+          <Gutter size="2" />
+          <Muted>
+            Here you train going from one move into the next, until it flows. Every link gets
+            its own level, reps and videos.
+          </Muted>
+          <Gutter size="5" />
+          <Row justify="space-between" align="center">
+            <Muted>Links open at 2 moves</Muted>
+            <Text variant="body" weight="700">
+              {Math.min(activeMoves.length, 2)} of 2
+            </Text>
+          </Row>
+          <Gutter size="2" />
+          <Meter value={(Math.min(activeMoves.length, 2) / 2) * 100} />
+        </>
+      ) : null}
+      {tab === "links" && !linksEmpty ? <LinksPanel book={book} todayIso={todayIso} /> : null}
 
       <Sheet
         open={setSheet}
@@ -460,6 +590,18 @@ export default function MovesScreen() {
           setEditingSetId(null);
           setSetName("");
           setSetMoves([]);
+        }}
+      />
+
+      <CombineSheet
+        open={combineSheet}
+        onClose={() => setCombineSheet(false)}
+        moves={activeMoves}
+        nonce={comboNonce}
+        onSpinAgain={() => setComboNonce((value) => value + 1)}
+        onCreate={() => {
+          setCombineSheet(false);
+          router.push("/move/new");
         }}
       />
     </Screen>
@@ -594,5 +736,159 @@ function LineageNode({
 }
 
 function asMoveTab(value: string | undefined): MoveTab {
-  return value === "sets" || value === "drill" || value === "links" ? value : "vocabulary";
+  return value === "sets" || value === "drill" || value === "links" || value === "create"
+    ? value
+    : "vocabulary";
+}
+
+/**
+ * Entry card for the three-card Drill index and the five-card Create tab.
+ * Cards without a backing feature stay visible and say so; they never fake a
+ * flow.
+ */
+function EntryCard({
+  rail,
+  icon,
+  iconTone,
+  title,
+  description,
+  badge,
+  onPress,
+}: {
+  rail: ColorToken;
+  icon: AnyIconName;
+  iconTone: ColorToken;
+  title: string;
+  description: string;
+  badge?: string;
+  onPress?: () => void;
+}) {
+  return (
+    <Surface rail={rail} p="4" gap="2" onPress={onPress}>
+      <Row gap="3" align="center">
+        <Icon name={icon} size={22} tone={iconTone} />
+        <Box flex={1} gap="1">
+          <Row justify="space-between" align="center" gap="2">
+            <Text variant="subheading" weight="700">
+              {title}
+            </Text>
+            {badge ? <Badge label={badge} /> : null}
+          </Row>
+          <Muted>{description}</Muted>
+        </Box>
+      </Row>
+    </Surface>
+  );
+}
+
+/**
+ * Combine — the one Create card with an honest derived core: two distinct
+ * moves from the actual library, re-rolled on demand. Nothing about the pair
+ * is stored or invented; it is a lens, not content.
+ */
+function CombineSheet({
+  open,
+  onClose,
+  moves,
+  nonce,
+  onSpinAgain,
+  onCreate,
+}: {
+  open: boolean;
+  onClose: () => void;
+  moves: Move[];
+  nonce: number;
+  onSpinAgain: () => void;
+  onCreate: () => void;
+}) {
+  const { colors } = useTheme();
+  const pair = useMemo(() => {
+    if (moves.length < 2) return null;
+    const first = Math.floor(Math.random() * moves.length);
+    let second = Math.floor(Math.random() * (moves.length - 1));
+    if (second >= first) second += 1;
+    const a = moves[first];
+    const b = moves[second];
+    if (!a || !b) return null;
+    return [a, b] as const;
+    // `nonce` exists so "Spin again" re-derives the pair.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nonce, open, moves]);
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Spin a combo"
+      footer={
+        pair ? (
+          <Row gap="2">
+            <Button
+              label="Create this move"
+              variant="secondary"
+              style={{ flex: 1 }}
+              onPress={onCreate}
+            />
+            <Button label="Spin again" style={{ flex: 1 }} onPress={onSpinAgain} />
+          </Row>
+        ) : (
+          <Button full label="Add a move" icon="add" onPress={onCreate} />
+        )
+      }
+    >
+      {pair ? (
+        <Box gap="4">
+          <Row gap="2" align="center">
+            <View
+              style={{
+                flex: 1,
+                borderRadius: RADIUS.md,
+                backgroundColor: colors.surfaceRaised,
+                paddingVertical: space("4"),
+                paddingHorizontal: space("3"),
+                alignItems: "center",
+                gap: 2,
+              }}
+            >
+              <Text variant="micro" color="textFaint">
+                Move one
+              </Text>
+              <Text variant="body" weight="700" numberOfLines={2}>
+                {pair[0].name}
+              </Text>
+            </View>
+            <Icon name="link" size={20} tone="accent" />
+            <View
+              style={{
+                flex: 1,
+                borderRadius: RADIUS.md,
+                backgroundColor: colors.surfaceRaised,
+                paddingVertical: space("4"),
+                paddingHorizontal: space("3"),
+                alignItems: "center",
+                gap: 2,
+              }}
+            >
+              <Text variant="micro" color="textFaint">
+                Move two
+              </Text>
+              <Text variant="body" weight="700" numberOfLines={2}>
+                {pair[1].name}
+              </Text>
+            </View>
+          </Row>
+          <Muted>
+            Two moves, one combination. The stranger the pair, the more it teaches you. If the
+            combo starts flowing, keep it with Create.
+          </Muted>
+        </Box>
+      ) : (
+        <EmptyState
+          icon="link"
+          title="Two moves minimum"
+          description="The spinner works on pairs. Add two moves to your vocabulary first."
+        />
+      )}
+    </Sheet>
+  );
 }
