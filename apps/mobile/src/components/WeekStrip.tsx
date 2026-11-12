@@ -27,12 +27,33 @@ import {
 import { useMemo, useState } from "react";
 import { View } from "react-native";
 
-const KIND_DOT: Record<string, "accent" | "success" | "warning" | "textFaint"> = {
+const KIND_DOT: Record<SessionKind, "accent" | "success" | "warning" | "textFaint"> = {
   training: "accent",
   battle: "warning",
   conditioning: "success",
   rest: "textFaint",
 };
+
+/**
+ * Kinds are never carried by hue alone. Each kind owns a shape, so the strip
+ * and the month sheet read without colour, and notes get a hollow square.
+ */
+function KindMark({ kind, size = 4, color }: { kind?: SessionKind; size?: number; color: string }) {
+  const base = { width: size, height: size };
+  if (!kind) return <View style={{ ...base, borderRadius: 1, borderWidth: 1, borderColor: color }} />;
+  if (kind === "rest") {
+    return <View style={{ ...base, borderRadius: size / 2, borderWidth: 1, borderColor: color }} />;
+  }
+  if (kind === "battle") return <View style={{ ...base, borderRadius: 1, backgroundColor: color }} />;
+  if (kind === "conditioning") {
+    return (
+      <View
+        style={{ ...base, borderRadius: 1, backgroundColor: color, transform: [{ rotate: "45deg" }] }}
+      />
+    );
+  }
+  return <View style={{ ...base, borderRadius: size / 2, backgroundColor: color }} />;
+}
 
 export function WeekStrip({
   book,
@@ -60,7 +81,13 @@ export function WeekStrip({
         const active = date === selected;
         const isToday = date === todayIso;
         return (
-          <Pressable key={date} onPress={() => onSelect(date)} accessibilityLabel={dayLabel(date)} style={{ flex: 1 }}>
+          <Pressable
+            key={date}
+            onPress={() => onSelect(date)}
+            accessibilityLabel={`${dayLabel(date)}${kind ? `, ${kind} logged` : ""}`}
+            accessibilityState={{ selected: active }}
+            style={{ flex: 1 }}
+          >
             <View
               style={{
                 borderRadius: RADIUS["2xl"],
@@ -80,18 +107,15 @@ export function WeekStrip({
               >
                 {fromISODate(date).getDate()}
               </Text>
-              <View
-                style={{
-                  width: 4,
-                  height: 4,
-                  borderRadius: 2,
-                  backgroundColor: kind
-                    ? active
-                      ? colors.accentText
-                      : colors[KIND_DOT[kind] ?? "textFaint"]
-                    : "transparent",
-                }}
-              />
+              {kind ? (
+                <KindMark
+                  kind={kind}
+                  color={active ? colors.accentText : colors[KIND_DOT[kind]]}
+                />
+              ) : (
+                // keep the 4pt rhythm so logged and unlogged days align
+                <View style={{ width: 4, height: 4 }} />
+              )}
             </View>
           </Pressable>
         );
@@ -121,7 +145,12 @@ export function MonthSheet({
     return { year: date.getFullYear(), month: date.getMonth() };
   });
   const cells = monthMatrix(cursor.year, cursor.month);
-  const loggedDates = useMemo(() => new Set(book.sessions.map((session) => session.date)), [book.sessions]);
+  const kindByDate = useMemo(() => {
+    const map = new Map<ISODate, SessionKind>();
+    for (const session of book.sessions) map.set(session.date, session.kind);
+    return map;
+  }, [book.sessions]);
+  const noteDates = useMemo(() => new Set(book.notes.map((note) => note.date)), [book.notes]);
   const shift = (delta: number) => {
     const date = new Date(cursor.year, cursor.month + delta, 1);
     setCursor({ year: date.getFullYear(), month: date.getMonth() });
@@ -130,11 +159,11 @@ export function MonthSheet({
   return (
     <Sheet open={open} onClose={onClose} title={monthLabel(cursor.year, cursor.month)}>
       <Row justify="space-between" align="center">
-        <IconButton icon="chevron-left" label="Previous month" onPress={() => shift(-1)} />
+        <IconButton icon="back" label="Previous month" onPress={() => shift(-1)} />
         <Text variant="label" color="textFaint">
           {monthLabel(cursor.year, cursor.month)}
         </Text>
-        <IconButton icon="chevron-right" label="Next month" onPress={() => shift(1)} />
+        <IconButton icon="next" label="Next month" onPress={() => shift(1)} />
       </Row>
       <Row>
         {["S", "M", "T", "W", "T", "F", "S"].map((label, index) => (
@@ -147,7 +176,8 @@ export function MonthSheet({
         {cells.map((cell, index) => {
           if (!cell) return <View key={`empty-${index}`} style={{ width: `${100 / 7}%`, height: HIT.min }} />;
           const active = cell === selected;
-          const logged = loggedDates.has(cell);
+          const kind = kindByDate.get(cell);
+          const noted = noteDates.has(cell);
           const future = isFuture(cell, todayIso);
           return (
             <Pressable
@@ -156,7 +186,8 @@ export function MonthSheet({
                 onSelect(cell);
                 onClose();
               }}
-              accessibilityLabel={cell}
+              accessibilityLabel={`${dayLabel(cell)}${kind ? `, ${kind} logged` : noted ? ", note" : ""}`}
+              accessibilityState={{ selected: active }}
               style={{ width: `${100 / 7}%` }}
             >
               <View
@@ -176,16 +207,14 @@ export function MonthSheet({
                 >
                   {fromISODate(cell).getDate()}
                 </Text>
-                {logged ? (
-                  <View
-                    style={{
-                      width: 4,
-                      height: 4,
-                      borderRadius: 2,
-                      backgroundColor: colors.accent,
-                      marginTop: 2,
-                    }}
-                  />
+                {kind ? (
+                  <View style={{ marginTop: 2 }}>
+                    <KindMark kind={kind} color={colors[KIND_DOT[kind]]} />
+                  </View>
+                ) : noted ? (
+                  <View style={{ marginTop: 2 }}>
+                    <KindMark color={colors.textMuted} />
+                  </View>
                 ) : null}
               </View>
             </Pressable>
@@ -193,20 +222,26 @@ export function MonthSheet({
         })}
       </Row>
       <Divider />
-      <Row justify="space-between">
-        {(["training", "battle", "conditioning", "rest"] as const).map((kind) => (
+      <Row justify="space-between" wrap>
+        {([
+          ["rest", "Rest"],
+          ["training", "Training"],
+          ["battle", "Battle"],
+          ["conditioning", "Conditioning"],
+        ] as const).map(([kind, label]) => (
           <Row key={kind} gap="1" align="center">
-            <View
-              style={{
-                width: 6,
-                height: 6,
-                borderRadius: 3,
-                backgroundColor: colors[KIND_DOT[kind] ?? "textFaint"],
-              }}
-            />
-            <Text variant="micro" color="textFaint">{kind}</Text>
+            <KindMark kind={kind} size={6} color={colors[KIND_DOT[kind]]} />
+            <Text variant="micro" color="textFaint">
+              {label}
+            </Text>
           </Row>
         ))}
+        <Row gap="1" align="center">
+          <KindMark size={6} color={colors.textMuted} />
+          <Text variant="micro" color="textFaint">
+            Notes
+          </Text>
+        </Row>
       </Row>
     </Sheet>
   );

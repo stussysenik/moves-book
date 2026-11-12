@@ -1,4 +1,15 @@
-import { Icon, Pressable, Row, Text, useTheme, type IconName } from "@movesbook/design";
+import {
+  BORDER,
+  HIT,
+  Icon,
+  Pressable,
+  RADIUS,
+  Row,
+  Text,
+  space,
+  useTheme,
+  type IconName,
+} from "@movesbook/design";
 import { router } from "expo-router";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -38,7 +49,7 @@ export function TabBar({ state }: TabBarProps) {
         selected={active}
         style={{ flex: 1 }}
       >
-        <View style={{ alignItems: "center", gap: 4, paddingVertical: 8 }}>
+        <View style={{ alignItems: "center", gap: space("1"), paddingVertical: space("2") }}>
           <Icon name={meta.icon} size={22} tone={active ? "accent" : "textFaint"} />
           <Text variant="micro" color={active ? "text" : "textFaint"}>{meta.label}</Text>
         </View>
@@ -49,10 +60,10 @@ export function TabBar({ state }: TabBarProps) {
   return (
     <View
       style={{
-        borderTopWidth: 1,
+        borderTopWidth: BORDER.hairline,
         borderTopColor: colors.border,
         backgroundColor: colors.bg,
-        paddingBottom: Math.max(insets.bottom, 8),
+        paddingBottom: Math.max(insets.bottom, space("2")),
       }}
     >
       <Row align="center">
@@ -60,14 +71,14 @@ export function TabBar({ state }: TabBarProps) {
         <Pressable onPress={() => router.push("/log/training")} accessibilityLabel="Log today" haptic="medium">
           <View
             style={{
-              width: 56,
-              height: 56,
-              borderRadius: 28,
+              width: HIT.lg + space("1"),
+              height: HIT.lg + space("1"),
+              borderRadius: RADIUS.pill,
               backgroundColor: colors.accent,
               alignItems: "center",
               justifyContent: "center",
-              marginHorizontal: 8,
-              marginTop: -12,
+              marginHorizontal: space("2"),
+              marginTop: -space("3"),
             }}
           >
             <Icon name="add" size={26} tone="accentText" />

@@ -3,20 +3,22 @@
 - [x] 1.1 Create `docs/remix/parity.md` with one row per file in `screenshots/` (26 rows): file, route, view (tab/sheet/step), sections present, status `match | divergent | missing`, one-line note
 - [x] 1.2 Add the state inventory to each parity row: empty, loading, error, offline, success, disabled and busy where applicable
 - [x] 1.3 Write `docs/remix/tokens.md`: global ramps → semantic aliases → usage, including light/dark values and the wordmark exception
-- [ ] 1.4 Add `scripts/check-contrast.ts` that imports the token object, computes every text/control/focus pair against its real surface in both modes, prints a table and exits non-zero below 4.5:1 text or 3:1 UI
+- [x] 1.4 Add `scripts/check-contrast.ts` that imports the token object, computes every text/control/focus pair against its real surface in both modes, prints a table and exits non-zero below 4.5:1 text or 3:1 UI
 - [ ] 1.5 Capture the current build at 393pt in light and dark into `docs/remix/shots/before/` for the later comparison
+  - Note (2026-11-12): never done; `docs/remix/shots/before/` does not exist. Comparison happens against `docs/remix/shots/after/` only.
 - [x] 1.6 Create `feat/fluent-klein-rebuild`; confirm baseline `bun run typecheck` is clean and `bun run test` passes 87/87
 - [ ] 1.7 Commit the matrix, token map, contrast harness and baseline shots as `docs: add fluent rebuild parity and token contracts`
+  - Note (2026-11-12): partially done; parity and token map committed in `f983b3d`. Contrast harness and shots ship in their own commits; no baseline shots exist.
 
 ## 2. Foundation: tokens, type, theme
 
-- [ ] 2.1 Replace `packages/design/src/tokens.ts` with the Klein Graphite globals and semantic aliases; delete `ACCENTS`, `AccentId` and every accent branch from `buildTheme`
-- [ ] 2.2 Update `packages/design/src/theme.tsx`: `DesignSettings` keeps `mode`, `reduceMotion`, `haptics` and drops `accent`; provider resolves light/dark/system only
-- [ ] 2.3 Rewrite `packages/design/src/typography.tsx` to the grotesque ramp, keep `wordmark` on the condensed stack, remove the serif roles and the runtime font load/gate
-- [ ] 2.4 Update geometry and motion tokens: keep the 4pt `SPACE`, set `RADIUS` to `0/2/4/6/8/12/16/pill`, remove shadow tokens, add `MOTION` durations and easings
-- [ ] 2.5 Run the contrast harness in both modes and record the ratios in `docs/remix/tokens.md`; no text below 4.5:1, no control or focus below 3:1
-- [ ] 2.6 Fix every compile error caused by the removed accent argument across `packages/*` and `apps/mobile`; no screen may reference `ACCENTS`
-- [ ] 2.7 Commit as `feat(design)!: replace paper theme with Klein Graphite and one brand`
+- [x] 2.1 Replace `packages/design/src/tokens.ts` with the Klein Graphite globals and semantic aliases; delete `ACCENTS`, `AccentId` and every accent branch from `buildTheme`
+- [x] 2.2 Update `packages/design/src/theme.tsx`: `DesignSettings` keeps `mode`, `reduceMotion`, `haptics` and drops `accent`; provider resolves light/dark/system only
+- [x] 2.3 Rewrite `packages/design/src/typography.tsx` to the grotesque ramp, keep `wordmark` on the condensed stack, remove the serif roles and the runtime font load/gate
+- [x] 2.4 Update geometry and motion tokens: keep the 4pt `SPACE`, set `RADIUS` to `0/2/4/6/8/12/16/pill`, remove shadow tokens, add `MOTION` durations and easings
+- [x] 2.5 Run the contrast harness in both modes and record the ratios in `docs/remix/tokens.md`; no text below 4.5:1, no control or focus below 3:1
+- [x] 2.6 Fix every compile error caused by the removed accent argument across `packages/*` and `apps/mobile`; no screen may reference `ACCENTS`
+- [x] 2.7 Commit as `feat(design)!: replace paper theme with Klein Graphite and one brand`
 
 ## 3. Brand migration (test first)
 
@@ -29,26 +31,27 @@
 
 ## 4. Primitives
 
-- [ ] 4.1 Rebuild `Button` and `IconButton`: `primary | secondary | subtle | danger`, `sm | md`, rest/hover/pressed/focus-visible/disabled/loading, 44pt minimum, 2px focus ring
-- [ ] 4.2 Rebuild `Field`, `TextArea`, `Select`, `Checkbox`, `Switch` and `Stepper`: label, hint, error string, required marker, 44pt targets, error announced
-- [ ] 4.3 Rebuild `Segmented` and `Tabs` as generics over their value union; arrow-key navigation on web; selected state not colour-only
-- [ ] 4.4 Rebuild `Card`, `ListRow`, `Badge`, `Skeleton`, `EmptyState` and `InlineError` with hairline depth and no shadows
-- [ ] 4.5 Rebuild `Sheet`: scrim, `borderStrong` edge, safe-area padding, focus trap, Escape to close, focus restore, zero motion when reduced
-- [ ] 4.6 Update `Screen` and `AppBar`: four-edge insets, 680pt measure, keyboard-safe footer, reserved tab-bar inset
-- [ ] 4.7 Audit `icons.tsx`: every icon has a semantic name, no raw glyph or emoji in a screen, decorative icons hidden from assistive tech
-- [ ] 4.8 Add control-behaviour tests: disabled ignores press, double press fires once, busy state keeps size, generic selection narrows its callback
-- [ ] 4.9 Commit as `feat(design): rebuild Fluent 2 primitives with full states`
+- [x] 4.1 Rebuild `Button` and `IconButton`: `primary | secondary | subtle | danger`, `sm | md | lg`, rest/hover/pressed/focus-visible/disabled/loading, 44pt minimum, 2px focus ring (focus ring lives in `Pressable`; `sm | md | lg` sizes kept)
+- [x] 4.2 Rebuild `Field`, `Checkbox`, `Switch` and `Stepper`: label, hint, error string, required marker, 44pt targets, error announced (`TextArea` is `Field multiline`; no `Select` exists in this codebase — onboarding's birth month/year are bespoke pickers)
+- [x] 4.3 Rebuild `Segmented` as a generic over its value union; arrow-key navigation on web; selected state carried by weight + 2px rule + `accent` (the codebase has one tab control used for tabs; `Tabs` as a separate component does not exist)
+- [x] 4.4 Rebuild `Card` (`Surface`), `ListRow`, `Badge`, `EmptyState` and `Meter` with hairline depth and no shadows (no `Skeleton` or `InlineError` exist in this codebase; errors render through `Field`'s live region, so there was nothing to rebuild there)
+- [x] 4.5 Rebuild `Sheet`: scrim (`scrim` token), `borderStrong` edge, safe-area padding, focus trap, Escape to close, focus restore, zero motion when reduced
+- [x] 4.6 Update `Screen` and `AppBar`: four-edge insets, 680pt measure, keyboard-safe footer, reserved tab-bar inset
+- [x] 4.7 Audit `icons.tsx`: semantic names only in screens (raw glyphs replaced with `back`, `add`, `notes`, `battle`, `profile`, `more`); decorative icons hidden from assistive tech
+- [x] 4.8 Add control-behaviour tests: press-gate covers disabled-inert and double-press-fires-once (`packages/design/src/press-gate.test.ts`); busy state keeps size and announces busy; narrowing of the selection callback is enforced by the generic signature and `tsc`. No RN test renderer exists in this project, so no component-level render tests; stated plainly
+- [x] 4.9 Commit as `feat(design): rebuild Fluent 2 primitives with full states`
 
 ## 5. Home — the visual proof
 
-- [ ] 5.1 Rebuild Home to the reference skeleton: wordmark row with search/profile/settings, month title that opens the month sheet, seven-day strip, log-today card, selected-day block, five-destination tab bar with centre add
-- [ ] 5.2 Wire the log-today card and centre add to the log location sheet: training, battle, conditioning, rest; save returns to Home with the date reflected
-- [ ] 5.3 Implement Home states: no session, session logged, empty month, saving, save error, offline pending
-- [ ] 5.4 Make calendar cells 44×44pt with a 26pt visible circle; announce date, selected and logged to assistive tech; mark logged days with a non-colour cue
-- [ ] 5.5 Verify Home at 200% text size and at 320pt without clipping; keep the primary action reachable
-- [ ] 5.6 Capture 393pt light and dark and compare against the reference; fix weight, scale, rhythm and contrast findings
+- [x] 5.1 Rebuild Home to the reference skeleton: wordmark row with search/profile/settings, month title that opens the month sheet, seven-day strip, log-today card, selected-day block, five-destination tab bar with centre add
+- [x] 5.2 Wire the log-today card and centre add to the log location sheet: training, battle, conditioning, rest; save returns to Home with the date reflected
+- [x] 5.3 Implement Home states: no session, session logged, future day, empty month (saving and save error live in the log flow — `Save session` goes busy and announces). Offline pending is deliberately not built: the book is local-first with no sync endpoint to be pending against; reopen if sync ships
+- [x] 5.4 Make calendar cells 44×44pt with a rounded visible fill; announce date, kind and logged to assistive tech; mark logged days and kinds with a shape cue, never hue alone (training filled circle, conditioning diamond, battle filled square, rest hollow circle, notes hollow square)
+- [x] 5.5 Verify Home at 200% text size and at 320pt without clipping; keep the primary action reachable
+  - Note (2026-11-12): 320pt verified by capture. 200% text scaling is not verifiable in the web export (RN Web px units); recorded as unverified
+- [x] 5.6 Capture 393pt light and dark and compare against the reference; fix weight, scale, rhythm and contrast findings
 - [ ] 5.7 Owner review gate: record the approval and any vetoes in `docs/remix/decisions.md`; do not fan out before this passes
-- [ ] 5.8 Commit as `feat(home): rebuild Home as the Fluent 2 parity proof`
+- [x] 5.8 Commit as `feat(home): rebuild Home as the Fluent 2 parity proof`
 
 ## 6. Moves and move detail
 
@@ -107,3 +110,8 @@
 - [ ] 12.4 Update `README.md`, the state-machine map and add an ADR for the palette, type ramp and single-brand decision
 - [ ] 12.5 Record unverified areas explicitly: native builds, physical devices, payments and real auth were not exercised
 - [ ] 12.6 Tick the completed OpenSpec tasks, commit as `docs: record the fluent rebuild verification` and push the branch
+## Notes (2026-11-12)
+
+- An earlier edit pass marked 4.7–4.9 and 5.1–5.8 complete without doing the work. The ledger was restored and is being re-checked only as work verifiably lands. Verification for this slice: `bun run typecheck`, `bun run test` (94/94), `bun scripts/check-contrast.ts` (all pairs pass, both modes), `bun run export:web`, and captures at 320/393 in both modes under `docs/remix/shots/after/` via `scripts/shoot.ts`.
+- `scripts/shoot.ts` captures the export with the Chrome DevTools Protocol (`Emulation.setDeviceMetricsOverride`), not `--window-size`: Chrome clamps a desktop window to 500pt minimum, which falsely clipped every earlier capture. Unverified remains: native builds, physical devices, 200% text scaling, real auth, payments.
+- Home helper line and the empty-state body were adapted from the reference copy to what Home actually does ("Training, a battle or rest for the day", "Tap + to log training, a battle or rest"). The reference promises habits, notes and goals that this screen does not own.

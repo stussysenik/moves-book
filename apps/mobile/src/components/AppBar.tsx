@@ -2,12 +2,16 @@ import { IconButton, Row, space, Text, useTheme } from "@movesbook/design";
 import { router } from "expo-router";
 import { View } from "react-native";
 
-/** The wordmark is a design object: two weights, one accent-ready half. */
+/**
+ * The wordmark is a design object: the brand half carries the colour, the
+ * product half stays in text. It is the only place two tones meet.
+ */
 export function Wordmark() {
   const { colors } = useTheme();
   return (
-    <Text variant="wordmark" style={{ color: colors.text }}>
-      MOVESBOOK
+    <Text variant="wordmark" style={{ color: colors.text }} accessibilityLabel="MovesBook">
+      <Text style={{ color: colors.wordmark }}>MOVES</Text>
+      BOOK
     </Text>
   );
 }
@@ -31,7 +35,7 @@ export function AppBar({ onSearch }: { onSearch?: () => void }) {
             onPress={onSearch ?? (() => router.push("/search"))}
           />
           <IconButton
-            icon="user"
+            icon="profile"
             label="Profile"
             size="md"
             onPress={() => router.push("/profile")}
