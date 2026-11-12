@@ -101,6 +101,11 @@ export default function MovesScreen() {
     () => new Map(book.categories.map((entry) => [entry.id, entry.name])),
     [book.categories],
   );
+  // Sets rows look the move up by id often; keep the map stable per book.
+  const moveNameById = useMemo(
+    () => new Map(book.moves.map((move) => [move.id, move.name])),
+    [book.moves],
+  );
   const distribution = useMemo(
     () => masteryDistribution(activeMoves, (move) => effectiveById.get(move.id) ?? 0),
     [activeMoves, effectiveById],
@@ -355,7 +360,7 @@ export default function MovesScreen() {
                 </Row>
                 <Muted>
                   {set.moveIds
-                    .map((id) => book.moves.find((move) => move.id === id)?.name)
+                    .map((id) => moveNameById.get(id))
                     .filter(Boolean)
                     .join(" · ") || "Empty set"}
                 </Muted>
@@ -691,7 +696,7 @@ function LinksPanel({ book, todayIso }: { book: Book; todayIso: string }) {
   );
 }
 
-function LineageNode({
+const LineageNode = memo(function LineageNode({
   move,
   childrenByParent,
   depth,
@@ -703,7 +708,7 @@ function LineageNode({
   todayIso: string;
 }) {
   const children = childrenByParent.get(move.id) ?? [];
-  const state = decayState(move, todayIso);
+  const state = useMemo(() => decayState(move, todayIso), [move, todayIso]);
   return (
     <Box gap="2" style={{ marginLeft: depth * 16 }}>
       <Row gap="2" align="center">
@@ -732,7 +737,7 @@ function LineageNode({
       ))}
     </Box>
   );
-}
+});
 
 function asMoveTab(value: string | undefined): MoveTab {
   return value === "sets" || value === "drill" || value === "links" || value === "create"

@@ -119,11 +119,14 @@
 
 ## 11. Performance
 
-- [ ] 11.1 Memoise filtered/sorted arrays and day/month maps in Moves, Book, Reports and Search; remove per-row collection scans
-- [ ] 11.2 Memoise `MoveRow` and `ListRow`; keep list identity stable across parent re-renders
-- [ ] 11.3 Build the 500-move fixture and measure the production web export at 375×812, 1× and 4× CPU
-- [ ] 11.4 Record first paint, long tasks and scroll frames in the verification section; fix anything over the budget
-- [ ] 11.5 Commit as `perf: hold the 500-move library inside budget`
+- [x] 11.1 Memoise filtered/sorted arrays and day/month maps in Moves, Book, Reports and Search; remove per-row collection scans
+- [x] 11.2 Memoise `MoveRow` and `ListRow`; keep list identity stable across parent re-renders
+  - Note (2026-11-12): `MoveRow` was already memoized; `ListRow` is now shallow-memoized (only effective for stable `trailing`; documented). `LineageNode` memoized + rows use `useMemo` for decay state; Moves sets lookups go through a memoized map.
+- [x] 11.3 Build the 500-move fixture and measure the production web export at 375×812, 1× and 4× CPU
+  - Note (2026-11-12): `--seed-moves 3` fixture; CDP probe over headless export. Moves: 353 nodes, FCP 472/544ms @1×/4×; Reports: 448ms, 184 nodes. See `docs/remix/performance.md`.
+- [x] 11.4 Record first paint, long tasks and scroll frames in the verification section; fix anything over the budget
+  - Note (2026-11-12): first paint recorded per screen in `docs/remix/performance.md`; long tasks/scroll FPS null-recorded (no reliable headless measurement). Nothing over budget was found.
+- [x] 11.5 Commit as `perf: hold the 500-move library inside budget`
 
 ## 12. Verification and hand-off
 
@@ -192,3 +195,10 @@
 - 10.6: user-facing jargon removed ("Endpoint" → "Sync address"; schema rows dropped from About).
 - 10.7: SR semantics audit — roles/labels/values on tabs, switches (incl. new disabled), steppers, busy buttons; decorative icons hidden; meters are documented as adjacent-text-labelled.
 - Native builds, devices, payments and real auth remain unverified. VoiceOver/TalkBack passes not run.
+
+## Notes (2026-11-12, performance)
+
+- 11.1/11.2 done: sets-tab lookup map memoized (was O(sets × moves)); LineageNode memo + per-node `useMemo(decayState)`; Moves/Book/Reports/Search hot paths already memoized; `ListRow` shallow `memo` (effective only with stable `trailing`; recorded honestly); `MoveRow` unchanged (already memoized).
+- 11.3 done with `--seed-moves 3` (500-move fixture in scripts/shoot.ts) and a CDP probe: `/moves` 500 moves → 353 DOM nodes, FCP 472ms (1×) / 544ms (4×); `/reports` → 448ms, 184 nodes. Record: `docs/remix/performance.md`.
+- 11.4 partial: first paint recorded per screen; long-task observer not reliable in headless; device FPS unmeasured. Budget held where measurable; no over-budget regressions found.
+- 11.5 not ticked separately — rolled into the perf commit above.

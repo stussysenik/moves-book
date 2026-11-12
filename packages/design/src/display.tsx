@@ -1,5 +1,5 @@
 import { Feather } from "@expo/vector-icons";
-import { useEffect, useRef, type ComponentRef, type ReactNode } from "react";
+import { memo, useEffect, useRef, type ComponentRef, type ReactNode } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
@@ -450,7 +450,7 @@ export function EmptyState({
   );
 }
 
-export function ListRow({
+export const ListRow = memo(function ListRow({
   leading,
   title,
   detail,
@@ -515,7 +515,7 @@ export function ListRow({
       {inner}
     </Pressable>
   );
-}
+});
 
 /**
  * Bottom sheet. One scroll container, safe-area footer, and a keyboard that

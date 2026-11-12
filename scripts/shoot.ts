@@ -137,6 +137,45 @@ function fixtureBook(mode: "light" | "dark", seedMoves: number) {
 
   const rich = seedMoves >= 2;
 
+  // 500-move fixture for the performance pass: deterministic names, mixed
+  // levels and a sprinkling of sessions so the report has content.
+  const heavyMoves =
+    seedMoves >= 3
+      ? Array.from({ length: 500 }, (_unused, index) => ({
+          id: `gen-move-${index + 1}`,
+          name: `Fixture Move ${index + 1}`,
+          categoryId: index % 2 === 0 ? "cat-footwork" : "cat-toprock",
+          origin: index % 3 === 0 ? "version" as const : "foundation" as const,
+          parentId: null,
+          direction: "none" as const,
+          level: (index * 37) % 101,
+          difficulty: (index % 5) + 1,
+          attributes: {},
+          videoUrl: null,
+          notes: index % 7 === 0 ? `Fixture note ${index + 1}` : "",
+          totalReps: index * 3,
+          createdAt: now,
+          updatedAt: now,
+          lastTrainedAt: index % 5 === 0 ? iso(-(index % 30)) : null,
+          archived: false,
+        }))
+      : [];
+  const library = seedMoves >= 3 ? heavyMoves : moves;
+  const librarySessions =
+    seedMoves >= 3
+      ? Array.from({ length: 14 }, (_unused, index) => ({
+          id: `gen-session-${index + 1}`,
+          kind: index % 4 === 0 ? "rest" as const : "training" as const,
+          date: iso(-index * 2),
+          createdAt: now,
+          durationMin: 45 + ((index * 13) % 30),
+          note: index % 3 === 0 ? `Fixture session ${index + 1}` : "",
+          detail: { type: "plain" as const, felt: null, location: null, event: null, sessionName: null, restType: index % 4 === 0 ? "rest" : null, sleepHours: null, sleepQuality: null, sore: null },
+          moveIds: [heavyMoves[index % heavyMoves.length]?.id ?? "gen-move-1"],
+        }))
+      : [];
+
+
   return {
     schemaVersion: 3,
     book: {
@@ -153,7 +192,9 @@ function fixtureBook(mode: "light" | "dark", seedMoves: number) {
         { id: "cat-toprock", name: "Toprock", builtin: true, order: 0 },
         { id: "cat-footwork", name: "Footwork", builtin: true, order: 1 },
       ],
-      moves: seedMoves > 0 ? moves : [],
+      moves: [
+    ...(seedMoves >= 3 ? library : seedMoves > 0 ? moves : []),
+  ],
       plans: rich
         ? [
             {
@@ -214,20 +255,23 @@ function fixtureBook(mode: "light" | "dark", seedMoves: number) {
             },
           ]
         : [],
-      sessions: rich
-        ? [
-            {
-              id: "session-1",
-              kind: "training",
-              date: iso(-2),
-              createdAt: now,
-              durationMin: 45,
-              note: "Footwork session",
-              detail: { type: "plain" },
-              moveIds: ["move-2"],
-            },
-          ]
-        : [],
+      sessions:
+        seedMoves >= 3
+          ? librarySessions
+          : rich
+            ? [
+                {
+                  id: "session-1",
+                  kind: "training",
+                  date: iso(-2),
+                  createdAt: now,
+                  durationMin: 45,
+                  note: "Footwork session",
+                  detail: { type: "plain", felt: null, location: null, event: null, sessionName: null, restType: null, sleepHours: null, sleepQuality: null, sore: null },
+                  moveIds: ["move-2"],
+                },
+              ]
+            : [],
       notes: [],
       updatedAt: now,
     },
