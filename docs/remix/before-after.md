@@ -79,6 +79,38 @@ Unverified everywhere: native iOS/Android builds, physical devices, 200% text sc
 - The Field web focus ring no longer doubles (zero-width solid outline; the Field's own border is the indicator).
 - Success feedback is the vocabulary list with the saved row visible — no invented toast.
 
+### Battle — Plan (IMG_4362)
+
+<table><tr><th>Before (this build)</th><th>After</th></tr><tr><td>Numbered plan title with a Strength meter ("weak arcs" copy), a spar card duplicating Breakers, no battle-view affordance, no counts row, plain round rows.</td><td><img src="shots/after/battle-plan-light.png" width="280" alt="Rebuilt Battle Plan"></td></tr></table>
+
+- Reference skeleton: counts row, Battle view toggle (rendered disabled with "Not built yet" — no engine exists), Simulate competition card badged, coloured-rail round rows with explicit edit/remove.
+- The Strength meter and "weak arcs" copy are gone: judgement copy aimed at kids, and not in the reference.
+- The spar card lives only in Breakers. Round sheet rebuilt (editable name via new `RENAME_ROUND`, share, numbered entries) — exercised by machine tests; not captured (no click harness).
+
+### Battle — Prep (IMG_4359)
+
+<table><tr><th>Before (this build)</th><th>After</th></tr><tr><td>In-content empty state with a plain button; populated countdown list untouched.</td><td><img src="shots/after/battle-prep-light.png" width="280" alt="Rebuilt Battle Prep"></td></tr></table>
+
+- Full empty hierarchy matching the reference: centered icon, the reference's own copy, full-width CTA ("Add battle", not "New plan" — it opens the battle-date sheet, and "New plan" is the Plan tab's word for the rounds plan).
+- Upcoming list kept; dates honest ("days left" derived, never stored).
+
+### Battle — Freestyle (IMG_4360)
+
+<table><tr><th>Before (this build)</th><th>After</th></tr><tr><td>Intro line + empty block; no Replay Cam; primary action read "Start a list" even at zero moves.</td><td><img src="shots/after/battle-freestyle-light.png" width="280" alt="Rebuilt Battle Freestyle"></td></tr></table>
+
+- Replay Cam restored (red rail, reference copy) and badged "Not built yet" — no video engine exists.
+- Zero moves → "Add move"; moves exist → "Start a list". Reference hierarchy restored.
+- Trust mode, running clock and review flow untouched — they were already honest.
+
+### Battle — Breakers (IMG_4361)
+
+<table><tr><th>Before (this build, as "People")</th><th>After</th></tr><tr><td>Segmented tab named People; rivals/sparring/crew as flat rows with plain add buttons; accent spar card.</td><td><img src="shots/after/battle-breakers-light.png" width="280" alt="Rebuilt Breakers"></td></tr></table>
+
+- Tab renamed People → Breakers (reference label); old `?tab=people` links remap.
+- Reference sections; dashed red add circles with "Add" + the reference's copy; populated groups show member cards (Mika) with delete.
+- Start spar routes to `/log/spar`.
+- The reference's cloud/eye header icons omitted — no sync or visibility feature exists to back them.
+
 ## Not yet rebuilt
 
 Battle (Plan/Prep/Freestyle/Breakers), Book (My Book/Stance/Sessions), Reports, Search, Settings, Profile, Onboarding, Stance, log sheets. Rows 1–2, 5–8, 14–26 of the parity matrix hold the contract for each. This file gains their rows as they land; nothing is marked before a capture exists.
