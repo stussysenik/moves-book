@@ -141,6 +141,7 @@ export function Screen({
             style={{ flex: 1 }}
             contentContainerStyle={{
               flexGrow: 1,
+              width: "100%",
               paddingHorizontal: horizontal,
               paddingTop: space("2"),
               paddingBottom: space("8") + bottom + (footer ? space("4") : 0),

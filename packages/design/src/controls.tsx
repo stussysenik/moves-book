@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { useState, type ReactNode } from "react";
+import { useState, useRef, useCallback, useEffect, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -17,6 +17,7 @@ import {
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { resolveIcon, type AnyIconName } from "./icons";
 import { Box, Row } from "./layout";
+import { createPressGate } from "./press-gate";
 import { useHapticsEnabled, useMotionEnabled, useTheme } from "./theme";
 import { Text } from "./typography";
 import {
@@ -24,6 +25,7 @@ import {
   HIT,
   MOTION,
   RADIUS,
+  TYPE,
   space,
   type ColorToken,
   type SpaceToken,
@@ -42,6 +44,10 @@ function impact(kind: "light" | "medium" | "success") {
 export interface PressableProps {
   children: ReactNode;
   onPress?: () => void;
+  onHoverIn?: () => void;
+  onHoverOut?: () => void;
+  /** Web only: arrow-key movement for a composite control. */
+  onKeyDown?: (event: { key: string; preventDefault: () => void }) => void;
   onLongPress?: () => void;
   disabled?: boolean;
   haptic?: "light" | "medium" | "success" | "none";
@@ -62,6 +68,9 @@ export interface PressableProps {
 export function Pressable({
   children,
   onPress,
+  onHoverIn,
+  onHoverOut,
+  onKeyDown,
   onLongPress,
   disabled,
   haptic = "light",
@@ -93,6 +102,9 @@ export function Pressable({
       hitSlop={hitSlop ?? (role === "tab" || role === "link" ? 0 : 2)}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
+      onHoverIn={onHoverIn}
+      onHoverOut={onHoverOut}
+      {...(Platform.OS === "web" && onKeyDown ? ({ onKeyDown } as Record<string, unknown>) : {})}
       onPressIn={() => {
         if (motion) scale.value = withTiming(0.98, { duration: MOTION.fast });
       }}
@@ -125,12 +137,12 @@ export function Pressable({
   );
 }
 
-type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+type ButtonVariant = "primary" | "secondary" | "subtle" | "danger";
 type ButtonSize = "sm" | "md" | "lg";
 
 export interface ButtonProps {
   label: string;
-  onPress?: () => void;
+  onPress?: () => void | Promise<void>;
   variant?: ButtonVariant;
   size?: ButtonSize;
   icon?: AnyIconName;
@@ -154,47 +166,65 @@ export function Button({
   testID,
 }: ButtonProps) {
   const { colors } = useTheme();
+  const [hovered, setHovered] = useState(false);
   const minHeight = size === "lg" ? HIT.lg + 4 : size === "sm" ? HIT.sm : HIT.min;
-  const isDisabled = disabled || loading;
+  const isDisabled = Boolean(disabled || loading);
+
+  // One action at a time. Synchronous presses release immediately; a returned
+  // promise holds the gate until the save settles.
+  const gate = useRef(createPressGate()).current;
+  const action = useRef(onPress);
+  useEffect(() => {
+    action.current = onPress;
+  }, [onPress]);
+  const pressHandler = useCallback(() => {
+    if (isDisabled) return;
+    void gate(() => action.current?.());
+  }, [gate, isDisabled]);
 
   const background: Record<ButtonVariant, string> = {
-    primary: colors.accent,
-    secondary: colors.surface,
-    ghost: "transparent",
+    primary: hovered ? colors.accentHover : colors.accent,
+    secondary: hovered ? colors.surfaceRaised : colors.surface,
+    subtle: hovered ? colors.border : colors.surfaceRaised,
     danger: colors.dangerSoft,
   };
   const fg: Record<ButtonVariant, ColorToken> = {
     primary: "accentText",
     secondary: "text",
-    ghost: "textMuted",
+    subtle: "textMuted",
     danger: "danger",
   };
 
   return (
     <Pressable
-      onPress={onPress}
+      onPress={pressHandler}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
       disabled={isDisabled}
       haptic={variant === "primary" ? "medium" : "light"}
       accessibilityLabel={label}
       accessibilityState={{ busy: Boolean(loading) }}
       testID={testID}
-      style={[{ width: full ? "100%" : undefined }, style]}
     >
-      <View
-        style={{
-          minHeight,
-          minWidth: HIT.min,
-          borderRadius: RADIUS.md,
-          borderWidth: variant === "secondary" || variant === "danger" ? BORDER.hairline : 0,
-          borderColor: variant === "danger" ? colors.danger : colors.borderControl,
-          backgroundColor: background[variant],
-          paddingHorizontal: space(size === "sm" ? "3" : "4"),
-          paddingVertical: space("2"),
-          alignItems: "center",
-          justifyContent: "center",
-          flexDirection: "row",
-          gap: space("2"),
-        }}
+      <Animated.View
+        style={[
+          {
+            minHeight,
+            minWidth: HIT.min,
+            borderRadius: RADIUS.md,
+            borderWidth: variant === "secondary" || variant === "danger" ? BORDER.hairline : 0,
+            borderColor: variant === "danger" ? colors.danger : colors.borderControl,
+            backgroundColor: background[variant],
+            paddingHorizontal: space(size === "sm" ? "3" : "4"),
+            paddingVertical: space("2"),
+            alignItems: "center",
+            justifyContent: "center",
+            flexDirection: "row",
+            gap: space("2"),
+            width: full ? "100%" : undefined,
+          },
+          style,
+        ]}
       >
         {loading ? (
           <ActivityIndicator size="small" color={colors[fg[variant]]} />
@@ -213,7 +243,7 @@ export function Button({
         >
           {label}
         </Text>
-      </View>
+      </Animated.View>
     </Pressable>
   );
 }
@@ -236,10 +266,13 @@ export function IconButton({
   testID?: string;
 }) {
   const { colors } = useTheme();
+  const [hovered, setHovered] = useState(false);
   const box = size === "sm" ? HIT.min : size === "lg" ? 50 : HIT.min;
   return (
     <Pressable
       onPress={onPress}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
       accessibilityLabel={label}
       disabled={disabled}
       testID={testID}
@@ -249,6 +282,7 @@ export function IconButton({
           width: box,
           height: box,
           borderRadius: RADIUS.pill,
+          backgroundColor: hovered ? colors.overlay : "transparent",
           alignItems: "center",
           justifyContent: "center",
         }}
@@ -308,14 +342,22 @@ export function Checkbox({
   checked,
   onPress,
   label,
+  disabled,
 }: {
   checked: boolean;
   onPress: () => void;
   label: string;
+  disabled?: boolean;
 }) {
   const { colors } = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityLabel={label} selected={checked}>
+    <Pressable
+      onPress={onPress}
+      accessibilityLabel={label}
+      role="checkbox"
+      accessibilityState={{ checked }}
+      disabled={disabled}
+    >
       <View
         style={{
           width: HIT.min,
@@ -411,6 +453,14 @@ export function Segmented<T extends string>({
   scrollable?: boolean;
 }) {
   const { colors } = useTheme();
+  const index = options.findIndex((option) => option.value === value);
+  const moveSelection = (event: { key: string; preventDefault: () => void }) => {
+    const delta = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+    if (delta === 0) return;
+    event.preventDefault();
+    const next = options[(index + delta + options.length) % options.length];
+    if (next) onChange(next.value);
+  };
   return (
     <View style={{ borderBottomWidth: 1, borderBottomColor: colors.border }}>
       <ScrollView
@@ -425,6 +475,7 @@ export function Segmented<T extends string>({
             <Pressable
               key={option.value}
               onPress={() => onChange(option.value)}
+              onKeyDown={moveSelection}
               role="tab"
               selected={active}
               accessibilityLabel={option.badge ? `${option.label}, ${option.badge}` : option.label}
@@ -472,18 +523,29 @@ export interface FieldProps extends Omit<TextInputProps, "style"> {
   error?: string | null;
   trailing?: ReactNode;
   size?: "md" | "lg";
+  required?: boolean;
 }
 
-export function Field({ label, hint, error, trailing, size = "md", multiline, ...rest }: FieldProps) {
+export function Field({
+  label,
+  hint,
+  error,
+  trailing,
+  size = "md",
+  required,
+  multiline,
+  ...rest
+}: FieldProps) {
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
-  const minHeight = size === "lg" ? 54 : 50;
+  const minHeight = size === "lg" ? HIT.lg + space("1") : HIT.min + space("1");
 
   return (
     <Box gap="2">
       {label ? (
         <Text variant="label" color="textMuted">
           {label}
+          {required ? " *" : ""}
         </Text>
       ) : null}
       <Row
@@ -500,7 +562,9 @@ export function Field({ label, hint, error, trailing, size = "md", multiline, ..
         <TextInput
           {...rest}
           multiline={multiline}
-          accessibilityLabel={rest.accessibilityLabel ?? label}
+          accessibilityLabel={
+            rest.accessibilityLabel ?? (label ? `${label}${required ? ", required" : ""}` : undefined)
+          }
           placeholderTextColor={colors.textFaint}
           onFocus={(event) => {
             setFocused(true);
@@ -513,8 +577,8 @@ export function Field({ label, hint, error, trailing, size = "md", multiline, ..
           style={{
             flex: 1,
             color: rest.editable === false ? colors.textMuted : colors.text,
-            fontSize: 16,
-            lineHeight: 22,
+            fontSize: TYPE.body.fontSize,
+            lineHeight: TYPE.body.lineHeight,
             minHeight: multiline ? 108 : minHeight - 4,
             paddingVertical: space("3"),
             textAlignVertical: multiline ? "top" : "center",

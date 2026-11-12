@@ -93,7 +93,7 @@ export default function OnboardingScreen() {
         <Text variant="wordmark" style={{ color: colors.text }}>
           MOVESBOOK
         </Text>
-        <Button label="Skip setup" variant="ghost" size="sm" onPress={skip} />
+        <Button label="Skip setup" variant="subtle" size="sm" onPress={skip} />
       </Row>
 
       <Gutter size="2" />
@@ -121,7 +121,7 @@ export default function OnboardingScreen() {
             error={birthInvalid ? "Use the format YYYY-MM-DD, or leave it empty." : null}
             hint={birthInvalid ? undefined : "Leave it empty if you would rather not say."}
           />
-          <Button label="Skip this step" variant="ghost" onPress={() => send({ type: "NEXT" })} />
+          <Button label="Skip this step" variant="subtle" onPress={() => send({ type: "NEXT" })} />
         </Box>
       ) : null}
 

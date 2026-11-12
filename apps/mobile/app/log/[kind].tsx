@@ -136,6 +136,7 @@ function SessionFlow({ initialKind, initialDate }: { initialKind: SessionKind; i
           full
           size="lg"
           label={saving ? "Saving…" : failed ? "Try again" : "Save session"}
+          loading={saving}
           disabled={saving || (!snapshot.matches("details") && !failed)}
           onPress={() => {
             logging.current = false;
@@ -390,7 +391,7 @@ function DrillFlow({ initialMoveId }: { initialMoveId: string | null }) {
                 gap: 6,
               }}
             >
-              <Icon name="plus" size={28} tone="accent" />
+              <Icon name="add" size={28} tone="accent" />
               <Text variant="label" color="textMuted">
                 Tap for one rep
               </Text>
@@ -401,7 +402,7 @@ function DrillFlow({ initialMoveId }: { initialMoveId: string | null }) {
             <Button label="+10" variant="secondary" style={{ flex: 1 }} onPress={() => send({ type: "ADD_REPS", amount: 10 })} />
             <Button
               label="−1"
-              variant="ghost"
+              variant="subtle"
               style={{ flex: 1 }}
               onPress={() => send({ type: "SET_REPS", reps: Math.max(0, reps - 1) })}
             />

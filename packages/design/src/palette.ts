@@ -95,6 +95,8 @@ export interface ThemeColors {
   warning: string;
   warningSoft: string;
   overlay: string;
+  /** Modal scrim. Stronger than the hover wash so the sheet reads as a layer. */
+  scrim: string;
   rail: string;
 }
 
@@ -128,6 +130,7 @@ export function buildPalette(mode: "light" | "dark"): ThemeColors {
     warning: status.warning,
     warningSoft: status.warningSoft,
     overlay: dark ? "rgba(255,255,255,.06)" : "rgba(9,9,11,.04)",
+    scrim: dark ? "rgba(0,0,0,.64)" : "rgba(9,9,11,.48)",
     rail: neutral.border,
   };
 }

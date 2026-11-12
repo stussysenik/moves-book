@@ -164,7 +164,7 @@ export default function ProfileScreen() {
         />
         <Button
           label="Load sample"
-          variant="ghost"
+          variant="subtle"
           style={{ flex: 1 }}
           onPress={() => setConfirmSample(true)}
         />

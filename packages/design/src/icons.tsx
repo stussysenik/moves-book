@@ -16,6 +16,7 @@ export const ICONS = {
   back: "chevron-left",
   next: "chevron-right",
   down: "chevron-down",
+  more: "more-horizontal",
   edit: "edit-2",
   delete: "trash-2",
   share: "share-2",
@@ -81,5 +82,13 @@ export function Icon({
   tone?: ColorToken;
 }) {
   const { colors } = useTheme();
-  return <Feather name={resolveIcon(name)} size={size} color={colors[tone]} />;
+  return (
+    <Feather
+      name={resolveIcon(name)}
+      size={size}
+      color={colors[tone]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    />
+  );
 }

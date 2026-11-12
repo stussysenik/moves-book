@@ -76,6 +76,7 @@ The light `faint` and `control` values are corrected from the first study: `#717
 | `warning` | `#854D0E` | `#F5C56B` | Warning, stale, attention |
 | `warningSoft` | `#FFFBEB` | `#2A2210` | Warning panel tint |
 | `overlay` | `rgba(9,9,11,.04)` | `rgba(255,255,255,.06)` | Hover wash and quiet overlay |
+| `scrim` | `rgba(9,9,11,.48)` | `rgba(0,0,0,.64)` | Modal scrim behind a sheet; stronger than `overlay` |
 | `rail` | `#E4E4E7` | `#27272A` | Default card rail; status may override with `accent`, `danger`, `success`, `warning` |
 
 **Accent roles:** `accent` is a fill. `accentForeground` is text or an icon on the canvas. `accentText` is text on `accent`. Using `#002FA7` as dark-mode text is forbidden (1.86:1); use `accentForeground`.
@@ -122,7 +123,7 @@ Measured against the actual surface, not the canvas. Floors: 4.5:1 for text, 3:1
 | `label` | 14 / 20 | 500 | +0.01em | Field label, tab label |
 | `micro` | 12 / 16 | 500 | +0.06em | Metadata only, never essential |
 | `numeric` | 16 / 20 | 600 | 0, tabular | Counts, timers, reps |
-| `wordmark` | 19 / 19 | 400 | +0.02em | Condensed logotype only |
+| `wordmark` | 24 / 28 | 800 | +0.5pt | Condensed logotype only; restored 2026-11-12 after the weight-400/2pt-tracking pass shrank the mark |
 
 - **UI face:** platform grotesque (`-apple-system`, `Segoe UI`, `Roboto`, `system-ui`). No download, no loading gate.
 - **Condensed face:** platform condensed only (`Avenir Next Condensed`, `sans-serif-condensed`, `Arial Narrow`). No webfont.
@@ -142,7 +143,7 @@ Measured against the actual surface, not the canvas. Floors: 4.5:1 for text, 3:1
 
 **Targets:** `min 44`, `sm 40` (visual only, never the hit area), `lg 52`. Adjacent targets keep 8pt between effective bounds.
 
-**Depth:** one hairline plus a surface step. No shadow tokens, no elevation scale, no glow. Sheets use `borderStrong` plus overlay.
+**Depth:** one hairline plus a surface step. No shadow tokens, no elevation scale, no glow. Sheets use `borderStrong`, a `scrim` and a safe-area footer; on web they trap focus, close on Escape and restore focus on close.
 
 ## 6. Rules of use
 

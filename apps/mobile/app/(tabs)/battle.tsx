@@ -313,7 +313,7 @@ function PlanPanel() {
                     <Button
                       label="Remove entry"
                       size="sm"
-                      variant="ghost"
+                      variant="subtle"
                       onPress={() =>
                         send({
                           type: "REMOVE_ENTRY",
@@ -335,7 +335,7 @@ function PlanPanel() {
             {rounds.length > 1 ? (
               <Button
                 label="Remove round"
-                variant="ghost"
+                variant="subtle"
                 onPress={() => setConfirmRound(activeRound.id)}
               />
             ) : null}
@@ -724,7 +724,7 @@ function PeoplePanel() {
       <Surface rail="accent" p="4" gap="1" onPress={() => router.push("/log/spar")}>
         <Row justify="space-between" align="center">
           <Text variant="subheading" weight="700">Start spar</Text>
-          <Icon name="crosshair" size={18} tone="accent" />
+          <Icon name="battle" size={18} tone="accent" />
         </Row>
         <Muted>Spar rounds to a beat — solo or with a mate.</Muted>
       </Surface>
@@ -739,7 +739,7 @@ function PeoplePanel() {
               <Button
                 label="Add"
                 size="sm"
-                variant="ghost"
+                variant="subtle"
                 icon="add"
                 onPress={() => {
                   setRole(group.role);

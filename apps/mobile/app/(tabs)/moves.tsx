@@ -364,7 +364,7 @@ export default function MovesScreen() {
               <Button
                 full
                 label="Delete set"
-                variant="ghost"
+                variant="subtle"
                 onPress={() => setConfirmDeleteSet(editingSetId)}
               />
             ) : null}

@@ -53,3 +53,22 @@ Append-only. Each entry records the decision and the reason; the how lives in `d
 **Why.** The closed inventory is the anti-drift contract. A visible extra surface would add a module the reference does not show.
 
 **Consequence.** If it cannot fit Sessions, it is removed from the visible surface rather than shipped as an extra.
+## ADR-006 — Home copy names what Home does
+
+**Date:** 2026-11-12
+
+**Decision.** The reference's helper line ("Add your daily habits, notes and pin tasks for the day.") and the empty-state body ("Tap + to add a habit, an idea or a goal for today.") are replaced with copy that names this app's actual actions: "Training, a battle or rest for the day" and "Tap + to log training, a battle or rest". The "Your day starts here" heading is kept.
+
+**Why.** The reference's lines promise habits, notes and goals that this screen neither shows nor actions. A kids-and-seniors audience cannot act on a promise the product does not keep. Naming the three real actions (training, battle, rest) teaches the model with one sentence.
+
+**Consequence.** The intent of the reference (a single instructional line under the strip) is preserved; the invented verbs are not.
+
+## ADR-007 — Captures emulate device metrics, never --window-size
+
+**Date:** 2026-11-12
+
+**Decision.** `scripts/shoot.ts` captures via the Chrome DevTools Protocol with `Emulation.setDeviceMetricsOverride` (width, height, deviceScaleFactor, mobile). It does not use `--window-size`, which clamps a desktop window to 500pt minimum and falsely clips every earlier capture.
+
+**Why.** A 393pt capture was repeatedly reported as "the layout is too wide" when it was the capture tool misrepresenting a phone. The wrong tool sent the fix into `Screen`'s scroll container; the CDP harness proved the layout correct at 393pt.
+
+**Consequence.** Screen parity at 320/393/1440 in both modes is now measurable. Every future visual gate uses this harness.

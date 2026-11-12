@@ -18,14 +18,15 @@ MovesBook's information architecture is right, but the shipped surface reads as 
 | Token contract | `docs/remix/tokens.md` |
 | Decisions and reasons | `docs/remix/decisions.md` |
 | Color study | `docs/remix/colors.html` |
+| Verification harness | `scripts/shoot.ts` (needs `bun run export:web` first) |
 | Lessons from corrections | `tasks/lessons.md` |
 
-## Current state
+## Current state (2026-11-12)
 
-- Discovery is complete: all 26 captures are mapped, the token map and contrast record are written, and the OpenSpec change validates.
-- Production code is untouched by this change. The only code-adjacent edits so far are the two corrected light tokens in the color study.
-- The next slice is the v2→v3 schema migration, red test first.
-- Baseline: `bun run typecheck` clean, `bun run test` 87/87.
+- Discovery, foundation (tokens/theme/typography), and the v2→v3 brand migration are committed and green: typecheck clean, `bun run test` 94/94, all contrast pairs pass in both modes.
+- Primitives are rebuilt: `Button`/`IconButton` (states + single-flight gate), `Field` (required marker, live-region errors), `Checkbox`, `Switch`, `Segmented` (web arrow keys), `Sheet` (scrim, focus trap, Escape, focus restore), `Screen` (definite width in the scroll container), `Icon` (decorative, hidden from assistive tech), `AppBar` (two-tone wordmark).
+- Home is rebuilt to the reference skeleton and captured at 320/393pt in both modes under `docs/remix/shots/after/`. Remaining: the owner review gate (task 5.7), then Moves onward.
+- Baseline: `bun run typecheck` clean, `bun run test` 94/94.
 
 ## How to resume
 

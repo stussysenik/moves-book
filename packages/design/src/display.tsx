@@ -1,5 +1,5 @@
 import { Feather } from "@expo/vector-icons";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ComponentRef, type ReactNode } from "react";
 import {
   KeyboardAvoidingView,
   Modal,
@@ -539,6 +539,46 @@ export function Sheet({
   const { colors } = useTheme();
   const motion = useMotionEnabled();
   const insets = useSafeAreaInsets();
+  const sheetRef = useRef<ComponentRef<typeof Animated.View>>(null);
+
+  useEffect(() => {
+    if (Platform.OS !== "web" || !open) return;
+    const node = sheetRef.current as unknown as HTMLElement | null;
+    const previous = document.activeElement as HTMLElement | null;
+    const focusable = () =>
+      Array.from(
+        node?.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+        ) ?? [],
+      ).filter((element) => !element.hasAttribute("disabled"));
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const list = focusable();
+      const first = list[0];
+      const last = list[list.length - 1];
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    const frame = requestAnimationFrame(() => focusable()[0]?.focus());
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("keydown", onKeyDown);
+      previous?.focus?.();
+    };
+  }, [open, onClose]);
+
   if (!open) return null;
   return (
     <Modal transparent visible animationType="none" onRequestClose={onClose} statusBarTranslucent>
@@ -555,12 +595,13 @@ export function Sheet({
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: colors.overlay,
+            backgroundColor: colors.scrim,
           }}
         >
           <RNPressable accessibilityLabel="Close sheet" style={{ flex: 1 }} onPress={onClose} />
         </Animated.View>
         <Animated.View
+          ref={sheetRef}
           accessibilityViewIsModal
           entering={motion ? SlideInDown.duration(MOTION.normal) : undefined}
           exiting={motion ? SlideOutDown.duration(MOTION.fast) : undefined}
@@ -569,7 +610,7 @@ export function Sheet({
             borderTopLeftRadius: RADIUS["2xl"],
             borderTopRightRadius: RADIUS["2xl"],
             borderTopWidth: BORDER.hairline,
-            borderColor: colors.border,
+            borderColor: colors.borderStrong,
             maxHeight: "92%",
             height,
             width: "100%",

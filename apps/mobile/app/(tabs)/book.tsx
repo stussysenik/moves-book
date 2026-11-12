@@ -133,7 +133,7 @@ export default function BookScreen() {
       <SectionHeader title="Track" />
       <Gutter size="2" />
       <Box gap="2">
-        <HubRow icon="file-text" title="Notes" detail={`${book.notes.length} in the stream`} onPress={() => setOpen("notes")} />
+        <HubRow icon="notes" title="Notes" detail={`${book.notes.length} in the stream`} onPress={() => setOpen("notes")} />
         <HubRow icon="activity" title="Habits" detail={`${book.habits.length} tracked`} onPress={() => setOpen("habits")} />
         <HubRow icon="flag" title="Goals" detail={`${book.goals.filter((goal) => goal.progress >= goal.target).length} reached`} onPress={() => setOpen("goals")} />
         <HubRow
@@ -359,7 +359,7 @@ function NotePanel() {
               <Button
                 label={note.pinned ? "Unpin" : "Pin"}
                 size="sm"
-                variant="ghost"
+                variant="subtle"
                 onPress={() => store.toggleNotePin(note.id)}
               />
               <DeleteButton
@@ -461,7 +461,7 @@ function GoalPanel() {
               <Button
                 label="−1"
                 size="sm"
-                variant="ghost"
+                variant="subtle"
                 disabled={goal.progress === 0}
                 onPress={() => store.setGoalProgress(goal.id, goal.progress - 1)}
               />

@@ -18,7 +18,7 @@ const WEIGHT: Record<TypeToken, TextStyle["fontWeight"]> = {
   micro: "500",
   figure: "400",
   numeric: "600",
-  wordmark: "400",
+  wordmark: "800",
 };
 
 const CONDENSED_ROLES: ReadonlySet<TypeToken> = new Set(["wordmark"]);
