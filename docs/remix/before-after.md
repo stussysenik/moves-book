@@ -111,6 +111,16 @@ Unverified everywhere: native iOS/Android builds, physical devices, 200% text sc
 - Start spar routes to `/log/spar`.
 - The reference's cloud/eye header icons omitted — no sync or visibility feature exists to back them.
 
+### Log — Training / Battle / Conditioning / Rest (IMG_4349–4352)
+
+<table><tr><th>Before (this build)</th><th>After</th></tr><tr><td>One generic sheet for all four kinds: duration stepper + moves-touched list + one note field. Battle/conditioning/rest inherited that, so the kinds were indistinguishable.</td><td><img src="shots/after/log-training-light.png" width="280" alt="Rebuilt Training log"></td></tr></table>
+
+- Kind-specific bodies now: Training → Location, moves touched, Anything else, How it felt. Battle → Event, Location, Battle thoughts, Create prep plan (→ `/battle?tab=prep`), no duration. Conditioning → required Session name (machine-enforced), Duration, Today's note. Rest → dashed “Log new injury” (wired to the real injuries store), required rest-type chips, Today's note, sleep hours + labelled quality chips, “What's sore today” accordion.
+- Subtitles name the kind of day; schema v4 migrates every stored session with the new fields (nullable) and a red-before-green test.
+- Conditioning's name and Rest's type block the machine at SUBMIT; the message shows only after a blocked attempt.
+- Dropped by ADR-013: arrival/type pickers, HH:MM boxes, Media row, Add to Home, battle format/accordions, conditioning accordions — no vocabularies or pipelines exist to back them.
+- Full set captured: `log-training-light`, `log-battle-light`, `log-conditioning-light`, `log-rest-light`, `log-rest-dark`.
+
 ## Not yet rebuilt
 
 Battle (Plan/Prep/Freestyle/Breakers), Book (My Book/Stance/Sessions), Reports, Search, Settings, Profile, Onboarding, Stance, log sheets. Rows 1–2, 5–8, 14–26 of the parity matrix hold the contract for each. This file gains their rows as they land; nothing is marked before a capture exists.

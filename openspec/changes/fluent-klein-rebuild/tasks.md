@@ -68,9 +68,12 @@
 
 - [x] 7.1 Rebuild Battle index to the reference sections, with the primary plan action and empty state
   - Note (2026-11-12): Plan/Prep/Freestyle/Breakers all rebuilt (parity rows 14–18 `match`). Plan keeps a single-flight machine and shows Rounds/Entries counts, a disabled-honest Battle view switch, a badged Simulate competition card and coloured rails; spar moved to Breakers; Strength meter removed. RENAME_ROUND added to the battlePlan machine (red-before-green). People → Breakers rename; old links remap.
-- [ ] 7.2 Rebuild Spar setup (rounds, rest), running clock and summary; use the existing ticker adapter, no machine side effects
-- [ ] 7.3 Rebuild Drill and Tabata screens; preserve pause/resume behaviour and add tests for double pause, resume and abort
-- [ ] 7.4 Rebuild the log flows for training, battle, conditioning and rest: required fields, zero-value rejection, exactly one write per save
+- [x] 7.2 Rebuild Spar setup (rounds, rest), running clock and summary; use the existing ticker adapter, no machine side effects
+  - Note (2026-11-12): flow audited against the system; copy fix (Battle → Breakers). Characterization tests added: ticks ignored while paused, END from paused lands in review with elapsed time kept. Ticker stays adapter-owned; machine untouched.
+- [x] 7.3 Rebuild Drill and Tabata screens; preserve pause/resume behaviour and add tests for double pause, resume and abort
+  - Note (2026-11-12): flows already system-convention; machine tests cover double PAUSE for drill and tabata, pause/resume across both phases, and abort landing in review. Grind cards pass `?target=` → `SET_TARGET` on mount (tested via machine).
+- [x] 7.4 Rebuild the log flows for training, battle, conditioning and rest: required fields, zero-value rejection, exactly one write per save
+  - Note (2026-11-12): schema v4 (PlainDetail gains felt/location/event/sessionName/restType/sleepHours/sleepQuality/sore), restType and conditioning-name machine-enforced at SUBMIT, exactly-one-write via the existing single-flight machine guard (tested). ADR-013 lists dropped fields.
 - [ ] 7.5 Add running/paused/finished/error states, background-return catch-up and 44pt controls; commit as `feat(training): rebuild battle, spar and log flows`
 
 ## 8. Book, reports and search
@@ -143,3 +146,10 @@
 - `Switch` in the design system gained an optional `disabled` prop (inert + dimmed + announced) so "Not built yet" surfaces are honest.
 - Round sheet is not captured (no click harness); it is covered by machine tests (96/96) and by the owner's in-app review.
 - Verification: `bun run typecheck`; `bun run test` 96/96; `bun run export:web`; `bun run check:contrast` (both modes pass); captures above.
+
+## Notes (2026-11-12, Log sheets slice)
+
+- 7.2 spar: exists and is honest (machine-owned lifecycle); Breakers link fixed; spar/drill/tabata characterization tests added (double pause, END from paused keeps elapsed time, ticks ignored while paused). 7.3 drill/tabata: machines covered; flows verified via captures.
+- 7.4 done with schema v4: PlainDetail gained `felt/location/event/sessionName/restType/sleepHours/sleepQuality/sore`; migration fills nulls, idempotent, tested; rest-type and conditioning-name are machine-enforced at SUBMIT.
+- 7.5 not ticked yet: full running/paused/finished/error-state audit + the 44pt check ride with the Phase 10 a11y sweep, where the reduced-motion and text-scaling passes also live.
+- 7.1 done; 7.2 done (copy note); 7.3/7.4 done modulo 7.5's sweep. Captures: log-{training,battle,conditioning,rest}-light.png and log-rest-dark.png at 393pt.

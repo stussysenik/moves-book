@@ -124,3 +124,20 @@ Append-only. Each entry records the decision and the reason; the how lives in `d
 **Why.** A tab bar would hide the two most-used actions (log reps, edit) one tap deeper for zero information-architecture gain, and would violate the same spec's own "no tab without content" clause — every section renders honestly or hides itself. The reference is silent; inventing a new IA on top of the 26 is worse than keeping the good one.
 
 **Consequence.** 6.2 was satisfied with the scroll + the variation action, not the tabs. The composer now honours `?origin=` and `?parentId=` URL params for the variation path. Both the composer and the detail journal field gained an unsaved-changes guard (`usePreventRemove`; on web this also blocks browser unload). Save success feedback is the vocabulary list with the saved move visible on return — no toast system was invented. `Field` on web no longer doubles its focus ring (zero-width solid `outlineStyle`; RNW passes outline props to the DOM).
+
+## ADR-013 — Log sheets: which reference fields shipped, which didn't
+
+**Date:** 2026-11-12
+
+**Decision.** The four session sheets (IMG_4349–4352) were rebuilt against their reference hierarchies. Fields that shipped, and why:
+
+- **Schema v4** adds `felt`, `location`, `event`, `sessionName`, `restType`, `sleepHours`, `sleepQuality`, `sore` to `PlainDetail` (nullable, filled by the migration; other details untouched). Red-before-green tests cover the migration, idempotency, and the two new machine guards.
+- **Machine-enforced saves:** a rest day requires a rest type; a conditioning session requires a session name. The UI shows the error only after a blocked attempt (`attempted`), so the form doesn't shout on open.
+- The rest sheet logs **real injuries** via `InjuryLogger` — the same `store.addInjury` the Book's Injuries panel owns; the two surfaces stay in step. The dashed red button is the reference's "LOG NEW INJURY" made functional.
+- The battle sheet's **Create prep plan** routes to `/battle?tab=prep`. Losing typed battle notes on that navigation is accepted and documented here; a cross-sheet unsaved guard for this one path was judged heavier than the need.
+
+Fields that did **not** ship, because no honest data source exists: the arrival picker and the session-type select (no taxonomies, no persistence), the HH:MM duration boxes (kept the existing stepper), the Media row (no camera/link pipeline), the Add to Home checkbox (no such feature), Battle's format select and Judges/Rounds/More details accordions (contents unknowable from captures), Conditioning's Stamina/Strength/Mobility accordions (same), Rest's injury history beyond what Book owns (the inline logger writes there). A dead control is worse than an absent one.
+
+**Why.** The IA contract says reference fields ship where they are honest; the honesty constraint says nothing invents content. The reference's accordion rooms contain no data our product can express, so they would be theatre.
+
+**Consequence.** Parity rows 5–8 flip to `match` with per-row notes. Schema v4 is on `feat/fluent-klein-rebuild` and old books migrate silently. `sessionLogMachine` has two new invariants (rest needs a type; conditioning needs a name) with machine tests.
