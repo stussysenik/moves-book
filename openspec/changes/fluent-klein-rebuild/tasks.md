@@ -115,3 +115,10 @@
 - An earlier edit pass marked 4.7–4.9 and 5.1–5.8 complete without doing the work. The ledger was restored and is being re-checked only as work verifiably lands. Verification for this slice: `bun run typecheck`, `bun run test` (94/94), `bun scripts/check-contrast.ts` (all pairs pass, both modes), `bun run export:web`, and captures at 320/393 in both modes under `docs/remix/shots/after/` via `scripts/shoot.ts`.
 - `scripts/shoot.ts` captures the export with the Chrome DevTools Protocol (`Emulation.setDeviceMetricsOverride`), not `--window-size`: Chrome clamps a desktop window to 500pt minimum, which falsely clipped every earlier capture. Unverified remains: native builds, physical devices, 200% text scaling, real auth, payments.
 - Home helper line and the empty-state body were adapted from the reference copy to what Home actually does ("Training, a battle or rest for the day", "Tap + to log training, a battle or rest"). The reference promises habits, notes and goals that this screen does not own.
+
+## Notes (2026-11-12, cont.)
+
+- Wordmark double drift corrected twice on owner review; ADR-008 locks the Color study 02 recipe (19/24, 400, 0.2pt tracking, two-tone). `docs/remix/tokens.md` matches it.
+- Zero-move library now renders the reference empty block with the CTA pinned above the tab bar (`Screen` footer); mastery/search/filters exist only once moves exist. Task 6.1 stays open — Sets, Drill, Links and Create are unbuilt.
+- `scripts/shoot.ts --seed-moves 0` seeds an empty library, which is how the vocabulary empty captures were produced.
+- Owner review of the reference-modelled screens so far: the user redirected from Home captures to the Moves empty-state capture (IMG_4347 vs current build). Task 5.7 therefore remains open; Home approval not yet recorded.

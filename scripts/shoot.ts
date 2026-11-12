@@ -32,6 +32,7 @@ type Args = {
   height: number;
   out: string;
   scale: number;
+  seedMoves: number;
 };
 
 function parseArgs(argv: string[]): Args {
@@ -42,6 +43,7 @@ function parseArgs(argv: string[]): Args {
     height: 852,
     out: "docs/remix/shots/after/home.png",
     scale: 2,
+    seedMoves: 1,
   };
   for (let index = 0; index < argv.length; index += 1) {
     const key = argv[index];
@@ -53,13 +55,14 @@ function parseArgs(argv: string[]): Args {
     else if (key === "--height") args.height = Number(value);
     else if (key === "--out") args.out = value;
     else if (key === "--scale") args.scale = Number(value);
+    else if (key === "--seed-moves") args.seedMoves = Number(value);
     index += 1;
   }
   return args;
 }
 
-/** A book with a little history so screens are never captured empty. */
-function fixtureBook(mode: "light" | "dark") {
+/** A book with a little history so populated screens are never captured empty. */
+function fixtureBook(mode: "light" | "dark", seedMoves: number) {
   const now = new Date().toISOString();
   return {
     schemaVersion: 3,
@@ -77,26 +80,29 @@ function fixtureBook(mode: "light" | "dark") {
         { id: "cat-toprock", name: "Toprock", builtin: true, order: 0 },
         { id: "cat-footwork", name: "Footwork", builtin: true, order: 1 },
       ],
-      moves: [
-        {
-          id: "move-1",
-          name: "Baby Freeze",
-          categoryId: "cat-toprock",
-          origin: "foundation",
-          parentId: null,
-          direction: "clockwise",
-          level: 72,
-          difficulty: 2,
-          attributes: {},
-          videoUrl: null,
-          notes: "",
-          totalReps: 140,
-          createdAt: now,
-          updatedAt: now,
-          lastTrainedAt: null,
-          archived: false,
-        },
-      ],
+      moves:
+        seedMoves > 0
+          ? [
+              {
+                id: "move-1",
+                name: "Baby Freeze",
+                categoryId: "cat-toprock",
+                origin: "foundation",
+                parentId: null,
+                direction: "clockwise",
+                level: 72,
+                difficulty: 2,
+                attributes: {},
+                videoUrl: null,
+                notes: "",
+                totalReps: 140,
+                createdAt: now,
+                updatedAt: now,
+                lastTrainedAt: null,
+                archived: false,
+              },
+            ]
+          : [],
       sessions: [],
       notes: [],
       updatedAt: now,
@@ -139,7 +145,8 @@ async function main() {
           | "light"
           | "dark";
         const route = url.searchParams.get("route") ?? "/";
-        const payload = JSON.stringify(fixtureBook(mode));
+        const seedMoves = Number(url.searchParams.get("seedMoves") ?? "1");
+        const payload = JSON.stringify(fixtureBook(mode, seedMoves));
         return new Response(
           `<!doctype html><meta charset="utf-8"><script>
             localStorage.setItem("movesbook.book", ${JSON.stringify(payload)});
@@ -162,7 +169,7 @@ async function main() {
     },
   });
 
-  const seedUrl = `http://localhost:${server.port}/__seed?mode=${args.mode}&route=${encodeURIComponent(args.route)}`;
+  const seedUrl = `http://localhost:${server.port}/__seed?mode=${args.mode}&route=${encodeURIComponent(args.route)}&seedMoves=${args.seedMoves}`;
   const chrome = Bun.spawn([
     CHROME,
     "--headless=new",

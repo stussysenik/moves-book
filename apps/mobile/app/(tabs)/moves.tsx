@@ -72,6 +72,10 @@ export default function MovesScreen() {
 
   const todayIso = store.today;
   const activeMoves = useMemo(() => book.moves.filter((move) => !move.archived), [book.moves]);
+  // Zero moves is a full-screen empty state with the add action pinned above
+  // the tab bar — the modules (mastery, search, filters) only earn their place
+  // once there is something to find.
+  const libraryEmpty = tab === "vocabulary" && activeMoves.length === 0;
   // One decay pass per move; sorting and the distribution read the same map.
   const effectiveById = useMemo(
     () => new Map(activeMoves.map((move) => [move.id, decayState(move, todayIso).effective])),
@@ -108,7 +112,21 @@ export default function MovesScreen() {
   }, [activeMoves, query, category, sort, effectiveById]);
 
   return (
-    <Screen bottomInset={false} scroll={tab !== "vocabulary"}>
+    <Screen
+      bottomInset={false}
+      scroll={tab !== "vocabulary"}
+      footer={
+        libraryEmpty ? (
+          <Button
+            full
+            size="lg"
+            label="Add your first move"
+            icon="add"
+            onPress={() => router.push("/move/new")}
+          />
+        ) : undefined
+      }
+    >
       <AppBar />
       <Gutter size="3" />
       <Segmented
@@ -124,7 +142,17 @@ export default function MovesScreen() {
       />
       <Gutter size="4" />
 
-      {tab === "vocabulary" ? (
+      {tab === "vocabulary" && libraryEmpty ? (
+        <Box flex={1} align="center" justify="center" gap="4" pb="8">
+          <EmptyState
+            icon="moves"
+            title="Start your vocabulary"
+            description="Every move you know, in one place. Add your first one, like a 6-step."
+          />
+        </Box>
+      ) : null}
+
+      {tab === "vocabulary" && !libraryEmpty ? (
         <FlatList
           data={filtered}
           keyExtractor={(move) => move.id}
@@ -221,7 +249,17 @@ export default function MovesScreen() {
               icon="moves"
               title="Nothing filed here"
               description="No moves match this slice. Widen the filter, or add the move you're working on."
-              action={<Button label="Add move" icon="add" onPress={() => router.push("/move/new")} />}
+              action={
+                <Button
+                  label="Clear filters"
+                  variant="secondary"
+                  onPress={() => {
+                    setQuery("");
+                    setCategory("all");
+                    setSort("recent");
+                  }}
+                />
+              }
             />
           }
           contentContainerStyle={{ paddingBottom: space("8") }}
