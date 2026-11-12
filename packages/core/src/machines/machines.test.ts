@@ -73,6 +73,29 @@ describe("session logging", () => {
     expect(draft.durationMin).toBe(0);
   });
 
+  it("blocks a rest log without a rest type, and allows it once chosen", () => {
+    const actor = createActor(sessionLogMachine).start();
+    actor.send({ type: "OPEN", date: "2026-11-11", today: "2026-11-11" });
+    actor.send({ type: "CHOOSE", kind: "rest" });
+    actor.send({ type: "SUBMIT" });
+    expect(actor.getSnapshot().matches("details")).toBe(true);
+    actor.send({ type: "PATCH", patch: { restType: "rest" } });
+    actor.send({ type: "SUBMIT" });
+    expect(actor.getSnapshot().value).toBe("saving");
+  });
+
+  it("blocks a conditioning log without a session name, and allows it once named", () => {
+    const actor = createActor(sessionLogMachine).start();
+    actor.send({ type: "OPEN", date: "2026-11-11", today: "2026-11-11" });
+    actor.send({ type: "CHOOSE", kind: "conditioning" });
+    actor.send({ type: "PATCH", patch: { sessionName: "   " } });
+    actor.send({ type: "SUBMIT" });
+    expect(actor.getSnapshot().matches("details")).toBe(true);
+    actor.send({ type: "PATCH", patch: { sessionName: "Engine builder" } });
+    actor.send({ type: "SUBMIT" });
+    expect(actor.getSnapshot().value).toBe("saving");
+  });
+
   it("is single-flight on submit", () => {
     const actor = createActor(sessionLogMachine).start();
     actor.send({ type: "OPEN", date: "2026-11-11", today: "2026-11-11" });
@@ -141,6 +164,14 @@ describe("drill", () => {
     actor.send({ type: "SET_TARGET", target: 30 });
     actor.send({ type: "START", moveId: "m1" });
     expect(actor.getSnapshot().context.target).toBe(30);
+  });
+
+  it("does not pause twice", () => {
+    const actor = createActor(drillMachine).start();
+    actor.send({ type: "START", moveId: "m1" });
+    actor.send({ type: "PAUSE" });
+    actor.send({ type: "PAUSE" });
+    expect(actor.getSnapshot().value).toBe("paused");
   });
 
   it("counts reps and finishes", () => {
@@ -246,6 +277,26 @@ describe("spar", () => {
     expect(actor.getSnapshot().context.roundSeconds).toBe(120);
     actor.send({ type: "START", mode: "solo" });
     expect(actor.getSnapshot().value).toBe("round");
+  });
+
+  it("ends from paused into review with the elapsed time kept", () => {
+    const actor = createActor(sparMachine).start();
+    actor.send({ type: "START", mode: "solo", roundSeconds: 60, breakSeconds: 10, rounds: 3 });
+    actor.send({ type: "TICK", seconds: 25 });
+    actor.send({ type: "PAUSE" });
+    actor.send({ type: "END" });
+    expect(actor.getSnapshot().value).toBe("review");
+    expect(actor.getSnapshot().context.elapsedSec).toBe(25);
+  });
+
+  it("ignores ticks while paused", () => {
+    const actor = createActor(sparMachine).start();
+    actor.send({ type: "START", mode: "solo", roundSeconds: 60, rounds: 1 });
+    actor.send({ type: "TICK", seconds: 10 });
+    actor.send({ type: "PAUSE" });
+    actor.send({ type: "TICK", seconds: 30 });
+    expect(actor.getSnapshot().context.remaining).toBe(50);
+    expect(actor.getSnapshot().value).toBe("paused");
   });
 
   it("resumes into the phase it was paused in", () => {

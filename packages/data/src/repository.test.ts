@@ -95,7 +95,17 @@ describe("book store", () => {
       durationMin: 90,
       note: "knees",
       moveIds: ["whatever"],
-      detail: { type: "plain" },
+      detail: {
+        type: "plain",
+        felt: null,
+        location: null,
+        event: null,
+        sessionName: null,
+        restType: null,
+        sleepHours: null,
+        sleepQuality: null,
+        sore: null,
+      },
     });
     const session = store.getSnapshot().sessions[0];
     expect(session?.moveIds).toEqual([]);
@@ -112,7 +122,17 @@ describe("book store", () => {
       durationMin: 45,
       note: "",
       moveIds: [move.id],
-      detail: { type: "plain" },
+      detail: {
+        type: "plain",
+        felt: null,
+        location: null,
+        event: null,
+        sessionName: null,
+        restType: null,
+        sleepHours: null,
+        sleepQuality: null,
+        sore: null,
+      },
     });
     expect(session.date).toBe("2026-11-11");
     expect(store.getSnapshot().sessions[0]?.date).toBe("2026-11-11");
@@ -255,7 +275,7 @@ describe("schema migration", () => {
       },
       clock(),
     );
-    expect(parsed.schemaVersion).toBe(3);
+    expect(parsed.schemaVersion).toBe(SCHEMA_VERSION);
     expect(parsed.settings).not.toHaveProperty("accent");
     expect(parsed.moves).toEqual([{ id: "m1", name: "Six-step", lastTrainedAt: "2026-11-11" }]);
     expect(parsed.sessions).toEqual([{ id: "s1", at: "2026-11-10", kind: "training" }]);
@@ -271,8 +291,45 @@ describe("schema migration", () => {
       },
       clock(),
     );
-    expect(parsed.schemaVersion).toBe(3);
+    expect(parsed.schemaVersion).toBe(SCHEMA_VERSION);
     expect(parsed.settings).not.toHaveProperty("accent");
+  });
+
+  it("fills the v4 plain-detail fields with null and leaves other details alone", () => {
+    const base = createEmptyBook(clock());
+    const parsed = parseBookEnvelope(
+      {
+        schemaVersion: 3,
+        book: {
+          ...base,
+          sessions: [
+            { id: "s1", kind: "training", date: "2026-11-10", createdAt: clock().toISOString(), durationMin: 45, note: "legs", moveIds: ["m1"], detail: { type: "plain" } },
+            { id: "s2", kind: "training", date: "2026-11-09", createdAt: clock().toISOString(), durationMin: 20, note: "", moveIds: ["m2"], detail: { type: "drill", moveId: "m2", reps: 30, target: null } },
+          ],
+        },
+      },
+      clock(),
+    );
+    expect(parsed.schemaVersion).toBe(SCHEMA_VERSION);
+    const plain = parsed.sessions.find((session) => session.id === "s1");
+    expect(plain?.detail).toEqual({
+      type: "plain",
+      felt: null,
+      location: null,
+      event: null,
+      sessionName: null,
+      restType: null,
+      sleepHours: null,
+      sleepQuality: null,
+      sore: null,
+    });
+    const drill = parsed.sessions.find((session) => session.id === "s2");
+    expect(drill?.detail).toEqual({ type: "drill", moveId: "m2", reps: 30, target: null });
+    // Idempotent: reparsing the migrated book is a no-op.
+    const again = parseBookEnvelope({ schemaVersion: SCHEMA_VERSION, book: parsed }, clock());
+    expect(again.sessions.map((session) => session.detail)).toEqual(
+      parsed.sessions.map((session) => session.detail),
+    );
   });
 
   it("is idempotent: a migrated book reparses to the same JSON", () => {
@@ -299,7 +356,7 @@ describe("schema migration", () => {
       { schemaVersion: 2, book: { ...base, settings } },
       clock(),
     );
-    expect(parsed.schemaVersion).toBe(3);
+    expect(parsed.schemaVersion).toBe(SCHEMA_VERSION);
     expect(parsed.settings).not.toHaveProperty("accent");
   });
 });

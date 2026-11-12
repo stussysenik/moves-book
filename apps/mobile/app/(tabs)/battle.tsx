@@ -765,7 +765,17 @@ function FreestylePanel() {
                 durationMin: Math.max(1, Math.round(snapshot.context.elapsedSec / 60)),
                 note: "Freestyle round",
                 moveIds: snapshot.context.usedMoveIds,
-                detail: { type: "plain" },
+                detail: {
+                  type: "plain",
+                  felt: null,
+                  location: null,
+                  event: null,
+                  sessionName: null,
+                  restType: null,
+                  sleepHours: null,
+                  sleepQuality: null,
+                  sore: null,
+                },
               });
               send({ type: "CLOSE" });
             }}

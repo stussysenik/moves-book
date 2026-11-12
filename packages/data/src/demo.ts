@@ -97,7 +97,17 @@ export function createDemoBook(now: Date = new Date()): Book {
             ? { type: "tabata", rounds: 8, workSeconds: 20, restSeconds: 10, bodyCheck: 6 }
             : kind === "battle"
               ? { type: "spar", mode: "duo", roundSeconds: 90, rounds: 3, partnerId: "demo-person-0" }
-              : { type: "plain" },
+              : {
+                felt: null,
+                location: null,
+                event: null,
+                sessionName: null,
+                restType: null,
+                sleepHours: null,
+                sleepQuality: null,
+                sore: null,
+                type: "plain",
+              },
         moveIds: kind === "rest" ? [] : touched,
       });
       if (isDrill && touched[0]) {

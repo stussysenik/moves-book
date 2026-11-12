@@ -9,7 +9,7 @@ import {
 } from "@movesbook/core";
 import { z } from "zod";
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 export const STORAGE_KEY = "movesbook.book";
 
 /**
@@ -175,6 +175,33 @@ export function migrate(book: Book, now: Date = new Date()): Book {
       accent?: unknown;
     };
     next = { ...next, schemaVersion: 3, settings };
+  }
+  if (next.schemaVersion < 4) {
+    // Session plain details gained felt/location/event/sessionName/rest/sleep/
+    // sore in v4. Old details parse fine once the keys exist; nothing is
+    // rewritten beyond filling the absent fields with null.
+    next = {
+      ...next,
+      schemaVersion: 4,
+      sessions: next.sessions.map((session) => {
+        const detail = session.detail as unknown as Record<string, unknown> | undefined;
+        if (!detail || detail.type !== "plain") return session;
+        return {
+          ...session,
+          detail: {
+            felt: null,
+            location: null,
+            event: null,
+            sessionName: null,
+            restType: null,
+            sleepHours: null,
+            sleepQuality: null,
+            sore: null,
+            ...detail,
+          },
+        };
+      }) as Book["sessions"],
+    };
   }
   return { ...next, updatedAt: next.updatedAt ?? now.toISOString() };
 }

@@ -6,7 +6,9 @@ import {
   sparMachine,
   stageFor,
   tabataMachine,
+  type RestType,
   type SessionKind,
+  type SleepQuality,
 } from "@movesbook/core";
 import {
   Badge,
@@ -54,6 +56,13 @@ const SESSION_KINDS: { id: SessionKind; label: string }[] = [
   { id: "rest", label: "Rest" },
 ];
 
+const KIND_SUBTITLE: Record<SessionKind, string> = {
+  training: "Count the work. The book keeps it honest.",
+  battle: "The plan deserves a page in the book.",
+  conditioning: "Name the session. The book keeps it honest.",
+  rest: "A rest day is still a log. Recovery counts the same as work.",
+};
+
 export default function LogScreen() {
   const { kind: rawKind, moveId, date, target } = useLocalSearchParams<{
     kind: string;
@@ -92,6 +101,8 @@ function Header({ title, subtitle }: { title: string; subtitle?: string }) {
 function SessionFlow({ initialKind, initialDate }: { initialKind: SessionKind; initialDate: string | null }) {
   const { book, store } = useBook();
   const [snapshot, send] = useMachine(sessionLogMachine);
+  const [attempted, setAttempted] = useState(false);
+  const [soreOpen, setSoreOpen] = useState(false);
   const draft = snapshot.context.draft;
   const moves = book.moves.filter((move) => !move.archived);
   const logging = useRef(false);
@@ -119,7 +130,17 @@ function SessionFlow({ initialKind, initialDate }: { initialKind: SessionKind; i
         durationMin: draft.durationMin,
         note: draft.note,
         moveIds: draft.moveIds,
-        detail: { type: "plain" },
+        detail: {
+          type: "plain",
+          felt: draft.felt,
+          location: draft.location,
+          event: draft.event,
+          sessionName: draft.sessionName,
+          restType: draft.restType,
+          sleepHours: draft.sleepHours,
+          sleepQuality: draft.sleepQuality,
+          sore: draft.sore,
+        },
       });
       send({ type: "LOGGED" });
     } catch (error) {
@@ -145,6 +166,7 @@ function SessionFlow({ initialKind, initialDate }: { initialKind: SessionKind; i
           loading={saving}
           disabled={saving || (!snapshot.matches("details") && !failed)}
           onPress={() => {
+            setAttempted(true);
             logging.current = false;
             send({ type: "SUBMIT" });
           }}
@@ -155,8 +177,8 @@ function SessionFlow({ initialKind, initialDate }: { initialKind: SessionKind; i
         title={loggingToday ? "Log today" : "Log this day"}
         subtitle={
           loggingToday
-            ? "A rest day is still a log. Recovery counts the same as work."
-            : `${date} · Recovery counts the same as work.`
+            ? KIND_SUBTITLE[draft.kind]
+            : `${date} · ${KIND_SUBTITLE[draft.kind]}`
         }
       />
       <Gutter size="4" />
@@ -181,7 +203,7 @@ function SessionFlow({ initialKind, initialDate }: { initialKind: SessionKind; i
           </Row>
           <Muted>One line in the book so the week tells the truth.</Muted>
         </Surface>
-      ) : (
+      ) : draft.kind === "training" || draft.kind === "conditioning" ? (
         <Stepper
           label="Duration"
           value={draft.durationMin}
@@ -191,14 +213,63 @@ function SessionFlow({ initialKind, initialDate }: { initialKind: SessionKind; i
           step={5}
           suffix="min"
         />
-      )}
+      ) : null}
+
+      {/* Battle: the event is the point of the log; moves and duration are not. */}
+      {draft.kind === "battle" ? (
+        <>
+          <Gutter size="4" />
+          <Field
+            label="Event"
+            placeholder="Event name — e.g. Outbreak 2026"
+            value={draft.event ?? ""}
+            onChangeText={(event) => send({ type: "PATCH", patch: { event } })}
+          />
+          <Gutter size="2" />
+          <Field
+            label="Location"
+            placeholder="e.g. Convention Center, Berlin"
+            value={draft.location ?? ""}
+            onChangeText={(location) => send({ type: "PATCH", patch: { location } })}
+          />
+        </>
+      ) : null}
+
+      {/* Training: where, and what it felt like. */}
+      {draft.kind === "training" ? (
+        <>
+          <Gutter size="4" />
+          <Field
+            label="Location"
+            placeholder="Where are you training?"
+            value={draft.location ?? ""}
+            onChangeText={(location) => send({ type: "PATCH", patch: { location } })}
+          />
+        </>
+      ) : null}
+
+      {/* Conditioning: the name is required. */}
+      {draft.kind === "conditioning" ? (
+        <>
+          <Gutter size="4" />
+          <Field
+            label="Session name"
+            required
+            error={
+              attempted && !draft.sessionName?.trim()
+                ? "The session needs a name before it can be saved."
+                : null
+            }
+            value={draft.sessionName ?? ""}
+            onChangeText={(sessionName) => send({ type: "PATCH", patch: { sessionName } })}
+          />
+        </>
+      ) : null}
 
       <Gutter size="4" />
-      <SectionHeader title="Moves touched" />
-      <Gutter size="2" />
-      {draft.kind === "rest" ? (
-        <Muted>None on a rest day.</Muted>
-      ) : moves.length === 0 ? (
+      {draft.kind === "training" ? <SectionHeader title="Moves touched" /> : null}
+      {draft.kind === "training" ? <Gutter size="2" /> : null}
+      {draft.kind === "rest" || draft.kind === "battle" || draft.kind === "conditioning" ? null : moves.length === 0 ? (
         <EmptyState
           icon="layers"
           title="No moves yet"
@@ -227,14 +298,175 @@ function SessionFlow({ initialKind, initialDate }: { initialKind: SessionKind; i
         </Box>
       )}
 
+      {/* Per-kind note areas. */}
       <Gutter size="4" />
-      <Field
-        label="Note"
-        placeholder="What happened on the floor?"
-        value={draft.note}
-        onChangeText={(note) => send({ type: "PATCH", patch: { note } })}
-        multiline
-      />
+      {draft.kind === "battle" ? (
+        <Field
+          label="Battle thoughts"
+          placeholder="Free thoughts on the battle as a whole…"
+          value={draft.note}
+          onChangeText={(note) => send({ type: "PATCH", patch: { note } })}
+          multiline
+        />
+      ) : draft.kind === "conditioning" ? (
+        <Field
+          label="Today's note"
+          placeholder="Anything else from this session"
+          value={draft.note}
+          onChangeText={(note) => send({ type: "PATCH", patch: { note } })}
+          multiline
+        />
+      ) : draft.kind === "training" ? (
+        <>
+          <Field
+            label="Anything else"
+            placeholder="e.g. worked on musicality…"
+            value={draft.note}
+            onChangeText={(note) => send({ type: "PATCH", patch: { note } })}
+            multiline
+          />
+          <Gutter size="2" />
+          <Field
+            label="How it felt"
+            placeholder="How did it feel?"
+            value={draft.felt ?? ""}
+            onChangeText={(felt) => send({ type: "PATCH", patch: { felt } })}
+            multiline
+          />
+        </>
+      ) : null}
+
+      {/* Rest: injury log, rest type, sleep and soreness. */}
+      {draft.kind === "rest" ? (
+        <>
+          <Gutter size="4" />
+          <InjuryLogger
+            active={book.injuries.filter((injury) => injury.archivedAt === null).length}
+            onAdd={(label) => store.addInjury(label)}
+          />
+          <Gutter size="4" />
+          <Label>
+            Rest type<Text variant="body" color="danger"> *</Text>
+          </Label>
+          <Gutter size="2" />
+          <Row gap="2" wrap>
+            {(
+              [
+                { value: "rest", label: "Rest" },
+                { value: "active-recovery", label: "Active recovery" },
+                { value: "injured", label: "Injury or sick" },
+                { value: "other", label: "Other" },
+              ] as { value: RestType; label: string }[]
+            ).map((option) => (
+              <Chip
+                key={option.value}
+                label={option.label}
+                active={draft.restType === option.value}
+                onPress={() => send({ type: "PATCH", patch: { restType: option.value } })}
+              />
+            ))}
+          </Row>
+          {attempted && !draft.restType ? (
+            <>
+              <Gutter size="2" />
+              <View accessibilityRole="alert">
+                <Text variant="bodySm" color="danger">
+                  Pick the one that is true today.
+                </Text>
+              </View>
+            </>
+          ) : null}
+          <Gutter size="4" />
+          <Field
+            label="Today's note"
+            value={draft.note}
+            onChangeText={(note) => send({ type: "PATCH", patch: { note } })}
+            multiline
+          />
+          <Gutter size="4" />
+          <Label>Sleep</Label>
+          <Gutter size="2" />
+          <Row gap="3" align="center">
+            <Field
+              label="Hours"
+              keyboardType="number-pad"
+              placeholder="8"
+              value={draft.sleepHours === null ? "" : `${draft.sleepHours}`}
+              onChangeText={(text) => {
+                const parsed = Number.parseFloat(text);
+                send({
+                  type: "PATCH",
+                  patch: { sleepHours: Number.isFinite(parsed) && parsed >= 0 ? parsed : null },
+                });
+              }}
+            />
+            <Box flex={1} gap="1">
+              <Text variant="label" color="textMuted">
+                Quality
+              </Text>
+              <Row gap="2" wrap>
+                {(
+                  [
+                    { value: "poor", label: "Poor" },
+                    { value: "ok", label: "OK" },
+                    { value: "great", label: "Great" },
+                  ] as { value: SleepQuality; label: string }[]
+                ).map((option) => (
+                  <Chip
+                    key={option.value}
+                    label={option.label}
+                    active={draft.sleepQuality === option.value}
+                    onPress={() =>
+                      send({
+                        type: "PATCH",
+                        patch: { sleepQuality: draft.sleepQuality === option.value ? null : option.value },
+                      })
+                    }
+                  />
+                ))}
+              </Row>
+            </Box>
+          </Row>
+          <Gutter size="4" />
+          <Pressable
+            onPress={() => setSoreOpen((open) => !open)}
+            accessibilityLabel="What's sore today"
+            accessibilityState={{ expanded: soreOpen }}
+            style={{ minHeight: 44, justifyContent: "center" }}
+          >
+            <Row justify="space-between" align="center">
+              <Text variant="label" color="textMuted">
+                What's sore today
+              </Text>
+              <Icon name={soreOpen ? "down" : "next"} size={16} tone="textFaint" />
+            </Row>
+          </Pressable>
+          {soreOpen ? (
+            <>
+              <Gutter size="2" />
+              <Field
+                placeholder="One line — where it hurts, and since when"
+                value={draft.sore ?? ""}
+                onChangeText={(sore) => send({ type: "PATCH", patch: { sore } })}
+                multiline
+              />
+            </>
+          ) : null}
+        </>
+      ) : null}
+
+      {/* Battle: create the prep plan for this event. */}
+      {draft.kind === "battle" ? (
+        <>
+          <Gutter size="4" />
+          <Button
+            label="Create prep plan"
+            variant="secondary"
+            full
+            onPress={() => router.push("/battle?tab=prep")}
+          />
+        </>
+      ) : null}
 
       {failed ? (
         <>
@@ -716,7 +948,7 @@ function SparFlow() {
               />
             ))}
             {partners.length === 0 ? (
-              <Muted>No one saved yet. Add training partners under Battle → People.</Muted>
+              <Muted>No one saved yet. Add training partners under Battle → Breakers.</Muted>
             ) : null}
           </Row>
         </Box>
@@ -753,4 +985,78 @@ function formatClock(totalSeconds: number): string {
   const minutes = Math.floor(safe / 60);
   const seconds = safe % 60;
   return `${minutes}:${`${seconds}`.padStart(2, "0")}`;
+}
+
+/**
+ * Rest days can record a real injury: same `addInjury` the Book owns, inline
+ * so the log and the book stay in step. The dashed outline is the reference's
+ * "LOG NEW INJURY" affordance, kept honest by writing here and now.
+ */
+function InjuryLogger({
+  active,
+  onAdd,
+}: {
+  active: number;
+  onAdd: (label: string) => void;
+}) {
+  const { colors } = useTheme();
+  const [open, setOpen] = useState(false);
+  const [label, setLabel] = useState("");
+
+  if (!open) {
+    return (
+      <Box gap="2">
+        <Pressable accessibilityLabel="Log new injury" onPress={() => setOpen(true)}>
+          <View
+            style={{
+              borderWidth: 1,
+              borderStyle: "dashed",
+              borderColor: colors.danger,
+              borderRadius: RADIUS.md,
+              minHeight: 56,
+              alignItems: "center",
+              justifyContent: "center",
+              flexDirection: "row",
+              gap: space("2"),
+            }}
+          >
+            <Icon name="add" size={20} tone="danger" />
+            <Text variant="label" color="danger" weight="700">
+              Log new injury
+            </Text>
+          </View>
+        </Pressable>
+        {active > 0 ? (
+          <Muted>
+            {active} {active === 1 ? "injury" : "injuries"} on the books. Archive them from Book → Injuries.
+          </Muted>
+        ) : null}
+      </Box>
+    );
+  }
+
+  return (
+    <Box gap="2">
+      <Field
+        label="New injury"
+        placeholder="Left wrist"
+        value={label}
+        onChangeText={setLabel}
+        autoFocus
+      />
+      <Row gap="2">
+        <Button label="Keep resting" variant="subtle" style={{ flex: 1 }} onPress={() => setOpen(false)} />
+        <Button
+          label="Log injury"
+          style={{ flex: 1 }}
+          disabled={!label.trim()}
+          onPress={() => {
+            onAdd(label.trim());
+            setLabel("");
+            setOpen(false);
+          }}
+        />
+      </Row>
+    </Box>
+  );
 }

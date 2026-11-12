@@ -85,8 +85,25 @@ export interface SparDetail {
   partnerId: ID | null;
 }
 
+export type RestType = "rest" | "active-recovery" | "injured" | "other";
+export type SleepQuality = "poor" | "ok" | "great";
+
 export interface PlainDetail {
   type: "plain";
+  /** Training: how it felt on the day. Null when never filled. */
+  felt: string | null;
+  /** Training and battle: where the session happened. */
+  location: string | null;
+  /** Battle: the event, e.g. "Outbreak 2026". */
+  event: string | null;
+  /** Conditioning: the session name. Required there; null elsewhere. */
+  sessionName: string | null;
+  /** Rest: how the day was spent. */
+  restType: RestType | null;
+  sleepHours: number | null;
+  sleepQuality: SleepQuality | null;
+  /** Rest: one line on where it hurts, if anywhere. */
+  sore: string | null;
 }
 
 export type SessionDetail = DrillDetail | TabataDetail | SparDetail | PlainDetail;

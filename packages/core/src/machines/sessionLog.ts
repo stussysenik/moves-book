@@ -1,6 +1,6 @@
 import { assign, setup } from "xstate";
 import { spec } from "./spec";
-import type { SessionKind } from "../domain/types";
+import type { RestType, SessionKind, SleepQuality } from "../domain/types";
 import type { ISODate } from "../domain/time";
 
 export interface SessionDraft {
@@ -15,6 +15,20 @@ export interface SessionDraft {
   rounds: number;
   partnerId: string | null;
   bodyCheck: number | null;
+  /** Training: how it felt. */
+  felt: string | null;
+  /** Training and battle: where the session happened. */
+  location: string | null;
+  /** Battle: the event, e.g. "Outbreak 2026". */
+  event: string | null;
+  /** Conditioning: the session name. Required for conditioning. */
+  sessionName: string | null;
+  /** Rest: how the day was spent. Required for rest. */
+  restType: RestType | null;
+  sleepHours: number | null;
+  sleepQuality: SleepQuality | null;
+  /** Rest: one line on where it hurts, if anywhere. */
+  sore: string | null;
 }
 
 export interface SessionLogContext {
@@ -43,8 +57,8 @@ export const sessionLogSpec = spec({
   invariants: [
     "A session has exactly one kind once chosen; changing kind keeps the date and note.",
     "SUBMIT is ignored while saving (no duplicate sessions from double taps).",
-    "A rest day cannot carry moves or reps.",
-    "A drill log requires at least one rep, otherwise it is a plain session.",
+    "A rest day cannot carry moves or reps; a rest day requires a rest type before it may be saved.",
+    "A drill log requires at least one rep, otherwise it is a plain session; a conditioning log requires a session name before it may be saved.",
     "A session cannot be dated after the adapter's today.",
   ],
   states: [
@@ -90,6 +104,14 @@ const emptyDraft: SessionDraft = {
   rounds: 3,
   partnerId: null,
   bodyCheck: null,
+  felt: null,
+  location: null,
+  event: null,
+  sessionName: null,
+  restType: null,
+  sleepHours: null,
+  sleepQuality: null,
+  sore: null,
 };
 
 export const sessionLogMachine = setup({
@@ -105,7 +127,9 @@ export const sessionLogMachine = setup({
     submittable: ({ context }) =>
       context.draft.date <= context.today &&
       context.draft.durationMin >= 0 &&
-      context.draft.durationMin <= 600,
+      context.draft.durationMin <= 600 &&
+      (context.draft.kind !== "conditioning" || (context.draft.sessionName?.trim().length ?? 0) > 0) &&
+      (context.draft.kind !== "rest" || context.draft.restType !== null),
   },
 }).createMachine({
   id: "session-log",
