@@ -54,7 +54,7 @@ export default function MoveDetailScreen() {
     return (
       <Screen>
         <Row justify="space-between" align="center" style={{ height: 48 }}>
-          <IconButton icon="chevron-left" label="Back" onPress={() => dismiss("/moves")} />
+          <IconButton icon="back" label="Back" onPress={() => dismiss("/moves")} />
         </Row>
         <Muted>This move is no longer in the book.</Muted>
       </Screen>
@@ -77,7 +77,7 @@ export default function MoveDetailScreen() {
         <Row gap="2">
           <Button
             label={`+${reps} reps`}
-            icon="plus"
+            icon="add"
             style={{ flex: 1 }}
             onPress={() => store.logReps(move.id, reps)}
           />
@@ -91,7 +91,7 @@ export default function MoveDetailScreen() {
       }
     >
       <Row justify="space-between" align="center" style={{ height: 48 }}>
-        <IconButton icon="chevron-left" label="Back" onPress={() => dismiss("/moves")} />
+        <IconButton icon="back" label="Back" onPress={() => dismiss("/moves")} />
         <Row gap="1" align="center">
           <Badge label={move.archived ? "Archived" : stageFor(state.effective)} />
           <IconButton
