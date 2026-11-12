@@ -37,6 +37,10 @@ const PAIRS: readonly Pair[] = [
   { label: "success / successSoft", fg: "success", bg: "successSoft", floor: 4.5 },
   { label: "warning / bg", fg: "warning", bg: "bg", floor: 4.5 },
   { label: "warning / warningSoft", fg: "warning", bg: "warningSoft", floor: 4.5 },
+  { label: "accentForeground / accentSoft (badge)", fg: "accentForeground", bg: "accentSoft", floor: 4.5 },
+  { label: "muted / surfaceRaised (badge)", fg: "textMuted", bg: "surfaceRaised", floor: 4.5 },
+  { label: "faint / surface", fg: "textFaint", bg: "surface", floor: 4.5 },
+  { label: "accentForeground / raised", fg: "accentForeground", bg: "surfaceRaised", floor: 3 },
 ];
 
 function channel(hex: string): readonly [number, number, number] {

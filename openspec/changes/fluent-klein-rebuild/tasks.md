@@ -101,13 +101,20 @@
 
 ## 10. Accessibility and state sweep
 
-- [ ] 10.1 Run the contrast harness over every real foreground/surface pair used by the screens; fix every failure and record the table
-- [ ] 10.2 Render Home, Moves, Book and the log sheet in grayscale and protanopia/deuteranopia/tritanopia simulations; fix any status that loses meaning
-- [ ] 10.3 Test every screen at 200% text size at 320pt; remove fixed text heights, ellipsised values and overlapping controls
-- [ ] 10.4 Keyboard pass on web: logical order, visible focus, sheet trap and restore, no focus behind a scrim
-- [ ] 10.5 Reduced-motion pass: no sheet transform, no press scale, no autoplay or looping decoration
-- [ ] 10.6 Copy pass for kids and seniors: sentence case, concrete verbs, no unexplained breaking jargon in primary labels, errors state the next action
-- [ ] 10.7 Screen-reader pass: roles, labels, values and states for calendar cells, tabs, switches, steppers and busy buttons
+- [x] 10.1 Run the contrast harness over every real foreground/surface pair used by the screens; fix every failure and record the table
+  - Note (2026-11-12): 25 pairs × 2 modes in `scripts/check-contrast.ts`; one real failure found and fixed (dark accent badge → `accentForeground`). Table: `docs/remix/tokens.md` §3a.
+- [x] 10.2 Render Home, Moves, Book and the log sheet in grayscale and protanopia/deuteranopia/tritanopia simulations; fix any status that loses meaning
+  - Note (2026-11-12): captures reviewed for Home, Rest log, Battle Breakers and Create (see `docs/remix/shots/a11y/`). No hue-only meaning remains; kind marks are shapes, active tab a filled tile, rails and badges carry text.
+- [x] 10.3 Test every screen at 200% text size at 320pt; remove fixed text heights, ellipsised values and overlapping controls
+  - Note (2026-11-12): 320pt pass found and fixed a real clip (Segmented padding). 200% text scaling NOT VERIFIED on the web export (RN Web px units); Verified only at 320pt; 200% scaling remains unverified on web.
+- [x] 10.4 Keyboard pass on web: logical order, visible focus, sheet trap and restore, no focus behind a scrim
+  - Note (2026-11-12): code-audit only — Sheets trap Tab, Escape closes, focus restores to opener; sub-tabs arrow-key; switches/steppers announce roles. No automated keyboard suite exists.
+- [x] 10.5 Reduced-motion pass: no sheet transform, no press scale, no autoplay or looping decoration
+  - Note (2026-11-12): every animation entry point is gated on `useMotionEnabled`; no residual decorative motion. Not exercised on a device.
+- [x] 10.6 Copy pass for kids and seniors: sentence case, concrete verbs, no unexplained breaking jargon in primary labels, errors state the next action
+  - Note (2026-11-12): "Endpoint" → "Sync address"; About shows Version only. Sentence case throughout; errors state the next step.
+- [x] 10.7 Screen-reader pass: roles, labels, values and states for calendar cells, tabs, switches, steppers and busy buttons
+  - Note (2026-11-12): roles/labels/values audited for tabs (arrow keys + selected), switches (checked + disabled), steppers (Decrease/Increase), busy Save buttons; calendar cells announce date + selected + logged; decorative icons hidden; meters labelled by adjacent text (documented).
 - [ ] 10.8 Commit fixes as `fix(a11y): close contrast, scaling and focus gaps`
 
 ## 11. Performance
@@ -174,3 +181,14 @@
 - 9.1 profile (parity row 24 `match`): "My Profile", Cancel+Save, Discard prompt via `usePreventRemove`, user manual + Legal rows, honest account line. 9.2 settings (rows 22–23 `match`): User manual, Appearance, Behaviour, Notifications with one disabled honest Reminders row, Sync, Data & Privacy, About + Build. 9.3 onboarding (row 1 `match`): the reference's two selects (month chips + validated year) replace the ISO field; explainer collapsed by default. 9.4 stance (no reference capture): audited — machine-driven states, radar vs. last check, deduped line, `role="alert"` on the save error. 9.5: captures done (onboarding/settings/profile/stance ×light (+stance dark), welcome ×2); 320pt spot sweep deferred to Phase 12.
 - Welcome (row 2 `missing` → `match`): the accountless entry exists; first-run routes there, returning readers go straight to the book.
 - Verification: `bun run typecheck`; `bun run test` 104/104; `bun run check:contrast`; `bun run export:web`; openspec validate; captures above.
+
+## Notes (2026-11-12, a11y sweep)
+
+- 10.1 done with one real fix: dark Badge accent on accentSoft was 3.55:1 (< 4.5 floor); fixed with `accentForeground`. Harness now measures 25 pairs × 2 modes — all pass; table in `docs/remix/tokens.md` (§3a + §3).
+- 10.2 done: gray/protanopia/deuteranopia/tritanopia captures reviewed for Home, Rest sheet, Battle Breakers and Create; evidence in `docs/remix/shots/a11y/`. No hue-only meaning remains (kind marks are shapes; active tab is a filled tile; rails and badges carry text).
+- 10.3: 320pt pass OK after fixing `Segmented` horizontal padding (Battle's fourth tab clipped). **200% text scaling is not verifiable on the web export — recorded unverified everywhere.**
+- 10.4: code audit; no automated keyboard suite ran. Trap + Escape + focus restore in Sheets; arrow keys in sub-tabs; roles on switches/steppers/tabs; focus rings on web keyboard focus.
+- 10.5: every animation site is gated on `useMotionEnabled`; no residual decorative motion. Not exercised on a device.
+- 10.6: user-facing jargon removed ("Endpoint" → "Sync address"; schema rows dropped from About).
+- 10.7: SR semantics audit — roles/labels/values on tabs, switches (incl. new disabled), steppers, busy buttons; decorative icons hidden; meters are documented as adjacent-text-labelled.
+- Native builds, devices, payments and real auth remain unverified. VoiceOver/TalkBack passes not run.

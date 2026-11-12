@@ -186,8 +186,6 @@ export default function ProfileScreen() {
         <KeyValue label="Birth date" value={book.profile.birthDate ?? "Not set"} />
         <Divider />
         <KeyValue label="Sessions last 28 days" value={`${steady.sessionsLast28}`} />
-        <Divider />
-        <KeyValue label="Schema" value={`v${book.schemaVersion}`} />
       </Surface>
 
       <Gutter size="6" />

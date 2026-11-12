@@ -490,7 +490,7 @@ export function Segmented<T extends string>({
               <View
                 style={{
                   minHeight: 48,
-                  paddingHorizontal: space(scrollable ? "4" : "2"),
+                  paddingHorizontal: space("2"),
                   alignItems: "center",
                   justifyContent: "center",
                 }}

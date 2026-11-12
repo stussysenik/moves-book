@@ -166,7 +166,7 @@ export default function SettingsScreen() {
       <Surface p="0" gap="0">
         <KeyValue label="Status" value={pending === 0 ? "Everything local" : `${pending} pending`} />
         <Divider />
-        <KeyValue label="Endpoint" value={API_URL} />
+        <KeyValue label="Sync address" value={API_URL} />
         <Divider />
         <KeyValue label="Last synced" value={syncSnapshot.context.lastSyncedAt?.slice(0, 16) ?? "Never"} />
       </Surface>
@@ -251,8 +251,6 @@ export default function SettingsScreen() {
       <Gutter size="2" />
       <Surface p="0" gap="0">
         <KeyValue label="Version" value="0.1.0" />
-        <Divider />
-        <KeyValue label="Schema" value={`v${book.schemaVersion}`} />
         <Divider />
         <KeyValue label="Moves" value={`${book.moves.length}`} />
         <Divider />

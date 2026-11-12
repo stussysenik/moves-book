@@ -90,14 +90,19 @@ Measured against the actual surface, not the canvas. Floors: 4.5:1 for text, 3:1
 | Pair | Light | Dark |
 |---|---:|---:|
 | text / bg | 19.90 | 19.06 |
+| text / surface | 19.90 | 17.95 |
 | text / raised | 18.10 | 16.97 |
+| text / accentSoft | 18.27 | 17.35 |
 | muted / bg | 7.73 | 7.76 |
 | muted / raised | 7.03 | 6.91 |
 | faint / bg | 5.28 | 5.81 |
 | faint / raised | 4.81 | 5.18 |
+| faint / surface | 5.28 | 5.48 |
 | white / accent fill | 10.69 | 5.10 |
 | accentForeground / bg | 10.69 | 8.73 |
+| accentForeground / raised | 9.72 | 7.77 |
 | accentForeground / accentSoft | 9.81 | 7.94 |
+| accent / bg (3:1) | 10.69 | 3.90 |
 | wordmark / bg | 10.69 | 3.40 |
 | borderControl / bg | 3.44 | 4.12 |
 | borderControl / raised | 3.13 | 3.67 |
@@ -107,8 +112,14 @@ Measured against the actual surface, not the canvas. Floors: 4.5:1 for text, 3:1
 | success / successSoft | 4.79 | 10.37 |
 | warning / bg | 6.85 | 12.39 |
 | warning / warningSoft | 6.61 | 9.80 |
+| accentForeground / accentSoft (badge) | 9.81 | 7.94 |
+| muted / surfaceRaised (badge) | 7.03 | 6.91 |
 
 `border` and `borderStrong` are decorative and exempt from 3:1, but they must remain visible: `border` is 1.27:1 light / 1.34:1 dark by design, and that is why it never carries control state alone.
+
+## 3a. Contrast record (2026-11-12)
+
+`scripts/check-contrast.ts` measures 25 pairs per mode against their real surfaces. On 2026-11-12 it caught a real failure — the dark Badge accent tone (`accent` on `accentSoft`, 3.55:1 vs 4.5 floor) — fixed by rendering Badge accent with `accentForeground`, same fix class as text on soft fills. All pairs pass both modes. Decorative borders (`border`, `borderStrong`) are exempt by design and never carry control state alone.
 
 ## 4. Type ramp
 

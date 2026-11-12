@@ -175,7 +175,7 @@ export function Badge({
   const { colors } = useTheme();
   const color =
     tone === "accent"
-      ? colors.accent
+      ? colors.accentForeground
       : tone === "warning"
         ? colors.warning
         : tone === "danger"
