@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>MovesBook × Fluent 2 — Klein Graphite</title>
+<style>
+  :root {
+    /* The study page is paper, not a dashboard. Hairlines carry structure. */
+    --page-bg: #fafafa;
+    --page-surface: #ffffff;
+    --page-surface-2: #f4f4f5;
+    --page-border: #e4e4e7;
+    --page-border-soft: #f0f0f1;
+    --page-text: #09090b;
+    --page-muted: #52525b;
+    --page-faint: #71717a;
+    --page-accent: #002fa7;
+    --page-ikb: #002fa7;
+    --page-gold: #a16207;
+    --page-rose: #b42318;
+    --page-green: #15803d;
+    --font-sans: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter", "Geist", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter", "Geist", "Segoe UI", Roboto, sans-serif;
+    --font-condensed: "Helvetica Neue Condensed", "Arial Narrow", Impact, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--page-bg);
+    color: var(--page-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection { background: var(--page-ikb); color: #fff; }
+  .page { max-width: 1240px; margin: 0 auto; padding: 40px 32px 96px; }
+
+  /* Masthead */
+  .masthead { padding: 32px 0 44px; border-bottom: 1px solid var(--page-border); }
+  .eyebrow { display: flex; align-items: center; gap: 10px; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--page-muted); font-weight: 500; }
+  .eyebrow::before { content: ""; width: 6px; height: 6px; background: var(--page-ikb); flex: none; }
+  .eyebrow span { color: var(--page-faint); }
+  h1 {
+    font-family: var(--font-display);
+    font-size: clamp(48px, 6.6vw, 84px);
+    line-height: .95;
+    letter-spacing: -.045em;
+    font-weight: 600;
+    margin: 30px 0 24px;
+  }
+  h1 em { color: #71717a; font-style: normal; }
+  .lede { max-width: 620px; font-size: 17px; line-height: 1.6; letter-spacing: -.01em; color: var(--page-muted); margin: 0; }
+  .masthead-meta { display: flex; gap: 40px; flex-wrap: wrap; margin-top: 36px; }
+  .masthead-meta div { display: flex; flex-direction: column; gap: 5px; }
+  .masthead-meta span { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--page-faint); font-weight: 500; }
+  .masthead-meta strong { font-family: var(--font-mono); font-size: 11px; font-weight: 500; color: var(--page-text); }
+
+  /* Theme cards */
+  .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 40px; }
+  .mode-card { border: 1px solid; border-radius: 16px; padding: 18px; overflow: hidden; position: relative; }
+  .light-card { background: #ffffff; border-color: #e4e4e7; color: #09090b; }
+  .dark-card { background: #09090b; border-color: #27272a; color: #fafafa; }
+  .mode-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  .mode-kicker { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--page-faint); font-weight: 500; }
+  .mode-head h2 { font-size: 17px; line-height: 1.2; margin: 6px 0 0; letter-spacing: -.02em; font-weight: 600; }
+  .mode-badge { font-size: 10px; letter-spacing: .04em; font-weight: 500; padding: 5px 9px; border-radius: 6px; background: #f4f4f5; color: #52525b; border: 1px solid #e4e4e7; white-space: nowrap; }
+  .dark-card .mode-badge { background: #18181b; color: #a1a1aa; border-color: #27272a; }
+  .dark-card .mode-kicker { color: #8a8a93; }
+
+  /* Phone — a hairline object, no elevation */
+  .phone-wrap { display: flex; justify-content: center; }
+  .phone {
+    width: 344px; max-width: 100%; padding: 8px;
+    background: #ffffff; border: 1px solid #e4e4e7; border-radius: 44px;
+  }
+  .dark-card .phone { background: #09090b; border-color: #27272a; }
+  .screen { height: 748px; border-radius: 37px; overflow: hidden; background: var(--bg); color: var(--text); }
+  .app { display: flex; flex-direction: column; height: 100%; background: var(--bg); }
+  .appbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 8px; }
+  /* Brand exception: the wordmark stays condensed. Everything else is the system grotesque. */
+  .wordmark { display: flex; font-family: var(--font-condensed); font-size: 19px; letter-spacing: .01em; line-height: 1; text-transform: uppercase; font-weight: 400; }
+  .wordmark-moves { color: var(--wordmark); }
+  .wordmark-book { color: var(--text); }
+  .appbar-icons { display: flex; gap: 12px; color: var(--textFaint); }
+  .appbar-icons svg { width: 17px; height: 17px; }
+  .month-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 16px 10px; }
+  .month { font-size: 17px; line-height: 1.2; letter-spacing: -.02em; font-weight: 600; color: var(--text); }
+  .chip { font-size: 9px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; color: var(--textMuted); background: transparent; border: 1px solid var(--border); padding: 4px 8px; border-radius: 6px; }
+  .weekdays { display: grid; grid-template-columns: repeat(7, 1fr); padding: 0 12px; color: var(--textFaint); font-size: 9px; font-weight: 500; letter-spacing: .08em; text-align: center; }
+  .calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; padding: 8px 12px 12px; }
+  .day-cell { position: relative; justify-self: center; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 11px; font-weight: 500; color: var(--text); }
+  .day-cell.muted { color: var(--textFaint); }
+  .day-cell.empty { visibility: hidden; }
+  .day-cell.selected { background: var(--accent); color: var(--accentText); font-weight: 600; }
+  .day-cell .dot { position: absolute; bottom: 0; width: 4px; height: 4px; border-radius: 50%; background: var(--textFaint); }
+  .day-cell.selected .dot { display: none; }
+  .hint { padding: 0 16px 14px; font-size: 10px; line-height: 1.5; color: var(--textMuted); }
+  .log-card { position: relative; margin: 0 16px; padding: 12px 32px 12px 13px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 3px; }
+  .log-eyebrow { font-size: 8px; font-weight: 500; letter-spacing: .10em; text-transform: uppercase; color: var(--textFaint); }
+  .log-title { font-size: 14px; line-height: 1.2; letter-spacing: -.01em; font-weight: 600; color: var(--text); }
+  .log-body { font-size: 10px; line-height: 1.4; color: var(--textMuted); }
+  .log-arrow { position: absolute; right: 13px; top: 50%; transform: translateY(-50%); color: var(--accentForeground); font-size: 14px; }
+  .day { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 12px 24px; text-align: center; }
+  .ring { width: 40px; height: 40px; border: 1px solid var(--borderStrong); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 6px; }
+  .ring::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .day-eyebrow { font-size: 8px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--textFaint); }
+  .day-date { font-size: 9px; letter-spacing: .06em; color: var(--textMuted); }
+  .day-title { font-size: 17px; line-height: 1.25; letter-spacing: -.02em; font-weight: 600; color: var(--text); max-width: 240px; }
+  .day-body { max-width: 232px; font-size: 10px; line-height: 1.55; color: var(--textMuted); }
+  .plus { color: var(--accentForeground); font-weight: 600; }
+  .tabbar { display: flex; align-items: center; justify-content: space-around; padding: 9px 8px 7px; border-top: 1px solid var(--border); background: var(--bg); }
+  .tab { width: 52px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 8px; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; color: var(--textFaint); }
+  .tab.active { color: var(--accentForeground); }
+  .tab svg { width: 18px; height: 18px; }
+  .fab { width: 44px; height: 44px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent); color: var(--accentText); font-size: 21px; font-weight: 400; }
+
+  /* Mini token row */
+  .mini-tokens { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 18px; }
+  .mini-token { display: flex; flex-direction: column; gap: 5px; }
+  .mini-chip { height: 22px; border-radius: 4px; border: 1px solid rgba(255,255,255,.14); }
+  .light-card .mini-chip { border-color: rgba(9,9,11,.12); }
+  .mini-label { font-size: 9px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--page-faint); }
+  .mini-hex { font-family: var(--font-mono); font-size: 9px; color: var(--page-muted); }
+  .dark-card .mini-label { color: #8a8a93; }
+  .dark-card .mini-hex { color: #a1a1aa; }
+
+  /* Sections */
+  .section { margin-top: 88px; }
+  .section-head { display: grid; grid-template-columns: 160px 1fr auto; gap: 24px; align-items: start; padding-bottom: 18px; border-bottom: 1px solid var(--page-border); }
+  .section-kicker { padding-top: 5px; font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--page-faint); font-weight: 400; }
+  .section-head h2 { margin: 0 0 8px; font-size: 26px; line-height: 1.2; letter-spacing: -.03em; font-weight: 600; }
+  .section-head p { max-width: 560px; margin: 0; color: var(--page-muted); font-size: 13.5px; line-height: 1.65; }
+  .copy-btn { align-self: start; padding: 8px 12px; border: 1px solid var(--page-border); border-radius: 6px; background: var(--page-surface); color: var(--page-text); font: 500 11px var(--font-sans); cursor: pointer; }
+  .copy-btn:hover { border-color: var(--page-text); }
+
+  /* Ramp */
+  .ramp { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 32px; }
+  .ramp-swatch { position: relative; height: 132px; padding: 12px; border-radius: 8px; border: 1px solid rgba(9,9,11,.10); display: flex; flex-direction: column; justify-content: space-between; }
+  .ramp-step { font-family: var(--font-mono); font-size: 10px; opacity: .7; }
+  .ramp-hex { font-family: var(--font-mono); font-size: 10px; }
+  .ramp-anchor { box-shadow: inset 0 0 0 1px currentColor; }
+  .ramp-anchor::after { content: "IKB · anchor"; position: absolute; top: -20px; left: 0; color: var(--page-accent); font-size: 9px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; }
+  .ramp-caption { margin-top: 26px; color: var(--page-faint); font-size: 11.5px; line-height: 1.7; }
+  .ramp-caption strong { color: var(--page-text); font-weight: 500; }
+
+  /* Token table */
+  .token-table { margin-top: 24px; border: 1px solid var(--page-border); border-radius: 8px; overflow: hidden; background: var(--page-surface); }
+  .token-row { display: grid; grid-template-columns: 180px 1fr 1fr; border-top: 1px solid var(--page-border); }
+  .token-row:first-child { border-top: 0; }
+  .token-head { background: var(--page-surface-2); }
+  .token-head .token-role, .token-head .token-cell { font-size: 9px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--page-faint); }
+  .token-group { grid-column: 1 / -1; padding: 9px 16px; background: var(--page-surface-2); color: var(--page-faint); font-size: 9px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; }
+  .token-role { display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 11px 16px; font-size: 12px; color: var(--page-text); }
+  .token-key { font-family: var(--font-mono); font-size: 9px; color: var(--page-faint); }
+  .token-cell { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 9px 16px; border-left: 1px solid var(--page-border); }
+  .swatch { width: 24px; height: 24px; flex: none; border-radius: 4px; border: 1px solid rgba(9,9,11,.12); }
+  .token-hex { font-family: var(--font-mono); font-size: 10px; color: var(--page-text); }
+  .token-ratio { padding: 3px 6px; border-radius: 4px; background: var(--page-surface-2); color: var(--page-muted); font-family: var(--font-mono); font-size: 9px; white-space: nowrap; }
+  .token-ratio.pass { color: var(--page-green); background: #f0fdf4; }
+  .token-ratio.warn { color: var(--page-gold); background: #fffbeb; }
+  .token-ratio.fail { color: var(--page-rose); background: #fef2f2; }
+
+  /* Depth recipes */
+  .variants { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 28px; }
+  .variant-group h3 { margin: 0 0 14px; font-family: var(--font-mono); font-size: 10px; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; color: var(--page-faint); }
+  .variant-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .variant { padding: 8px; border: 1px solid var(--page-border); border-radius: 8px; background: var(--page-surface); }
+  .variant-preview { height: 96px; padding: 10px; border: 1px solid; border-radius: 5px; display: flex; }
+  .v-card { flex: 1; border: 1px solid; border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .v-bar { height: 7px; width: 62%; border-radius: 2px; display: block; }
+  .v-bar-sm { height: 5px; width: 82%; border-radius: 2px; display: block; }
+  .v-rule { height: 1px; width: 100%; margin-top: auto; display: block; }
+  .variant-name { margin-top: 9px; font-size: 11px; font-weight: 500; letter-spacing: -.01em; }
+  .variant-note { margin-top: 3px; font-size: 9.5px; line-height: 1.5; color: var(--page-muted); }
+  .variant-hexes { margin-top: 7px; font-family: var(--font-mono); font-size: 8.5px; line-height: 1.6; color: var(--page-faint); }
+
+  /* Notes */
+  .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-top: 28px; border-top: 1px solid var(--page-border); }
+  .note { padding: 22px 24px 22px 0; border-bottom: 1px solid var(--page-border); }
+  .note:nth-child(odd) { border-right: 1px solid var(--page-border); }
+  .note:nth-child(even) { padding-left: 24px; }
+  .note .num { font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; color: var(--page-accent); }
+  .note h3 { margin: 12px 0 8px; font-size: 14px; letter-spacing: -.02em; font-weight: 600; }
+  .note p { margin: 0; color: var(--page-muted); font-size: 12px; line-height: 1.7; }
+  .note code { font-family: var(--font-mono); font-size: 10.5px; color: var(--page-text); }
+
+  /* Footer */
+  footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 88px; padding-top: 20px; border-top: 1px solid var(--page-border); color: var(--page-faint); font-family: var(--font-mono); font-size: 10px; letter-spacing: .02em; }
+
+  @media (max-width: 980px) {
+    .hero { grid-template-columns: 1fr; }
+    .section-head { grid-template-columns: 1fr; gap: 10px; }
+    .copy-btn { justify-self: start; }
+    .ramp { grid-template-columns: repeat(5, 1fr); }
+    .variants { grid-template-columns: 1fr; gap: 28px; }
+    .notes { grid-template-columns: 1fr; }
+    .note:nth-child(odd) { border-right: 0; padding-right: 0; }
+    .note:nth-child(even) { padding-left: 0; }
+    .token-row { grid-template-columns: 140px 1fr 1fr; }
+  }
+  @media (max-width: 640px) {
+    .page { padding: 24px 16px 64px; }
+    .phone { width: 100%; }
+    .screen { height: 700px; }
+    .ramp { grid-template-columns: repeat(2, 1fr); }
+    .ramp-swatch { height: 108px; }
+    .token-table { overflow-x: auto; }
+    .token-row { min-width: 560px; }
+    .variant-grid { grid-template-columns: 1fr; }
+    footer { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+<header class="masthead">
+    <div class="eyebrow">MOVESBOOK <span>/</span> FLUENT 2 <span>/</span> COLOR STUDY 02</div>
+    <h1>Klein <em>Graphite</em></h1>
+    <p class="lede">Neutral zinc, paper white, one surgical blue. The same MovesBook bones, rebuilt with Fluent 2 tokens — depth from hairlines instead of shadows, and a brand colour that earns its appearances.</p>
+    <div class="masthead-meta">
+      <div><span>Anchor</span><strong>#002FA7 / IKB</strong></div>
+      <div><span>Light</span><strong>#FFFFFF · zinc</strong></div>
+      <div><span>Dark</span><strong>#09090B · zinc</strong></div>
+      <div><span>Depth</span><strong>1px hairlines</strong></div>
+      <div><span>Text</span><strong>AA · 4.5:1</strong></div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <article class="mode-card light-card">
+      <div class="mode-head">
+        <div><div class="mode-kicker">Light / 01</div><h2>Paper</h2></div>
+        <div class="mode-badge">Crisp · neutral</div>
+      </div>
+      <div id="phone-light" class="phone-wrap theme-light"></div>
+      <div id="mini-light" class="mini-tokens"></div>
+    </article>
+    <article class="mode-card dark-card">
+      <div class="mode-head">
+        <div><div class="mode-kicker">Dark / 02</div><h2>Graphite</h2></div>
+        <div class="mode-badge">Void · neutral</div>
+      </div>
+      <div id="phone-dark" class="phone-wrap theme-dark"></div>
+      <div id="mini-dark" class="mini-tokens"></div>
+    </article>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div class="section-kicker">01 / Brand</div>
+      <div>
+        <h2>Five steps. One blue. No ramp theatre.</h2>
+        <p>IKB is too dark to carry text on a near-black canvas, so the system keeps two fills: IKB on paper, a brighter step on graphite. The three tints exist for focus, selection haze and disabled states — not for decoration.</p>
+      </div>
+    </div>
+    <div id="ramp" class="ramp"></div>
+    <div class="ramp-caption">
+      <strong>Light fill</strong> #002FA7 · white text 10.69:1<br>
+      <strong>Dark fill</strong> #335CFF · white text 5.10:1<br>
+      <strong>Dark foreground</strong> #8FA8FF · 8.73:1 on #09090B<br>
+      The anchor stays IKB. The lighter step is a legibility tool, not a second brand.
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div class="section-kicker">02 / Semantic roles</div>
+      <div>
+        <h2>Same roles. No temperature.</h2>
+        <p>Components read a role, never a hex. The neutrals are pure zinc in both modes, so the only hue on screen is the one that means something. Red is danger again, not brand.</p>
+      </div>
+      <button class="copy-btn" id="copy-css" type="button">Copy CSS tokens</button>
+    </div>
+    <div id="token-table" class="token-table"></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div class="section-kicker">03 / Depth</div>
+      <div>
+        <h2>Borders, not blur.</h2>
+        <p>Shadows are a promise the platform cannot keep: they smear on dark surfaces, cost GPU time on scroll, and read as 2013. A one-pixel border plus a neutral step creates hierarchy that survives every display.</p>
+      </div>
+    </div>
+    <div class="variants" id="variants"></div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div class="section-kicker">04 / Decisions</div>
+      <div>
+        <h2>What makes it Fluent 2, not a repaint.</h2>
+        <p>Fluent 2's value is not its default blue. It is the two token layers, the state system, and the accessibility contract. The brand supplies the accent; the system supplies the grammar.</p>
+      </div>
+    </div>
+    <div class="notes">
+      <div class="note">
+        <div class="num">01</div>
+        <h3>Neutral is the luxury.</h3>
+        <p>The previous pass tinted every surface blue. That reads as a theme, not a product. Zinc <code>#09090B</code> → <code>#FAFAFA</code> lets the blue be the only event on the page.</p>
+      </div>
+      <div class="note">
+        <div class="num">02</div>
+        <h3>IKB is a fill, not a text colour.</h3>
+        <p><code>#002FA7</code> is 1.85:1 on <code>#09090B</code> and 10.69:1 on white. Dark mode gets <code>#8FA8FF</code> for foreground and <code>#335CFF</code> for fills. The wordmark is the one exception: true IKB on paper, <code>#2F55E8</code> on graphite — 3.40:1, the darkest IKB-like step that clears the 3:1 logotype threshold.</p>
+      </div>
+      <div class="note">
+        <div class="num">03</div>
+        <h3>Blue is a surgical strike.</h3>
+        <p>One selected date, one primary action, one arrow, one focus ring. Everything else is type, neutral surface and hairline. The reference used red as a wash; this uses blue as a signal.</p>
+      </div>
+      <div class="note">
+        <div class="num">04</div>
+        <h3>Type is the system.</h3>
+        <p>One grotesque, 400/500/600, tracking tightened to <code>-.02em</code> at display sizes. The condensed wordmark is the single brand exception, kept for recognition.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>MovesBook × Fluent 2 · Color study 02</span>
+    <span>A design study, not an official client.</span>
+  </footer>
+</div>
+<script>
+const themes = {
+    light: {
+      name: "Light",
+      colors: {
+        bg: "#FFFFFF",
+        surface: "#FFFFFF",
+        surfaceRaised: "#F4F4F5",
+        border: "#E4E4E7",
+        borderStrong: "#D4D4D8",
+        borderControl: "#8E8E93",
+        text: "#09090B",
+        textMuted: "#52525B",
+        textFaint: "#71717A",
+        accent: "#002FA7",
+        accentText: "#FFFFFF",
+        accentSoft: "#F2F5FF",
+        accentHover: "#00237E",
+        accentPressed: "#001A5C",
+        accentForeground: "#002FA7",
+        wordmark: "#002FA7",
+        danger: "#B42318",
+        dangerSoft: "#FEF2F2",
+        success: "#15803D",
+        successSoft: "#F0FDF4",
+        warning: "#854D0E",
+        warningSoft: "#FFFBEB",
+        rail: "#E4E4E7",
+        overlay: "rgba(9,9,11,.04)"
+      }
+    },
+    dark: {
+      name: "Dark",
+      colors: {
+        bg: "#09090B",
+        surface: "#121212",
+        surfaceRaised: "#18181B",
+        border: "#27272A",
+        borderStrong: "#3F3F46",
+        borderControl: "#71717A",
+        text: "#FAFAFA",
+        textMuted: "#A1A1AA",
+        textFaint: "#8A8A93",
+        accent: "#335CFF",
+        accentText: "#FFFFFF",
+        accentSoft: "#101528",
+        accentHover: "#4B6BFF",
+        accentPressed: "#2447D8",
+        accentForeground: "#8FA8FF",
+        wordmark: "#2F55E8",
+        danger: "#FF8A80",
+        dangerSoft: "#2A1215",
+        success: "#7EE2A8",
+        successSoft: "#0E2419",
+        warning: "#F5C56B",
+        warningSoft: "#2A2210",
+        rail: "#27272A",
+        overlay: "rgba(255,255,255,.06)"
+      }
+    }
+  };
+
+  const ramp = [
+    { step: "20 · tint", hex: "#F2F5FF" },
+    { step: "40 · haze", hex: "#C9D5FF" },
+    { step: "60 · fg", hex: "#8FA8FF" },
+    { step: "80 · dark fill", hex: "#335CFF" },
+    { step: "100 · IKB", hex: "#002FA7", anchor: true }
+  ];
+
+  const depths = {
+    light: [
+      { name: "Hairline", note: "Card on paper. One 1px rule, no shadow.", bg: "#FFFFFF", card: "#FFFFFF", border: "#E4E4E7", bar: "#D4D4D8", barSoft: "#E4E4E7" },
+      { name: "Tint", note: "Nested panel. Surface shift, same rule.", bg: "#FFFFFF", card: "#FAFAFA", border: "#E4E4E7", bar: "#D4D4D8", barSoft: "#E4E4E7" },
+      { name: "Selected", note: "Accent border inside the frame. No glow.", bg: "#FFFFFF", card: "#FFFFFF", border: "#002FA7", bar: "#C9D5FF", barSoft: "#E4E4E7" }
+    ],
+    dark: [
+      { name: "Hairline", note: "Card on graphite. One 1px rule, no shadow.", bg: "#09090B", card: "#121212", border: "#27272A", bar: "#3F3F46", barSoft: "#27272A" },
+      { name: "Tint", note: "Nested panel. Surface shift, same rule.", bg: "#09090B", card: "#18181B", border: "#27272A", bar: "#3F3F46", barSoft: "#27272A" },
+      { name: "Selected", note: "Accent border inside the frame. No glow.", bg: "#09090B", card: "#121212", border: "#335CFF", bar: "#2447D8", barSoft: "#27272A" }
+    ]
+  };
+
+  const $ = (selector) => document.querySelector(selector);
+
+  function rgb(hex) {
+    const h = hex.replace("#", "");
+    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  }
+
+  function channel(value) {
+    const c = value / 255;
+    return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  }
+
+  function luminance(hex) {
+    const [r, g, b] = rgb(hex).map(channel);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+
+  function contrast(a, b) {
+    const la = luminance(a);
+    const lb = luminance(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+
+  function readableOn(hex) {
+    return contrast(hex, "#FFFFFF") >= contrast(hex, "#09090B") ? "#FFFFFF" : "#09090B";
+  }
+
+  function kebab(key) {
+    return key.replace(/[A-Z]/g, (match) => "-" + match.toLowerCase());
+  }
+
+  function badge(ratio, kind) {
+    const threshold = kind === "UI" ? 3 : 4.5;
+    const cls = ratio >= threshold ? "pass" : ratio >= 3 ? "warn" : "fail";
+    return `<span class="token-ratio ${cls}">${kind} ${ratio.toFixed(2)}</span>`;
+  }
+
+  const icons = {
+    search: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>`,
+    user: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.5-3.5 4-5 7-5s5.5 1.5 7 5"/></svg>`,
+    settings: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>`,
+    home: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1Z"/></svg>`,
+    moves: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2Z"/></svg>`,
+    battle: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6-9 9H5v-6z"/><path d="M4 20l4-4"/></svg>`,
+    book: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-2-2-5-2-8-1v13c3-1 6-1 8 1 2-2 5-2 8-1V5c-3-1-6-1-8 1Z"/><path d="M12 6v13"/></svg>`
+  };
+
+  function calendar() {
+    let cells = "";
+    const logged = new Set([2, 4]);
+    for (let i = 0; i < 5; i++) cells += `<span class="day-cell empty"></span>`;
+    for (let day = 1; day <= 30; day++) {
+      const classes = ["day-cell"];
+      if (day > 6) classes.push("muted");
+      if (day === 6) classes.push("selected");
+      const dot = logged.has(day) ? '<span class="dot"></span>' : "";
+      cells += `<span class="${classes.join(" ")}">${day}${dot}</span>`;
+    }
+    return cells;
+  }
+
+  function phone() {
+    return `
+      <div class="phone">
+        <div class="screen">
+          <div class="app">
+            <div class="appbar">
+              <div class="wordmark"><span class="wordmark-moves">MOVES</span><span class="wordmark-book">BOOK</span></div>
+              <div class="appbar-icons">${icons.search}${icons.user}${icons.settings}</div>
+            </div>
+            <div class="month-row">
+              <div class="month">November 2025</div>
+              <div class="chip">Gym</div>
+            </div>
+            <div class="weekdays"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+            <div class="calendar">${calendar()}</div>
+            <div class="hint">Add your daily habits, notes and plans for the day.</div>
+            <div class="log-card">
+              <div class="log-eyebrow">Today · Thu 6 Nov</div>
+              <div class="log-title">Log today</div>
+              <div class="log-body">Training, a battle, conditioning or rest</div>
+              <div class="log-arrow">→</div>
+            </div>
+            <div class="day">
+              <div class="ring"></div>
+              <div class="day-eyebrow">Your day</div>
+              <div class="day-date">Thu, 6 Nov</div>
+              <div class="day-title">Today starts here</div>
+              <div class="day-body">Tap <span class="plus">+</span> to add a session, a note or a quick habit today.</div>
+            </div>
+            <nav class="tabbar">
+              <div class="tab active">${icons.home}<span>Home</span></div>
+              <div class="tab">${icons.moves}<span>Moves</span></div>
+              <div class="fab">+</div>
+              <div class="tab">${icons.battle}<span>Battle</span></div>
+              <div class="tab">${icons.book}<span>Book</span></div>
+            </nav>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function applyVars() {
+    for (const name of ["light", "dark"]) {
+      const wrap = document.querySelector(`.theme-${name}`);
+      if (!wrap) continue;
+      for (const [key, value] of Object.entries(themes[name].colors)) {
+        wrap.style.setProperty(`--${key}`, value);
+      }
+    }
+  }
+
+  function renderMini(theme) {
+    const colors = themes[theme].colors;
+    const keys = [
+      ["border", "Rule"],
+      ["surfaceRaised", "Step"],
+      ["text", "Text"],
+      ["accent", "Accent"]
+    ];
+    return keys.map(([key, label]) => `
+      <div class="mini-token">
+        <span class="mini-chip" style="background:${colors[key]}"></span>
+        <span class="mini-label">${label}</span>
+        <span class="mini-hex">${colors[key]}</span>
+      </div>`).join("");
+  }
+
+  function renderRamp() {
+    $("#ramp").innerHTML = ramp.map((swatch) => {
+      const text = readableOn(swatch.hex);
+      return `<div class="ramp-swatch${swatch.anchor ? " ramp-anchor" : ""}" style="background:${swatch.hex};color:${text}">
+        <span class="ramp-step">${swatch.step}</span>
+        <span class="ramp-hex">${swatch.hex}</span>
+      </div>`;
+    }).join("");
+  }
+
+  const roles = [
+    { group: "Surfaces", items: [
+      { key: "bg", label: "Background" },
+      { key: "surface", label: "Surface" },
+      { key: "surfaceRaised", label: "Raised" },
+      { key: "border", label: "Border" },
+      { key: "borderStrong", label: "Border strong" },
+      { key: "borderControl", label: "Control border", check: "surface", kind: "UI" }
+    ]},
+    { group: "Content", items: [
+      { key: "text", label: "Text", check: "bg" },
+      { key: "textMuted", label: "Text muted", check: "bg" },
+      { key: "textFaint", label: "Text faint", check: "bg" }
+    ]},
+    { group: "Brand", items: [
+      { key: "wordmark", label: "Wordmark", check: "bg", kind: "UI" },
+      { key: "accent", label: "Accent / fill", check: "bg", kind: "UI", extra: true },
+      { key: "accentText", label: "On accent", check: "accent" },
+      { key: "accentSoft", label: "Accent soft", check: "accentForeground" },
+      { key: "accentForeground", label: "Accent foreground", check: "bg" }
+    ]},
+    { group: "Status", items: [
+      { key: "danger", label: "Danger", check: "bg" },
+      { key: "dangerSoft", label: "Danger soft" },
+      { key: "success", label: "Success", check: "bg" },
+      { key: "successSoft", label: "Success soft" },
+      { key: "warning", label: "Warning", check: "bg" },
+      { key: "warningSoft", label: "Warning soft" }
+    ]}
+  ];
+
+  function cell(theme, item) {
+    const colors = themes[theme].colors;
+    const hex = colors[item.key];
+    const badges = [];
+    if (item.check) {
+      badges.push(badge(contrast(hex, colors[item.check]), item.kind || "Text"));
+    }
+    if (item.extra) {
+      badges.push(badge(contrast(colors.accentText, colors.accent), "on fill"));
+    }
+    return `<div class="token-cell">
+      <span class="swatch" style="background:${hex}"></span>
+      <span class="token-hex">${hex}</span>
+      ${badges.join("")}
+    </div>`;
+  }
+
+  function renderTable() {
+    let html = `<div class="token-row token-head">
+      <div class="token-role">Role</div>
+      <div class="token-cell">Light</div>
+      <div class="token-cell">Dark</div>
+    </div>`;
+    for (const group of roles) {
+      html += `<div class="token-group">${group.group}</div>`;
+      for (const item of group.items) {
+        html += `<div class="token-row">
+          <div class="token-role">${item.label}<span class="token-key">--${item.key}</span></div>
+          ${cell("light", item)}
+          ${cell("dark", item)}
+        </div>`;
+      }
+    }
+    $("#token-table").innerHTML = html;
+  }
+
+  function renderVariants() {
+    $("#variants").innerHTML = ["light", "dark"].map((mode) => `
+      <div class="variant-group">
+        <h3>${mode === "light" ? "Light · paper" : "Dark · graphite"}</h3>
+        <div class="variant-grid">
+          ${depths[mode].map((recipe) => `
+            <div class="variant">
+              <div class="variant-preview" style="background:${recipe.bg};border-color:${mode === "light" ? "#E4E4E7" : "#27272A"}">
+                <div class="v-card" style="background:${recipe.card};border-color:${recipe.border}">
+                  <span class="v-bar" style="background:${recipe.bar}"></span>
+                  <span class="v-bar-sm" style="background:${recipe.barSoft}"></span>
+                  <span class="v-rule" style="background:${recipe.border}"></span>
+                  <span class="v-bar-sm" style="background:${recipe.barSoft};width:46%"></span>
+                </div>
+              </div>
+              <div class="variant-name">${recipe.name}</div>
+              <div class="variant-note">${recipe.note}</div>
+              <div class="variant-hexes">${recipe.bg} / ${recipe.card}<br>${recipe.border}</div>
+            </div>`).join("")}
+        </div>
+      </div>`).join("");
+  }
+
+  function copyCSS() {
+    const lines = ["/* MovesBook × Fluent 2 — Klein Graphite */"];
+    for (const mode of ["light", "dark"]) {
+      lines.push(`\n:root[data-theme="${mode}"] {`);
+      for (const [key, value] of Object.entries(themes[mode].colors)) {
+        lines.push(`  --color-${kebab(key)}: ${value};`);
+      }
+      lines.push("}");
+    }
+    const css = lines.join("\n");
+    const button = $("#copy-css");
+    const done = () => {
+      button.textContent = "Copied";
+      setTimeout(() => { button.textContent = "Copy CSS tokens"; }, 1600);
+    };
+    const fallback = () => {
+      const area = document.createElement("textarea");
+      area.value = css;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand("copy");
+      area.remove();
+      done();
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(css).then(done).catch(fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  function init() {
+    applyVars();
+    $("#phone-light").innerHTML = phone();
+    $("#phone-dark").innerHTML = phone();
+    $("#mini-light").innerHTML = renderMini("light");
+    $("#mini-dark").innerHTML = renderMini("dark");
+    renderRamp();
+    renderTable();
+    renderVariants();
+    $("#copy-css").addEventListener("click", copyCSS);
+  }
+
+  init();
+</script>
+</body>
+</html>
