@@ -35,6 +35,7 @@ import {
   Stepper,
   Surface,
   Text,
+  Title,
   useTheme,
 } from "@movesbook/design";
 import { router, useLocalSearchParams } from "expo-router";
@@ -69,7 +70,7 @@ export default function BookScreen() {
       <Row justify="space-between" align="flex-end">
         <Box gap="1">
           <Label>The book</Label>
-          <Heading>{book.profile.displayName || "Your training life"}</Heading>
+          <Title>{book.profile.displayName || "Your training life"}</Title>
         </Box>
         <Badge label={`v${book.schemaVersion} · Local`} />
       </Row>
@@ -77,14 +78,18 @@ export default function BookScreen() {
       <Gutter size="4" />
       <Surface p="4" gap="3">
         <Row justify="space-between">
-          <Stat label="Sessions (28d)" value={steady.sessionsLast28} />
+          <Stat label="Sessions" value={steady.sessionsLast28} />
           <Stat label="Active days" value={steady.activeDays} />
-          <Stat label="Reps" value={report.reps} />
+          <Stat label="Rest days" value={steady.restDays} />
         </Row>
         <Divider />
         <Row justify="space-between" align="center">
           <Muted>{steady.perWeek} sessions per week average</Muted>
-          <Pressable onPress={() => router.push("/reports")} accessibilityLabel="Open reports">
+          <Pressable
+            onPress={() => router.push("/reports")}
+            accessibilityLabel="Open reports"
+            style={{ minHeight: 44, justifyContent: "center" }}
+          >
             <Text variant="label" color="accent">Reports</Text>
           </Pressable>
         </Row>
@@ -263,7 +268,7 @@ function HubRow({
         </View>
         <Box flex={1} gap="1">
           <Text variant="subheading" weight="600">{title}</Text>
-          <Muted numberOfLines={1}>{detail}</Muted>
+          <Muted numberOfLines={2}>{detail}</Muted>
         </Box>
         <Icon name="next" size={16} tone="textFaint" />
       </Row>

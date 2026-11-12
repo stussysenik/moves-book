@@ -33,6 +33,7 @@ import {
   SectionHeader,
   Surface,
   Text,
+  Title,
   useTheme,
 } from "@movesbook/design";
 import { router } from "expo-router";
@@ -79,12 +80,14 @@ export default function HomeScreen() {
       <Row justify="space-between" align="center">
         <Pressable onPress={() => setMonthOpen(true)} accessibilityLabel="Choose a month">
           <Row align="center" gap="2">
-            <Heading>{monthLabel(date.getFullYear(), date.getMonth())}</Heading>
+            <Title>{monthLabel(date.getFullYear(), date.getMonth())}</Title>
             <Icon name="down" size={16} tone="textMuted" />
           </Row>
         </Pressable>
-        <Badge label={`${plural(steady.sessionsLast28, "session")} · 28d`} />
       </Row>
+      <Muted>
+        {plural(steady.sessionsLast28, "session")} in the last 28 days
+      </Muted>
 
       <Gutter size="3" />
       <WeekStrip book={book} selected={selected} onSelect={setSelected} todayIso={todayIso} />

@@ -22,6 +22,7 @@ import {
   Stat,
   Surface,
   Text,
+  Title,
   useTheme,
 } from "@movesbook/design";
 import { router } from "expo-router";
@@ -68,7 +69,7 @@ export default function ReportsScreen() {
   return (
     <Screen>
       <Row justify="space-between" align="center" style={{ height: 48 }}>
-        <Heading>Reports</Heading>
+        <Title>Reports</Title>
         <IconButton icon="close" label="Close" onPress={() => dismiss("/book")} />
       </Row>
       <Muted>{report.label} · every number comes from the book, not from a coach.</Muted>
@@ -107,11 +108,12 @@ export default function ReportsScreen() {
       <SectionHeader title="Mastery distribution" />
       <Gutter size="2" />
       <Surface p="4" gap="2">
-        <Row justify="space-between">
-          <Muted>
-            {mastery.total} moves: {mastery.owned} owned · {mastery.solidOrBetter} solid or better ·{" "}
-            {mastery.inProgress} in progress
-          </Muted>
+        <Row justify="space-between" gap="2">
+          <Box flex={1}>
+            <Muted>
+              {mastery.total} moves · {mastery.solidOrBetter} solid or better
+            </Muted>
+          </Box>
           <Badge label={mastery.sharpest?.stage ?? "—"} />
         </Row>
         {mastery.buckets.map((bucket) => (

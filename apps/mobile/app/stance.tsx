@@ -17,6 +17,7 @@ import {
   SectionHeader,
   Surface,
   Text,
+  Title,
   useTheme,
 } from "@movesbook/design";
 import { router } from "expo-router";
@@ -95,7 +96,7 @@ export default function StanceScreen() {
       }
     >
       <Row justify="space-between" align="center" style={{ height: 44 }}>
-        <Heading>My stance</Heading>
+        <Title>My stance</Title>
         <IconButton icon="close" label="Close" onPress={() => dismiss("/book")} />
       </Row>
 

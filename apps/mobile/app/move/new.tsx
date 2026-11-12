@@ -19,6 +19,7 @@ import {
   SectionHeader,
   Stepper,
   Text,
+  Title,
 } from "@movesbook/design";
 import { router, useLocalSearchParams } from "expo-router";
 import { dismiss } from "../../src/lib/navigation";
@@ -125,7 +126,7 @@ export default function MoveComposerScreen() {
       }
     >
       <Row justify="space-between" align="center" style={{ minHeight: 48 }}>
-        <Heading>{editing ? "Edit move" : "New move"}</Heading>
+        <Title>{editing ? "Edit move" : "New move"}</Title>
         <IconButton icon="close" label="Close" onPress={() => dismiss("/moves")} />
       </Row>
       <Muted>

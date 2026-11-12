@@ -26,12 +26,15 @@ import {
   Meter,
   Muted,
   Pressable,
+  RADIUS,
   Row,
   Screen,
   SectionHeader,
   Stepper,
   Surface,
   Text,
+  Title,
+  space,
   useTheme,
 } from "@movesbook/design";
 import { router, useLocalSearchParams } from "expo-router";
@@ -70,7 +73,7 @@ function Header({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <Box gap="1">
       <Row justify="space-between" align="center" style={{ minHeight: 44 }}>
-        <Heading>{title}</Heading>
+        <Title>{title}</Title>
         <IconButton icon="close" label="Close" onPress={() => dismiss()} />
       </Row>
       {subtitle ? <Muted>{subtitle}</Muted> : null}
@@ -377,10 +380,10 @@ function DrillFlow({ initialMoveId }: { initialMoveId: string | null }) {
           >
             <View
               style={{
-                minHeight: 132,
-                borderRadius: 16,
+                minHeight: space("16") + space("8"),
+                borderRadius: RADIUS["2xl"],
                 borderWidth: 1,
-                borderColor: colors.borderStrong,
+                borderColor: colors.borderControl,
                 backgroundColor: colors.surfaceRaised,
                 alignItems: "center",
                 justifyContent: "center",

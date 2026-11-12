@@ -12,6 +12,7 @@ import {
   Row,
   Screen,
   Text,
+  Title,
   useTheme,
 } from "@movesbook/design";
 import { router } from "expo-router";
@@ -106,7 +107,7 @@ export default function OnboardingScreen() {
 
       {step === "birth" ? (
         <Box gap="4">
-          <Heading>About you</Heading>
+          <Title>About you</Title>
           <Text variant="body" color="textMuted">
             Your birth date is optional. It stays on this device and is never shared.
           </Text>
@@ -126,7 +127,7 @@ export default function OnboardingScreen() {
 
       {step === "identity" ? (
         <Box gap="4">
-          <Heading>What should the book call you?</Heading>
+          <Title>What should the book call you?</Title>
           <Text variant="body" color="textMuted">
             Optional. A first name or a b-boy name is enough. You can change it later.
           </Text>
@@ -150,7 +151,7 @@ export default function OnboardingScreen() {
           <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.accentSoft, alignItems: "center", justifyContent: "center" }}>
             <Icon name="book" size={26} tone="accent" />
           </View>
-          <Heading>Your book is ready</Heading>
+          <Title>Your book is ready</Title>
           <Text variant="body" color="textMuted">
             Nothing is pre-filled. Add the moves you already own, and the book will keep an honest
             record of how they hold up over time.

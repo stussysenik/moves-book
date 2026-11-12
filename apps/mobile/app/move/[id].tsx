@@ -31,6 +31,7 @@ import {
   SectionHeader,
   Surface,
   Text,
+  Title,
   useTheme,
 } from "@movesbook/design";
 import { router, useLocalSearchParams } from "expo-router";
@@ -109,7 +110,7 @@ export default function MoveDetailScreen() {
         </Row>
       </Row>
 
-      <Heading>{move.name}</Heading>
+      <Title>{move.name}</Title>
       <Muted>
         {category?.name ?? "Move"} · {move.origin === "foundation" ? "Foundation" : move.origin === "version" ? "My version" : "My creation"}
         {move.direction !== "none" ? ` · ${move.direction}` : ""}

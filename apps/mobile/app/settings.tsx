@@ -20,6 +20,7 @@ import {
   Surface,
   Switch,
   Text,
+  Title,
   useTheme,
 } from "@movesbook/design";
 import { router } from "expo-router";
@@ -79,7 +80,7 @@ export default function SettingsScreen() {
   return (
     <Screen>
       <Row justify="space-between" align="center" style={{ height: 48 }}>
-        <Heading>Settings</Heading>
+        <Title>Settings</Title>
         <IconButton icon="close" label="Close" onPress={() => dismiss("/")} />
       </Row>
 

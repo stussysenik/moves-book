@@ -20,6 +20,7 @@ import {
   Stat,
   Surface,
   Text,
+  Title,
   useTheme,
 } from "@movesbook/design";
 import { router } from "expo-router";
@@ -57,7 +58,7 @@ export default function ProfileScreen() {
   return (
     <Screen>
       <Row justify="space-between" align="center" style={{ minHeight: 48 }}>
-        <Heading>Profile</Heading>
+        <Title>Profile</Title>
         <IconButton icon="close" label="Close" onPress={() => dismiss("/")} />
       </Row>
 
