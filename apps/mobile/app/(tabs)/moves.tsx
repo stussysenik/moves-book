@@ -32,11 +32,13 @@ import {
   Sheet,
   Surface,
   Text,
+  Title,
+  space,
   useTheme,
 } from "@movesbook/design";
 import { router, useLocalSearchParams } from "expo-router";
 import { memo, useEffect, useMemo, useState } from "react";
-import { View } from "react-native";
+import { FlatList, Platform, View } from "react-native";
 import { AppBar } from "../../src/components/AppBar";
 import { plural } from "../../src/lib/copy";
 import { useBook } from "../../src/providers/AppProvider";
@@ -106,7 +108,7 @@ export default function MovesScreen() {
   }, [activeMoves, query, category, sort, effectiveById]);
 
   return (
-    <Screen bottomInset={false}>
+    <Screen bottomInset={false} scroll={tab !== "vocabulary"}>
       <AppBar />
       <Gutter size="3" />
       <Segmented
@@ -114,7 +116,7 @@ export default function MovesScreen() {
         onChange={setTab}
         scrollable
         options={[
-          { value: "vocabulary", label: "Vocabulary" },
+          { value: "vocabulary", label: "Library" },
           { value: "sets", label: "Sets", badge: book.sets.length || undefined },
           { value: "drill", label: "Drill" },
           { value: "links", label: "Links" },
@@ -123,99 +125,114 @@ export default function MovesScreen() {
       <Gutter size="4" />
 
       {tab === "vocabulary" ? (
-        <>
-          <Row justify="space-between" align="flex-end">
-            <Box gap="1">
-              <Label>The library</Label>
-              <Heading>{plural(activeMoves.length, "move")}</Heading>
-            </Box>
-            <Button label="Add move" size="sm" icon="add" onPress={() => router.push("/move/new")} />
-          </Row>
-          <Gutter size="3" />
-          <Surface p="3" gap="3">
-            <Row justify="space-between" align="center">
-              <Label>Mastery</Label>
-              <Muted>
-                {distribution.owned} owned · {distribution.solidOrBetter} solid or better
-              </Muted>
-            </Row>
-            <Row gap="0" align="flex-end" style={{ height: 44 }}>
-              {distribution.buckets.map((bucket) => (
+        <FlatList
+          data={filtered}
+          keyExtractor={(move) => move.id}
+          renderItem={({ item }) => (
+            <MoveRow
+              move={item}
+              todayIso={todayIso}
+              categoryName={categoryNameById.get(item.categoryId)}
+            />
+          )}
+          ItemSeparatorComponent={ListGap}
+          ListHeaderComponent={
+            <>
+              <Row justify="space-between" align="flex-end">
+                <Box gap="1">
+                  <Label>The library</Label>
+                  <Title>{plural(activeMoves.length, "move")}</Title>
+                </Box>
+                <Button label="Add move" size="sm" icon="add" onPress={() => router.push("/move/new")} />
+              </Row>
+              <Gutter size="3" />
+              <Surface p="3" gap="3">
+                <Row justify="space-between" align="center">
+                  <Label>Mastery</Label>
+                  <Muted>
+                    {distribution.owned} owned · {distribution.solidOrBetter} solid or better
+                  </Muted>
+                </Row>
                 <Pressable
-                  key={bucket.stage}
                   onPress={() => setSort("stage")}
-                  accessibilityLabel={`${bucket.stage}: ${bucket.count}`}
-                  style={{ flex: 1, height: 44, justifyContent: "flex-end" }}
+                  accessibilityLabel="Sort the library by stage"
+                  accessibilityHint="The bars show how many moves sit at each execution stage."
                 >
-                  <View
-                    style={{
-                      height: Math.max(3, (bucket.count / Math.max(1, distribution.total)) * 40),
-                      backgroundColor: bucket.count > 0 ? colors.accent : colors.surfaceRaised,
-                      marginHorizontal: 1,
-                      borderRadius: 2,
-                      opacity: bucket.count > 0 ? 0.35 + (bucket.index / 10) * 0.65 : 1,
-                    }}
-                  />
+                  <Row gap="0" align="flex-end" style={{ height: 44 }}>
+                    {distribution.buckets.map((bucket) => (
+                      <View
+                        key={bucket.stage}
+                        style={{ flex: 1, height: 44, justifyContent: "flex-end" }}
+                      >
+                        <View
+                          style={{
+                            height: Math.max(3, (bucket.count / Math.max(1, distribution.total)) * 40),
+                            backgroundColor: bucket.count > 0 ? colors.accent : colors.surfaceRaised,
+                            marginHorizontal: 1,
+                            borderRadius: 2,
+                            opacity: bucket.count > 0 ? 0.35 + (bucket.index / 10) * 0.65 : 1,
+                          }}
+                        />
+                      </View>
+                    ))}
+                  </Row>
                 </Pressable>
-              ))}
-            </Row>
-            <Muted>Each bar is one stage, from trying it to owned.</Muted>
-          </Surface>
+                <Muted>Each bar is one stage, from trying it to owned.</Muted>
+              </Surface>
 
-          <Gutter size="3" />
-          <Field placeholder="Search your moves" value={query} onChangeText={setQuery} />
-          <Gutter size="2" />
-          <Row gap="2" wrap>
-            <Chip label="All" active={category === "all"} onPress={() => setCategory("all")} />
-            {book.categories.map((cat) => (
-              <Chip
-                key={cat.id}
-                label={cat.name}
-                active={category === cat.id}
-                onPress={() => setCategory(cat.id)}
-              />
-            ))}
-          </Row>
-          <Gutter size="2" />
-          <Row gap="2" wrap>
-            {(
-              [
-                { value: "recent", label: "Recent" },
-                { value: "level", label: "Level" },
-                { value: "name", label: "Name" },
-                { value: "stage", label: "Stage" },
-              ] as { value: MoveSort; label: string }[]
-            ).map((option) => (
-              <Chip
-                key={option.value}
-                label={option.label}
-                active={sort === option.value}
-                onPress={() => setSort(option.value)}
-              />
-            ))}
-          </Row>
+              <Gutter size="3" />
+              <Field placeholder="Search your moves" value={query} onChangeText={setQuery} />
+              <Gutter size="2" />
+              <Row gap="2" wrap>
+                <Chip label="All" active={category === "all"} onPress={() => setCategory("all")} />
+                {book.categories.map((cat) => (
+                  <Chip
+                    key={cat.id}
+                    label={cat.name}
+                    active={category === cat.id}
+                    onPress={() => setCategory(cat.id)}
+                  />
+                ))}
+              </Row>
+              <Gutter size="2" />
+              <Row gap="2" wrap>
+                {(
+                  [
+                    { value: "recent", label: "Recent" },
+                    { value: "level", label: "Level" },
+                    { value: "name", label: "Name" },
+                    { value: "stage", label: "Stage" },
+                  ] as { value: MoveSort; label: string }[]
+                ).map((option) => (
+                  <Chip
+                    key={option.value}
+                    label={option.label}
+                    active={sort === option.value}
+                    onPress={() => setSort(option.value)}
+                  />
+                ))}
+              </Row>
 
-          <Gutter size="3" />
-          {filtered.length === 0 ? (
+              <Gutter size="3" />
+            </>
+          }
+          ListEmptyComponent={
             <EmptyState
               icon="moves"
               title="Nothing filed here"
               description="No moves match this slice. Widen the filter, or add the move you're working on."
               action={<Button label="Add move" icon="add" onPress={() => router.push("/move/new")} />}
             />
-          ) : (
-            <Box gap="2">
-              {filtered.map((move) => (
-                <MoveRow
-                  key={move.id}
-                  move={move}
-                  todayIso={todayIso}
-                  categoryName={categoryNameById.get(move.categoryId)}
-                />
-              ))}
-            </Box>
-          )}
-        </>
+          }
+          contentContainerStyle={{ paddingBottom: space("8") }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+          showsVerticalScrollIndicator={false}
+          initialNumToRender={3}
+          maxToRenderPerBatch={3}
+          windowSize={3}
+          style={{ flex: 1 }}
+        />
       ) : null}
 
       {tab === "sets" ? (
@@ -409,6 +426,10 @@ export default function MovesScreen() {
       />
     </Screen>
   );
+}
+
+function ListGap() {
+  return <Gutter size="2" />;
 }
 
 const MoveRow = memo(function MoveRow({

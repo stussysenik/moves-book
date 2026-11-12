@@ -42,6 +42,7 @@ import {
   Surface,
   Switch,
   Text,
+  Title,
   useTheme,
 } from "@movesbook/design";
 import { router, useLocalSearchParams } from "expo-router";
@@ -104,13 +105,37 @@ function PlanPanel() {
   const plan = book.plans[0];
   const moves = useMemo(() => book.moves.filter((move) => !move.archived), [book.moves]);
   const moveById = useMemo(() => new Map(moves.map((move) => [move.id, move])), [moves]);
+  const rounds = snapshot.context.rounds;
+  const readiness = useMemo(() => planReadiness(rounds, moves, todayIso), [rounds, moves, todayIso]);
+  const activeRound = rounds.find((round) => round.id === snapshot.context.activeRoundId) ?? null;
 
+  // Hooks stay above the empty state: hydration turns an empty book into a plan.
   useEffect(() => {
     if (plan) {
       send({ type: "LOAD", planId: plan.id, planName: plan.name, rounds: plan.rounds });
     }
     // Re-hydrate only when the stored plan changes identity, not on every render.
   }, [plan?.id, send]);
+
+  useEffect(() => {
+    if (!plan || !saving || writing.current) return;
+    writing.current = true;
+    try {
+      store.savePlan({
+        id: plan.id,
+        name: snapshot.context.planName,
+        rounds: snapshot.context.rounds,
+        updatedAt: new Date().toISOString(),
+      });
+      send({ type: "SAVED" });
+    } catch (error) {
+      writing.current = false;
+      send({
+        type: "FAILED",
+        message: error instanceof Error ? error.message : "Could not save the plan.",
+      });
+    }
+  }, [plan, saving, snapshot.context.planName, snapshot.context.rounds, store, send]);
 
   if (!plan) {
     return (
@@ -136,36 +161,12 @@ function PlanPanel() {
     );
   }
 
-  const rounds = snapshot.context.rounds;
-  const readiness = useMemo(() => planReadiness(rounds, moves, todayIso), [rounds, moves, todayIso]);
-  const activeRound = rounds.find((round) => round.id === snapshot.context.activeRoundId) ?? null;
-
-  useEffect(() => {
-    if (!plan || !saving || writing.current) return;
-    writing.current = true;
-    try {
-      store.savePlan({
-        id: plan.id,
-        name: snapshot.context.planName,
-        rounds: snapshot.context.rounds,
-        updatedAt: new Date().toISOString(),
-      });
-      send({ type: "SAVED" });
-    } catch (error) {
-      writing.current = false;
-      send({
-        type: "FAILED",
-        message: error instanceof Error ? error.message : "Could not save the plan.",
-      });
-    }
-  }, [plan, saving, snapshot.context.planName, snapshot.context.rounds, store, send]);
-
   return (
     <>
       <Row justify="space-between" align="flex-end">
         <Box gap="1">
           <Label>Battle plan</Label>
-          <Heading>{plan.name}</Heading>
+          <Title>{plan.name}</Title>
         </Box>
         <Row gap="3">
           <Box align="center">
@@ -610,27 +611,29 @@ function FreestylePanel() {
             ) : (
               <Box gap="2">
                 {prepared.map((move) => {
-                  const used = snapshot.context.usedMoveIds.includes(move!.id);
+                  const used = snapshot.context.usedMoveIds.includes(move.id);
                   return (
-                    <Row key={move!.id} justify="space-between" align="center">
-                      <Body color={used ? "textFaint" : "text"}>{move!.name}</Body>
+                    <Row key={move.id} justify="space-between" align="center">
+                      <Body color={used ? "textFaint" : "text"}>{move.name}</Body>
                       <Pressable
-                        onPress={() => send({ type: "MARK_USED", moveId: move!.id })}
-                        accessibilityLabel={`Mark ${move!.name} used`}
+                        onPress={() => send({ type: "MARK_USED", moveId: move.id })}
+                        accessibilityLabel={`Mark ${move.name} used`}
                       >
-                        <View
-                          style={{
-                            width: 24,
-                            height: 24,
-                            borderRadius: 7,
-                            borderWidth: 1,
-                            borderColor: used ? colors.accent : colors.border,
-                            backgroundColor: used ? colors.accent : "transparent",
-                            alignItems: "center",
-                            justifyContent: "center",
-                          }}
-                        >
-                          {used ? <Icon name="check" size={12} tone="accentText" /> : null}
+                        <View style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+                          <View
+                            style={{
+                              width: 24,
+                              height: 24,
+                              borderRadius: 7,
+                              borderWidth: 1,
+                              borderColor: used ? colors.accent : colors.borderControl,
+                              backgroundColor: used ? colors.accent : "transparent",
+                              alignItems: "center",
+                              justifyContent: "center",
+                            }}
+                          >
+                            {used ? <Icon name="check" size={12} tone="accentText" /> : null}
+                          </View>
                         </View>
                       </Pressable>
                     </Row>
