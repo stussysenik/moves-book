@@ -582,6 +582,10 @@ export function Field({
             minHeight: multiline ? 108 : minHeight - 4,
             paddingVertical: space("3"),
             textAlignVertical: multiline ? "top" : "center",
+            // The Field's own border is the focus indicator (accent on focus);
+            // the browser's default input outline would double it on web.
+            outlineStyle: "solid" as const,
+            outlineWidth: 0,
           }}
         />
         {trailing}
