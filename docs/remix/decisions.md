@@ -141,3 +141,18 @@ Fields that did **not** ship, because no honest data source exists: the arrival 
 **Why.** The IA contract says reference fields ship where they are honest; the honesty constraint says nothing invents content. The reference's accordion rooms contain no data our product can express, so they would be theatre.
 
 **Consequence.** Parity rows 5–8 flip to `match` with per-row notes. Schema v4 is on `feat/fluent-klein-rebuild` and old books migrate silently. `sessionLogMachine` has two new invariants (rest needs a type; conditioning needs a name) with machine tests.
+
+## ADR-014 — The verification record (2026-11-12)
+
+**Decision.** The Fluent 2 rebuild's hand-off truth lives in four artifacts, not in prose:
+
+- **IA / parity**: `docs/remix/parity.md` — 26 rows, every reference capture mapped to a route and a verification state (`match` only with a side-by-side capture).
+- **Before/after treatments**: `docs/remix/before-after.md` — screenshots of the reference next to the rebuilt capture, with the concrete deltas per screen (ADR-010).
+- **Accessibility**: `docs/remix/a11y/notes-2026-11-12.md` over `scripts/check-contrast.ts` (25 pairs × 2 modes, all pass) and simulated colour-blind captures (`docs/remix/shots/a11y/`).
+- **Performance**: `docs/remix/performance.md` — 500-move fixture (`--seed-moves 3`) with p50-scale numbers on the production web export.
+
+The palette, type ramp, single brand and the wordmark are decided in ADR-001/002/004/008; the accountless entry in ADR-002; the token split in ADR-003/005/006/007/009/010/013. This ADR adds no new design decision: it records what was verified, where the evidence is, and what was not exercised.
+
+**Not verified, stated plainly:** native iOS/Android builds and physical devices (nothing was run on a real phone); payments and real auth (none exist in this product); native notifications (the Reminders control is honestly disabled); 200% text scaling (the web export ships RN Web px units — there is nothing to scale); device-level FPS and long-task traces under hardware (headless measurements only).
+
+**Consequence.** A fresh session resumes the rebuild from the artifacts above instead of re-deriving it. Nothing in this record may be cited as "verified" without opening the named file.

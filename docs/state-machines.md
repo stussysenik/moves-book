@@ -44,6 +44,7 @@ Machines own **no side effects**. Clocks and I/O are adapters that send events (
 ### session-log
 
 - Four kinds, one lifecycle. Choosing or editing into `rest` clears moves, reps and duration.
+- `SUBMIT` is ignored while a rest day has no rest type, and while a conditioning session has no name — both are machine-enforced and tested (red-before-green). The UI shows the error only after a blocked attempt.
 - `BACK` to kind choice preserves the date.
 - `SUBMIT` is ignored while saving and while the draft date is after the adapter's today.
 - `OPEN` clamps a future deep-link date to today before the form renders.
@@ -67,6 +68,7 @@ Machines own **no side effects**. Clocks and I/O are adapters that send events (
 - Rounds are a tree: rounds → entries → items. The arc is **derived**, never stored.
 - Removing the last round is ignored.
 - Edits are only accepted outside `saving`; a failed save keeps the plan for retry.
+- A round can be renamed (`RENAME_ROUND`); blank names are ignored.
 
 ### freestyle
 
@@ -110,5 +112,7 @@ Machines own **no side effects**. Clocks and I/O are adapters that send events (
 - five-perspective gating and trail Back,
 - future-date clamping at open, patch and submit,
 - catalog completeness: every machine has a purpose, states, events, invariants and surface.
+- rest-day rest-type requirement and conditioning session-name requirement (machine-enforced at SUBMIT).
+- round renaming keeps the last non-empty name.
 
 `apps/api/src/app.test.ts` covers the catalog, contract validation, idempotent push/pull and the deterministic weekly narrative.

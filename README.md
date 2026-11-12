@@ -2,7 +2,7 @@
 
 A breaking-training book. Not a coach: a mirror. Every move you learn, create and master — in one place, with honest decay, honest levels, and no streaks.
 
-This repository is a 1:1 product rebuild of [movesbook.app](https://movesbook.app/en) as a **cross-platform Expo + TypeScript monorepo**, with a monochrome, token-driven design system and every implicit UI state machine made explicit in XState v5.
+This repository is a 1:1 product rebuild of [movesbook.app](https://movesbook.app/en) as a **cross-platform Expo + TypeScript monorepo**, with a monochrome token-driven design system and every implicit UI state machine made explicit in XState v5. The surfaces are additionally being rebuilt screen-by-screen in the **Fluent 2 language** on the Klein Graphite palette, keeping the reference information architecture exactly — see `docs/remix/README.md` and the side-by-side treatments in `docs/remix/before-after.md`.
 
 ---
 
@@ -10,7 +10,7 @@ This repository is a 1:1 product rebuild of [movesbook.app](https://movesbook.ap
 
 Three constraints drive every decision:
 
-1. **A design primitive, not a theme.** All visual decisions come from scales (4pt spacing, 10 stages, 12-step greyscale). The product ships monochrome; swapping one accent token (`mono` → `ember` → `cobalt` → `moss`) restyles every surface without touching a component.
+1. **A design primitive, not a theme.** All visual decisions come from scales (4pt spacing, 10 stages, zinc neutrals with one International Klein Blue). The palette is monochrome by default, by decision (ADR-001 in `docs/remix/decisions.md`): there is no accent picker and there never will be one — the blue is the brand, and the brand is not a preference.
 2. **Impossible states should be unrepresentable.** "Saving twice", "a Tabata pause restarting the countdown", "logging a session tomorrow", "focus wrapping past the last search result" are all modelled as explicit machines. See [`docs/state-machines.md`](docs/state-machines.md).
 3. **Local-first.** The book is a local document with a typed outbox. Writes never wait on the network; sync is a separate, inspectable concern.
 
@@ -65,34 +65,36 @@ bun run export:web          # production web bundle
 
 `dev:app` claims both ports before starting. A stale MovesBook listener is stopped and replaced; a process from another project is reported and left alone. One lock (`.movesbook-dev.lock`, removed on exit) makes the orchestrator the single owner: a second `dev:app` takes over the old stack instead of racing it. Ctrl-C — or either server exiting — stops both and sweeps any leftover listener, so neither port is left orphaned. Use `dev:stop` when a previous session was killed abruptly.
 
-## What is implemented
+## What is implemented (2026-11-12)
 
-- Onboarding (optional birth date → name → empty book), local-first by default.
-- Home: month + week strip, day view, log-today, active-injury banner, week summary, written monthly narrative, GAP (stale moves), habits, pinned notes.
-- Moves: vocabulary with mastery distribution, search/filter/sort, move composer, move detail with 10-stage execution dial, decay, journal, rep logging, lineage, archive/restore.
-- Sets, drill (rep counter), Tabata (interval protocol, body check), spar (solo/1v1).
-- Battle: round-by-round plan with derived arc feedback, battle prep countdown, freestyle with Trust Mode, breakers (rivals / sparring / crew).
-- Book: sessions, milestones, notes, habits, goals, injuries, history, GAP, My Stance (5-axis radar + previous self), reports.
-- Global search (TextStream) with clamped keyboard focus.
-- Settings: theme mode, accent slot, reduced motion, haptics, export, sample data, reset, sync.
-- API: `GET /agent/machines`, `POST /agent/move/validate`, `POST /sync/push`, `GET /sync/pull`, `POST /insights/weekly`.
+The Fluent 2 rebuild (branch `feat/fluent-klein-rebuild`, the active workstream) covers, screen by screen and IA-fidelitous to `screenshots/`:
 
-## Verification
+- **Welcome** (accountless entry) and **Onboarding** (optional birth month/year — 12 month chips + validated year, privacy explainer, everything skippable).
+- **Home** — month title → month sheet, week strip, log-today card, selected-day block, shape-coded logged kinds (training/battle/conditioning/rest/notes).
+- **Moves** — vocabulary with mastery distribution, search/filter/sort; Sets; Drill and Tabata; Links (lineage, threshold-derived); Create (the reference's five cards — Combine is live and derived from the actual library, Restore/Remix/Rebuild opens the composer, the rest say "Not built yet" instead of faking it).
+- **Move detail** and **composer** — levels, decay, stages, journal, lineage, unsaved-changes guards, single-flight save.
+- **Battle** — round-by-round plan with derived arc feedback, share, prep countdown, freestyle + Trust Mode, spar ("Start spar" in Breakers).
+- **Log today** — Training / Battle / Conditioning / Rest (required fields machine-enforced: session name, rest type).
+- **Book** — My Book / Stance / Sessions tabs; reports retained as a detail; sessions list with expand.
+- **Search** — the reference's five filters, all backed by real collections (habits are indexed now).
+- **Settings** — Appearance, Behaviour, honest-disabled Notifications, Data & Privacy, Sync + About.
+- API unchanged (`GET /agent/machines`, `POST /agent/move/validate`, `POST /sync/push`, `GET /sync/pull`, `POST /insights/weekly`).
+
+## Verification (2026-11-12)
 
 ```text
-bun run typecheck   → clean (app, api, all four packages)
-bun run test        → 75 passing across domain, machine, repository and API tests
-bun run export:web  → 19 web bundles exported
+bun run typecheck       → clean
+bun run test            → 104/104 across domain, machines, repository, API and contract tests
+bun run check:contrast  → 25 foreground/surface pairs × 2 modes — all pass
+bun run export:web      → production web bundle OK
+openspec validate       → fluent-klein-rebuild valid
 ```
 
-Verified in a desktop browser against the production web export: the primary surfaces at
-320, 375 and 1440pt in both themes, with no page errors and no horizontal overflow. The
-500-move library mount produces no long task over 50ms at normal speed; under a 4× CPU
-throttle the initial mount is 53–55ms and scripted scrolling stays under 27ms per frame.
+Measured on this checkout: 500-move vocabulary renders ~353 DOM nodes with first paint ≈ 472ms (1× CPU) / 544ms (4× throttle) at 375×812pt (see `docs/remix/performance.md`). Contrast, colour-blind simulation and narrow-width evidence live in `docs/remix/a11y/`. 1440pt captures are under `docs/remix/shots/after/`.
 
-Not verified: native iOS/Android builds, payments and a real auth provider. The app uses only
-Expo-supported APIs (Reanimated, SVG, AsyncStorage, haptics), so it should remain
-dev-client/Expo Go compatible, but no native build was produced here.
+Not verified: native iOS/Android builds and physical devices; payments and a real auth provider (both by design); native notifications (by design); 200% text scaling (the web export ships RN Web px units — nothing to measure); device-level scroll FPS and long-task traces.
+
+For the rebuild's own ledger, see `openspec/changes/fluent-klein-rebuild/tasks.md`; for screen-by-screen before/after, `docs/remix/before-after.md`; for the parity contract, `docs/remix/parity.md`.
 
 ## Deliberate non-goals (v1)
 

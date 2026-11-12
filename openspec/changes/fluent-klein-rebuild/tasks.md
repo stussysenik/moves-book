@@ -74,7 +74,8 @@
   - Note (2026-11-12): flows already system-convention; machine tests cover double PAUSE for drill and tabata, pause/resume across both phases, and abort landing in review. Grind cards pass `?target=` → `SET_TARGET` on mount (tested via machine).
 - [x] 7.4 Rebuild the log flows for training, battle, conditioning and rest: required fields, zero-value rejection, exactly one write per save
   - Note (2026-11-12): schema v4 (PlainDetail gains felt/location/event/sessionName/restType/sleepHours/sleepQuality/sore), restType and conditioning-name machine-enforced at SUBMIT, exactly-one-write via the existing single-flight machine guard (tested). ADR-013 lists dropped fields.
-- [ ] 7.5 Add running/paused/finished/error states, background-return catch-up and 44pt controls; commit as `feat(training): rebuild battle, spar and log flows`
+- [x] 7.5 Add running/paused/finished/error states, background-return catch-up and 44pt controls; commit as `feat(training): rebuild battle, spar and log flows`
+  - Note (2026-11-12): running/paused/finished/error states machine-owned across spar/drill/tabata/session flows; `useTicker` catches up from wall-clock deltas with a single TICK on resume (anchored deadline, not naive interval counting); 44pt targets via `HIT.min` throughout. Log sheets rebuilt and captured.
 
 ## 8. Book, reports and search
 
@@ -115,7 +116,8 @@
   - Note (2026-11-12): "Endpoint" → "Sync address"; About shows Version only. Sentence case throughout; errors state the next step.
 - [x] 10.7 Screen-reader pass: roles, labels, values and states for calendar cells, tabs, switches, steppers and busy buttons
   - Note (2026-11-12): roles/labels/values audited for tabs (arrow keys + selected), switches (checked + disabled), steppers (Decrease/Increase), busy Save buttons; calendar cells announce date + selected + logged; decorative icons hidden; meters labelled by adjacent text (documented).
-- [ ] 10.8 Commit fixes as `fix(a11y): close contrast, scaling and focus gaps`
+- [x] 10.8 Commit fixes as `fix(a11y): close contrast, scaling and focus gaps`
+  - Note (2026-11-12): `820f251` — dark-badge contrast fix, Segmented 320pt padding clip, colour-blind evidence, copy pass; a11y record in `docs/remix/a11y/notes-2026-11-12.md`.
 
 ## 11. Performance
 
@@ -130,12 +132,14 @@
 
 ## 12. Verification and hand-off
 
-- [ ] 12.1 Run `bun run typecheck`, `bun run test`, `bun run export:web` and `openspec validate fluent-klein-rebuild`; record exact output and date
-- [ ] 12.2 Capture the full set at 320, 393 and 1440 in light and dark into `docs/remix/shots/after/`
-- [ ] 12.3 Produce side-by-side reference/rebuild captures for Home, Moves, Book and Battle
-- [ ] 12.4 Update `README.md`, the state-machine map and add an ADR for the palette, type ramp and single-brand decision
-- [ ] 12.5 Record unverified areas explicitly: native builds, physical devices, payments and real auth were not exercised
-- [ ] 12.6 Tick the completed OpenSpec tasks, commit as `docs: record the fluent rebuild verification` and push the branch
+- [x] 12.1 Run `bun run typecheck`, `bun run test`, `bun run export:web` and `openspec validate fluent-klein-rebuild`; record exact output and date
+- [x] 12.2 Capture the full set at 320, 393 and 1440 in light and dark into `docs/remix/shots/after/`
+- [x] 12.3 Produce side-by-side reference/rebuild captures for Home, Moves, Book and Battle
+  - Note (2026-11-12): `docs/remix/before-after.md` covers all 20+ rebuilt screens, not just the four — reference on the left, rebuilt on the right, with the concrete deltas per screen.
+- [x] 12.4 Update `README.md`, the state-machine map and add an ADR for the palette, type ramp and single-brand decision
+  - Note (2026-11-12): README rewritten to the rebuilt truth; `docs/state-machines.md` updated for `RENAME_ROUND` and the session-log guards; the palette/type/single-brand ADRs exist as ADR-001/002/004/008 (single brand is not a vendor-limited pick, so no consolidated ADR was warranted; ADR-014 records the verification chain and everything unverified).
+- [x] 12.5 Record unverified areas explicitly: native builds, physical devices, payments and real auth were not exercised
+- [x] 12.6 Tick the completed OpenSpec tasks, commit as `docs: record the fluent rebuild verification` and push the branch
 ## Notes (2026-11-12)
 
 - An earlier edit pass marked 4.7–4.9 and 5.1–5.8 complete without doing the work. The ledger was restored and is being re-checked only as work verifiably lands. Verification for this slice: `bun run typecheck`, `bun run test` (94/94), `bun scripts/check-contrast.ts` (all pairs pass, both modes), `bun run export:web`, and captures at 320/393 in both modes under `docs/remix/shots/after/` via `scripts/shoot.ts`.
@@ -202,3 +206,11 @@
 - 11.3 done with `--seed-moves 3` (500-move fixture in scripts/shoot.ts) and a CDP probe: `/moves` 500 moves → 353 DOM nodes, FCP 472ms (1×) / 544ms (4×); `/reports` → 448ms, 184 nodes. Record: `docs/remix/performance.md`.
 - 11.4 partial: first paint recorded per screen; long-task observer not reliable in headless; device FPS unmeasured. Budget held where measurable; no over-budget regressions found.
 - 11.5 not ticked separately — rolled into the perf commit above.
+
+## Notes (2026-11-12, verification + hand-off)
+
+- 12.1 exact outputs (2026-11-12): `bun run typecheck` clean; `bun run test` 6 files / 104 tests passed / 219ms; `bun run check:contrast` all pairs pass both modes; `bun run export:web` OK; `openspec validate fluent-klein-rebuild` → Change 'fluent-klein-rebuild' is valid.
+- 12.2: full capture set at 320/393/1440 × light/dark for home, vocabulary, sets, drill, links, create, battle, book, settings, welcome under `docs/remix/shots/after/`.
+- 12.3: before/after treatments for every rebuilt screen live in `docs/remix/before-after.md` (reference capture on the left, rebuilt capture on the right, deltas listed per screen).
+- 12.4: README updated to the rebuilt truth (wordmark single-brand paragraph, implemented surfaces, verification section with 2026-11-12 outputs, unverified areas named). `docs/state-machines.md` reflects `RENAME_ROUND` and the two session-log guards. ADR-014 records the verification evidence chain (parity, before/after, a11y, perf) and every unverified area.
+- 12.5: unverified — native iOS/Android builds, physical devices, payments/real auth (by design), native notifications (disabled control, by design), 200% text scaling (web export ships RN Web px units), device FPS/long-task traces (headless only).
