@@ -23,6 +23,7 @@ import {
   useTheme,
 } from "@movesbook/design";
 import { router } from "expo-router";
+import { dismiss } from "../src/lib/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Platform, Share, View } from "react-native";
 import { useMachine } from "../src/lib/useMachine";
@@ -79,7 +80,7 @@ export default function SettingsScreen() {
     <Screen>
       <Row justify="space-between" align="center" style={{ height: 48 }}>
         <Heading>Settings</Heading>
-        <IconButton icon="close" label="Close" onPress={() => router.back()} />
+        <IconButton icon="close" label="Close" onPress={() => dismiss("/")} />
       </Row>
 
       <Gutter size="4" />
@@ -230,17 +231,6 @@ export default function SettingsScreen() {
         <Divider />
         <Button label="Reset the book" variant="danger" onPress={() => setConfirmReset(true)} />
         <Muted>Reset removes the local document. Export first if you want a copy.</Muted>
-      </Surface>
-
-      <Gutter size="6" />
-      <SectionHeader title="Account" />
-      <Gutter size="2" />
-      <Surface p="4" gap="2" onPress={() => router.push("/profile")}>
-        <Row justify="space-between" align="center">
-          <Body>{book.profile.account.status === "linked" ? book.profile.account.email : "Local book"}</Body>
-          <Badge label={book.profile.account.status} tone={book.profile.account.status === "linked" ? "accent" : "neutral"} />
-        </Row>
-        <Muted>No sign-in in this build. The book stays on this device unless you push it yourself.</Muted>
       </Surface>
 
       <Gutter size="6" />

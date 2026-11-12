@@ -23,6 +23,7 @@ import {
   useTheme,
 } from "@movesbook/design";
 import { router } from "expo-router";
+import { dismiss } from "../src/lib/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { loadSampleBook, useBook } from "../src/providers/AppProvider";
@@ -57,7 +58,7 @@ export default function ProfileScreen() {
     <Screen>
       <Row justify="space-between" align="center" style={{ minHeight: 48 }}>
         <Heading>Profile</Heading>
-        <IconButton icon="close" label="Close" onPress={() => router.back()} />
+        <IconButton icon="close" label="Close" onPress={() => dismiss("/")} />
       </Row>
 
       <Gutter size="4" />
@@ -81,7 +82,7 @@ export default function ProfileScreen() {
             <Text variant="title">{displayName || "Your book"}</Text>
             <Muted>Training since {book.profile.startedAt}</Muted>
           </Box>
-          <Badge label={book.profile.account.status === "linked" ? "Synced" : "Local"} />
+          <Badge label="Local" />
         </Row>
         <Divider />
         <Row justify="space-between">
@@ -120,16 +121,15 @@ export default function ProfileScreen() {
       />
 
       <Gutter size="6" />
-      <SectionHeader title="Account" />
+      <SectionHeader title="On this device" />
       <Gutter size="2" />
       <Surface p="4" gap="3">
         <Row justify="space-between" align="center">
           <Body>This book lives on this device.</Body>
-          <Badge label="No account" />
         </Row>
         <Muted>
-          Sign-in is not configured in this build. Nothing is uploaded unless you push it to your
-          own sync endpoint.
+          Nothing is uploaded unless you point sync at your own endpoint. No account is needed to
+          use the book.
         </Muted>
         <Button
           label="Sync settings"

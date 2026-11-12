@@ -24,11 +24,16 @@ describe("api", () => {
   it("publishes the machine catalog for agents", async () => {
     const app = createApp({ clock });
     const response = await app.request("/agent/machines");
-    const body = (await response.json()) as { machines: { id: string; invariants: string[] }[] };
+    const body = (await response.json()) as {
+      machines: { id: string; invariants: string[]; surface: string }[];
+    };
     expect(response.status).toBe(200);
-    expect(body.machines.length).toBeGreaterThanOrEqual(13);
+    expect(body.machines).toHaveLength(11);
     expect(body.machines.every((machine) => machine.invariants.length > 0)).toBe(true);
+    expect(body.machines.every((machine) => machine.surface.trim().length > 0)).toBe(true);
     expect(body.machines.map((machine) => machine.id)).toContain("session-log");
+    expect(body.machines.map((machine) => machine.id)).not.toContain("paywall");
+    expect(body.machines.map((machine) => machine.id)).not.toContain("auth");
   });
 
   it("validates a move draft and explains what is wrong", async () => {

@@ -1,7 +1,6 @@
 import { IconButton, Row, space, Text, useTheme } from "@movesbook/design";
 import { router } from "expo-router";
 import { View } from "react-native";
-import { useBook } from "../providers/AppProvider";
 
 /** The wordmark is a design object: two weights, one accent-ready half. */
 export function Wordmark() {
@@ -15,7 +14,6 @@ export function Wordmark() {
 
 export function AppBar({ onSearch }: { onSearch?: () => void }) {
   const { colors } = useTheme();
-  const { book } = useBook();
 
   return (
     <View>
@@ -33,7 +31,7 @@ export function AppBar({ onSearch }: { onSearch?: () => void }) {
             onPress={onSearch ?? (() => router.push("/search"))}
           />
           <IconButton
-            icon={book.profile.account.status === "linked" ? "user-check" : "user"}
+            icon="user"
             label="Profile"
             size="md"
             onPress={() => router.push("/profile")}

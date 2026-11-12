@@ -30,7 +30,6 @@ export function createProfile(now: Date = new Date()): Profile {
     birthDate: null,
     startedAt: today(now),
     locale: "en",
-    account: { status: "local", email: null },
   };
 }
 
@@ -42,8 +41,6 @@ export function createSettings(now: Date = new Date()): Settings {
     reminders: false,
     trustModeDefault: false,
     reduceMotion: null,
-    premium: "trial",
-    trialEndsAt: addDays(today(now), 14),
     onboarded: false,
   };
 }
@@ -88,12 +85,6 @@ const bookEnvelopeSchema = z.object({
         birthDate: z.string().nullable().default(null),
         startedAt: z.string(),
         locale: z.string().default("en"),
-        account: z
-          .object({
-            status: z.enum(["local", "linked"]).default("local"),
-            email: z.string().nullable().default(null),
-          })
-          .default({ status: "local", email: null }),
       }),
       settings: z.record(z.string(), z.unknown()).optional(),
       categories: z.array(categorySchema).optional(),

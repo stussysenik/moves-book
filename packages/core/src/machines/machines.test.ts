@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { createActor } from "xstate";
-import { authMachine } from "./auth";
 import { battlePlanMachine } from "./battlePlan";
 import { drillMachine } from "./drill";
 import { freestyleMachine } from "./freestyle";
+import { MACHINE_CATALOG } from "./registry";
 import { moveComposerMachine } from "./moveComposer";
 import { onboardingMachine } from "./onboarding";
-import { paywallMachine } from "./paywall";
 import { searchMachine } from "./search";
 import { sessionLogMachine } from "./sessionLog";
 import { sparMachine } from "./spar";
@@ -62,7 +61,7 @@ describe("move composer", () => {
 describe("session logging", () => {
   it("clears moves and duration when the day is rest", () => {
     const actor = createActor(sessionLogMachine).start();
-    actor.send({ type: "OPEN", date: "2026-11-11" });
+    actor.send({ type: "OPEN", date: "2026-11-11", today: "2026-11-11" });
     actor.send({ type: "CHOOSE", kind: "training" });
     actor.send({ type: "TOGGLE_MOVE", moveId: "m1" });
     actor.send({ type: "BACK" });
@@ -76,7 +75,7 @@ describe("session logging", () => {
 
   it("is single-flight on submit", () => {
     const actor = createActor(sessionLogMachine).start();
-    actor.send({ type: "OPEN", date: "2026-11-11" });
+    actor.send({ type: "OPEN", date: "2026-11-11", today: "2026-11-11" });
     actor.send({ type: "CHOOSE", kind: "training" });
     actor.send({ type: "SUBMIT" });
     actor.send({ type: "SUBMIT" });
@@ -87,7 +86,7 @@ describe("session logging", () => {
 
   it("sanitizes rest days edited through PATCH and CHOOSE", () => {
     const actor = createActor(sessionLogMachine).start();
-    actor.send({ type: "OPEN", date: "2026-11-11" });
+    actor.send({ type: "OPEN", date: "2026-11-11", today: "2026-11-11" });
     actor.send({ type: "CHOOSE", kind: "training" });
     actor.send({ type: "PATCH", patch: { durationMin: 45, moveIds: ["m1"], reps: 20 } });
     actor.send({ type: "CHOOSE", kind: "rest" });
@@ -101,10 +100,21 @@ describe("session logging", () => {
 
   it("keeps the date when the user steps back to kind choice", () => {
     const actor = createActor(sessionLogMachine).start();
-    actor.send({ type: "OPEN", date: "2026-11-09" });
+    actor.send({ type: "OPEN", date: "2026-11-09", today: "2026-11-11" });
     actor.send({ type: "CHOOSE", kind: "conditioning" });
     actor.send({ type: "BACK" });
     expect(actor.getSnapshot().context.draft.date).toBe("2026-11-09");
+  });
+
+  it("falls back to today when a deep link asks for a future date", () => {
+    const actor = createActor(sessionLogMachine).start();
+    actor.send({ type: "OPEN", date: "2026-12-01", today: "2026-11-11" });
+    expect(actor.getSnapshot().context.draft.date).toBe("2026-11-11");
+    actor.send({ type: "CHOOSE", kind: "training" });
+    actor.send({ type: "PATCH", patch: { date: "2026-12-02" } });
+    expect(actor.getSnapshot().context.draft.date).toBe("2026-11-11");
+    actor.send({ type: "SUBMIT" });
+    expect(actor.getSnapshot().value).toBe("saving");
   });
 });
 
@@ -187,6 +197,30 @@ describe("tabata", () => {
     expect(actor.getSnapshot().context.remaining).toBe(7);
     actor.send({ type: "RESUME" });
     expect(actor.getSnapshot().value).toBe("work");
+    expect(actor.getSnapshot().context.remaining).toBe(7);
+    expect(actor.getSnapshot().context.elapsedSec).toBe(3);
+  });
+
+  it("resumes a rest phase without restarting it", () => {
+    const actor = createActor(tabataMachine).start();
+    actor.send({ type: "START", config: { rounds: 2, workSeconds: 5, restSeconds: 10 } });
+    actor.send({ type: "TICK", seconds: 5 });
+    expect(actor.getSnapshot().value).toBe("rest");
+    actor.send({ type: "TICK", seconds: 4 });
+    actor.send({ type: "PAUSE" });
+    actor.send({ type: "RESUME" });
+    expect(actor.getSnapshot().value).toBe("rest");
+    expect(actor.getSnapshot().context.remaining).toBe(6);
+  });
+
+  it("does not move when paused twice", () => {
+    const actor = createActor(tabataMachine).start();
+    actor.send({ type: "START", config: { rounds: 1, workSeconds: 20, restSeconds: 10 } });
+    actor.send({ type: "TICK", seconds: 8 });
+    actor.send({ type: "PAUSE" });
+    actor.send({ type: "PAUSE" });
+    expect(actor.getSnapshot().value).toBe("paused");
+    expect(actor.getSnapshot().context.remaining).toBe(12);
   });
 });
 
@@ -399,22 +433,7 @@ describe("stance", () => {
   });
 });
 
-describe("paywall", () => {
-  it("does not double-activate", () => {
-    const actor = createActor(paywallMachine).start();
-    actor.send({ type: "REQUEST", feature: "stance" });
-    expect(actor.getSnapshot().value).toBe("locked");
-    actor.send({ type: "CHOOSE_TIER", tier: "lifetime" });
-    actor.send({ type: "ACTIVATE" });
-    actor.send({ type: "ACTIVATE" });
-    expect(actor.getSnapshot().value).toBe("activating");
-    actor.send({ type: "ACTIVATED" });
-    expect(actor.getSnapshot().value).toBe("entitled");
-    expect(actor.getSnapshot().context.tier).toBe("lifetime");
-  });
-});
-
-describe("onboarding + auth", () => {
+describe("onboarding", () => {
   it("walks forward and back without losing answers", () => {
     const actor = createActor(onboardingMachine).start();
     actor.send({ type: "SET_BIRTH", birthDate: "2004-05-01" });
@@ -438,21 +457,20 @@ describe("onboarding + auth", () => {
     expect(actor.getSnapshot().context.birthDate).toBeNull();
   });
 
-  it("ignores an invalid email and never links without verification", () => {
-    const actor = createActor(authMachine).start();
-    actor.send({ type: "SET_EMAIL", email: "not-an-email" });
-    actor.send({ type: "SUBMIT" });
-    expect(actor.getSnapshot().value).toBe("local");
+});
 
-    actor.send({ type: "SET_EMAIL", email: "breaker@example.com" });
-    actor.send({ type: "SUBMIT" });
-    expect(actor.getSnapshot().value).toBe("requesting");
-
-    actor.send({ type: "REQUEST_SUCCEEDED" });
-    actor.send({ type: "SET_CODE", code: "123456" });
-    actor.send({ type: "SUBMIT" });
-    expect(actor.getSnapshot().value).toBe("checking");
-    actor.send({ type: "VERIFY_SUCCEEDED" });
-    expect(actor.getSnapshot().value).toBe("linked");
+describe("machine catalog", () => {
+  it("only publishes machines with a reachable surface and full contract", () => {
+    expect(MACHINE_CATALOG).toHaveLength(11);
+    for (const machine of MACHINE_CATALOG) {
+      expect(machine.id.trim().length).toBeGreaterThan(0);
+      expect(machine.purpose.trim().length).toBeGreaterThan(0);
+      expect(machine.states.length).toBeGreaterThan(0);
+      expect(machine.events.length).toBeGreaterThan(0);
+      expect(machine.invariants.length).toBeGreaterThan(0);
+      expect(machine.surface.trim().length).toBeGreaterThan(0);
+    }
+    expect(MACHINE_CATALOG.map((machine) => machine.id)).not.toContain("paywall");
+    expect(MACHINE_CATALOG.map((machine) => machine.id)).not.toContain("auth");
   });
 });

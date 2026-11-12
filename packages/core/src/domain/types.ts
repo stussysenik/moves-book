@@ -221,8 +221,6 @@ export interface Profile {
   birthDate: ISODate | null;
   startedAt: ISODate;
   locale: string;
-  /** Local-first: the book exists before an account does. */
-  account: { status: "local" | "linked"; email: string | null };
 }
 
 export type ThemeMode = "system" | "dark" | "light";
@@ -236,8 +234,6 @@ export interface Settings {
   reminders: boolean;
   trustModeDefault: boolean;
   reduceMotion: boolean | null;
-  premium: "free" | "trial" | "premium";
-  trialEndsAt: ISODate | null;
   /** Once true, the entry point never sends the user back through onboarding. */
   onboarded: boolean;
 }

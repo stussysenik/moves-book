@@ -171,7 +171,6 @@ export function createDemoBook(now: Date = new Date()): Book {
       birthDate: "2003-04-12",
       startedAt: addDays(t, -240),
     },
-    settings: { ...book.settings, premium: "premium", trialEndsAt: null },
     moves,
     sessions,
     moveLogs,

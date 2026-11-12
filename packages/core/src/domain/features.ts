@@ -1,5 +1,3 @@
-import type { PremiumFeature } from "../machines/paywall";
-
 export type FeatureGroup = "home" | "vocab" | "battle" | "reflect" | "train" | "everywhere";
 
 export interface FeatureDef {
@@ -9,15 +7,13 @@ export interface FeatureDef {
   group: FeatureGroup;
   /** Route the app opens, when the feature has a dedicated surface. */
   route: string | null;
-  premium: boolean;
   /** Keywords used by search and by the agent catalog. */
   keywords: string[];
 }
 
 /**
- * The product's "complete toolbox", modelled once. Search, the in-app manual,
- * the premium gate and the agent catalog all read this list, so a feature can
- * never exist in one surface and be invisible in another.
+ * Only features with a reachable route live here. Search and the agent catalog
+ * read this list, so a result can never point at a surface this build lacks.
  */
 export const FEATURES: readonly FeatureDef[] = [
   {
@@ -26,7 +22,6 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Your whole training life on one day view.",
     group: "home",
     route: "/",
-    premium: false,
     keywords: ["home", "diary", "calendar", "week"],
   },
   {
@@ -35,7 +30,6 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Training, battle, conditioning or rest — logged in seconds.",
     group: "home",
     route: "/log/training",
-    premium: false,
     keywords: ["log", "session", "training", "rest", "conditioning"],
   },
   {
@@ -44,7 +38,6 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Capture every thought and idea in one place.",
     group: "home",
     route: "/book?panel=notes",
-    premium: false,
     keywords: ["note", "idea", "journal"],
   },
   {
@@ -53,7 +46,6 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Set the aim, track the journey, hit it.",
     group: "home",
     route: "/book?panel=goals",
-    premium: false,
     keywords: ["goal", "target", "aim"],
   },
   {
@@ -62,26 +54,7 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "The boring stuff that keeps you dancing, tracked your way.",
     group: "home",
     route: "/book?panel=habits",
-    premium: false,
     keywords: ["habit", "routine", "consistency"],
-  },
-  {
-    id: "routines",
-    title: "Routines",
-    description: "Your custom warm-ups and blocks, reusable every session.",
-    group: "home",
-    route: null,
-    premium: false,
-    keywords: ["routine", "warm-up", "block"],
-  },
-  {
-    id: "move-updates",
-    title: "Move Updates",
-    description: "Pin a move to your day so its latest update stays in front of you.",
-    group: "home",
-    route: null,
-    premium: false,
-    keywords: ["pin", "update", "move"],
   },
   {
     id: "injuries",
@@ -89,26 +62,7 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Active-injury banner until you archive it.",
     group: "home",
     route: "/book?panel=injuries",
-    premium: false,
     keywords: ["injury", "pain", "recovery"],
-  },
-  {
-    id: "pre-session-intel",
-    title: "Pre-session intel",
-    description: "Notes from your past self, shown before the next session.",
-    group: "home",
-    route: null,
-    premium: false,
-    keywords: ["intel", "notes", "session"],
-  },
-  {
-    id: "reminders",
-    title: "Reminders",
-    description: "Nudges you configured, not notifications you didn't.",
-    group: "home",
-    route: null,
-    premium: false,
-    keywords: ["reminder", "notification", "schedule"],
   },
   {
     id: "library",
@@ -116,35 +70,7 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Every move you know, named, filed, findable.",
     group: "vocab",
     route: "/moves",
-    premium: false,
     keywords: ["moves", "library", "vocabulary"],
-  },
-  {
-    id: "categories",
-    title: "Custom categories",
-    description: "Your classification, not ours.",
-    group: "vocab",
-    route: null,
-    premium: false,
-    keywords: ["category", "toprock", "footwork", "power", "freezes"],
-  },
-  {
-    id: "attributes",
-    title: "Custom attributes",
-    description: "Define the characteristics that describe your moves.",
-    group: "vocab",
-    route: null,
-    premium: false,
-    keywords: ["attribute", "filter", "tag"],
-  },
-  {
-    id: "bulk-import",
-    title: "Bulk import",
-    description: "Years of moves become a library in one evening.",
-    group: "vocab",
-    route: null,
-    premium: false,
-    keywords: ["import", "bulk", "csv", "notes"],
   },
   {
     id: "execution",
@@ -152,7 +78,6 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "From Trying it to Owned, tracked honestly — and it decays.",
     group: "vocab",
     route: "/moves",
-    premium: false,
     keywords: ["level", "execution", "decay", "stages"],
   },
   {
@@ -161,7 +86,6 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Foundational, your version or your creation — with a tree view.",
     group: "vocab",
     route: "/moves",
-    premium: false,
     keywords: ["origin", "lineage", "tree", "creation", "version"],
   },
   {
@@ -170,17 +94,7 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Group moves the way you actually train them.",
     group: "vocab",
     route: "/moves?tab=sets",
-    premium: false,
     keywords: ["set", "combo", "group"],
-  },
-  {
-    id: "flashcards",
-    title: "FlashCards",
-    description: "Memorize your sets: see the name, recall every move inside.",
-    group: "vocab",
-    route: null,
-    premium: true,
-    keywords: ["flashcard", "memorize", "set"],
   },
   {
     id: "gap",
@@ -188,7 +102,6 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "The invisible function tracking what you haven't trained in a while.",
     group: "vocab",
     route: "/book?panel=gap",
-    premium: true,
     keywords: ["gap", "stale", "neglect", "decay"],
   },
   {
@@ -197,53 +110,7 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "See what's connected, what isn't, and save the transitions you create.",
     group: "vocab",
     route: "/moves?tab=links",
-    premium: false,
     keywords: ["link", "transition", "connection"],
-  },
-  {
-    id: "explore",
-    title: "Explore",
-    description: "Four creative constraint modes to spark movement you'd never plan.",
-    group: "vocab",
-    route: null,
-    premium: true,
-    keywords: ["create", "explore", "constraint", "random"],
-  },
-  {
-    id: "remix",
-    title: "Restore / Remix / Rebuild",
-    description: "Three paths to evolve moves you already have.",
-    group: "vocab",
-    route: null,
-    premium: true,
-    keywords: ["create", "restore", "remix", "rebuild"],
-  },
-  {
-    id: "combine",
-    title: "Combine",
-    description: "Random combos from your library — the stranger, the more you learn.",
-    group: "vocab",
-    route: null,
-    premium: true,
-    keywords: ["create", "combine", "combo"],
-  },
-  {
-    id: "flow",
-    title: "Flow",
-    description: "Ride the music, stop thinking, log what happened.",
-    group: "vocab",
-    route: null,
-    premium: true,
-    keywords: ["create", "flow", "music"],
-  },
-  {
-    id: "switch",
-    title: "Switch",
-    description: "Switch between your categories on the beat, as the app calls them.",
-    group: "vocab",
-    route: null,
-    premium: true,
-    keywords: ["create", "switch", "categories", "beat"],
   },
   {
     id: "battle-plan",
@@ -251,7 +118,6 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Everything you've got, round by round, prelims to finals.",
     group: "battle",
     route: "/battle",
-    premium: false,
     keywords: ["battle", "plan", "rounds", "prelims", "final"],
   },
   {
@@ -260,17 +126,7 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Shape your round's tension: flow, build, hit, peak.",
     group: "battle",
     route: "/battle",
-    premium: false,
     keywords: ["arc", "tension", "peak", "flow", "build"],
-  },
-  {
-    id: "simulator",
-    title: "Competition Simulator",
-    description: "See if you can perform like you would at the jam.",
-    group: "battle",
-    route: null,
-    premium: true,
-    keywords: ["simulate", "competition", "pressure"],
   },
   {
     id: "battle-prep",
@@ -278,7 +134,6 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Count the trainings left before the battle — and plan them strategically.",
     group: "battle",
     route: "/battle?tab=prep",
-    premium: true,
     keywords: ["prep", "battle", "countdown", "task"],
   },
   {
@@ -287,7 +142,6 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Tick your list off round by round, or hide it and trust your body.",
     group: "battle",
     route: "/battle?tab=freestyle",
-    premium: false,
     keywords: ["freestyle", "trust", "round"],
   },
   {
@@ -296,7 +150,6 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Dossiers on the dancers you want to face, spar with and rep with.",
     group: "battle",
     route: "/battle?tab=people",
-    premium: true,
     keywords: ["rival", "breaker", "crew", "sparring", "dossier"],
   },
   {
@@ -305,7 +158,6 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Month, week and day stats — plus a written monthly narrative.",
     group: "reflect",
     route: "/reports",
-    premium: true,
     keywords: ["report", "stats", "month", "narrative"],
   },
   {
@@ -314,7 +166,6 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "No cheerleading. Honest achievements, dated to the day they happened.",
     group: "reflect",
     route: "/book?panel=milestones",
-    premium: true,
     keywords: ["milestone", "achievement", "dated"],
   },
   {
@@ -323,17 +174,7 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "A radar of your breaking identity across five perspectives.",
     group: "reflect",
     route: "/stance",
-    premium: true,
     keywords: ["stance", "radar", "our system", "foundation", "originality", "dynamics"],
-  },
-  {
-    id: "share-cards",
-    title: "Shareable cards",
-    description: "Stance, story and sparring recaps as clean PNGs.",
-    group: "reflect",
-    route: null,
-    premium: true,
-    keywords: ["share", "card", "export", "instagram"],
   },
   {
     id: "history",
@@ -341,7 +182,6 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Archived injuries, goals and notes — restorable.",
     group: "reflect",
     route: "/book?panel=history",
-    premium: false,
     keywords: ["archive", "history", "restore"],
   },
   {
@@ -350,7 +190,6 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Every spar, drill and tabata in one list.",
     group: "reflect",
     route: "/book?panel=sessions",
-    premium: false,
     keywords: ["session", "spar", "drill", "tabata"],
   },
   {
@@ -359,7 +198,6 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Reps counted, dated and remembered per move.",
     group: "train",
     route: "/log/drill",
-    premium: false,
     keywords: ["drill", "reps", "count"],
   },
   {
@@ -368,7 +206,6 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Interval protocol with a body-check snapshot.",
     group: "train",
     route: "/log/tabata",
-    premium: false,
     keywords: ["tabata", "interval", "timer", "conditioning"],
   },
   {
@@ -377,7 +214,6 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Adaptive solo rounds, or 1v1 with a mate.",
     group: "train",
     route: "/log/spar",
-    premium: false,
     keywords: ["spar", "rounds", "partner"],
   },
   {
@@ -386,7 +222,6 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Every move, set, session — and every word you ever wrote.",
     group: "everywhere",
     route: "/search",
-    premium: false,
     keywords: ["search", "textstream", "find"],
   },
   {
@@ -395,7 +230,6 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Light, dark or system, with one accent slot.",
     group: "everywhere",
     route: "/settings",
-    premium: false,
     keywords: ["theme", "dark", "light", "accent", "zoom"],
   },
   {
@@ -404,7 +238,6 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "One JSON file with your whole book, from settings.",
     group: "everywhere",
     route: "/settings",
-    premium: false,
     keywords: ["backup", "export", "import", "json"],
   },
   {
@@ -413,7 +246,6 @@ export const FEATURES: readonly FeatureDef[] = [
     description: "Basement with no signal? The book still works.",
     group: "everywhere",
     route: "/settings",
-    premium: false,
     keywords: ["offline", "sync", "local"],
   },
 ];
@@ -431,26 +263,3 @@ export function featureById(id: string): FeatureDef | undefined {
   return FEATURES.find((feature) => feature.id === id);
 }
 
-export function isPremium(id: string): boolean {
-  return featureById(id)?.premium ?? false;
-}
-
-export function premiumFeatureFor(id: string): PremiumFeature | null {
-  const map: Record<string, PremiumFeature> = {
-    explore: "explore",
-    remix: "remix",
-    combine: "combine",
-    flow: "flow",
-    switch: "flashcards",
-    flashcards: "flashcards",
-    simulator: "simulator",
-    "battle-prep": "battle-prep",
-    rivals: "rivals",
-    reports: "reports",
-    milestones: "reports",
-    stance: "stance",
-    gap: "gap",
-    "share-cards": "simulator",
-  };
-  return map[id] ?? null;
-}

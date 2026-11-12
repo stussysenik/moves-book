@@ -37,7 +37,7 @@ describe("book store", () => {
       "Freezes",
       "Drops",
     ]);
-    expect(book.settings.premium).toBe("trial");
+    expect(book.settings.themeMode).toBe("light");
   });
 
   it("saves a move optimistically and queues exactly one outbox entry", async () => {
@@ -92,6 +92,23 @@ describe("book store", () => {
     const session = store.getSnapshot().sessions[0];
     expect(session?.moveIds).toEqual([]);
     expect(session?.durationMin).toBe(0);
+  });
+
+  it("clamps a future date to today at the write boundary", async () => {
+    const { store } = makeStore();
+    await store.hydrate();
+    const move = store.saveMove(draft({ name: "Future", level: 10 }));
+    const session = store.logSession({
+      kind: "training",
+      date: "2027-01-01",
+      durationMin: 45,
+      note: "",
+      moveIds: [move.id],
+      detail: { type: "plain" },
+    });
+    expect(session.date).toBe("2026-11-11");
+    expect(store.getSnapshot().sessions[0]?.date).toBe("2026-11-11");
+    expect(store.getSnapshot().moves[0]?.lastTrainedAt).toBe("2026-11-11");
   });
 
   it("survives a corrupt document and preserves it for recovery", async () => {

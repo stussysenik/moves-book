@@ -1,10 +1,8 @@
-import { authSpec } from "./auth";
 import { battlePlanSpec } from "./battlePlan";
 import { drillSpec } from "./drill";
 import { freestyleSpec } from "./freestyle";
 import { moveComposerSpec } from "./moveComposer";
 import { onboardingSpec } from "./onboarding";
-import { paywallSpec } from "./paywall";
 import { searchSpec } from "./search";
 import { sessionLogSpec } from "./sessionLog";
 import { sparSpec } from "./spar";
@@ -15,7 +13,6 @@ import type { MachineSpec } from "./spec";
 
 export const MACHINE_CATALOG: readonly MachineSpec[] = [
   onboardingSpec,
-  authSpec,
   moveComposerSpec,
   sessionLogSpec,
   drillSpec,
@@ -26,7 +23,6 @@ export const MACHINE_CATALOG: readonly MachineSpec[] = [
   stanceSpec,
   searchSpec,
   syncSpec,
-  paywallSpec,
 ];
 
 export function machineSpec(id: string): MachineSpec | undefined {
