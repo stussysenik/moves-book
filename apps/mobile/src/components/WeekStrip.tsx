@@ -9,9 +9,22 @@ import {
   weekDays,
   type Book,
   type ISODate,
+  type SessionKind,
 } from "@movesbook/core";
-import { Box, Divider, IconButton, Pressable, Row, Sheet, Text, useTheme } from "@movesbook/design";
-import { useState } from "react";
+import {
+  Box,
+  Divider,
+  HIT,
+  IconButton,
+  Pressable,
+  RADIUS,
+  Row,
+  Sheet,
+  Text,
+  space,
+  useTheme,
+} from "@movesbook/design";
+import { useMemo, useState } from "react";
 import { View } from "react-native";
 
 const KIND_DOT: Record<string, "accent" | "success" | "warning" | "textFaint"> = {
@@ -34,20 +47,24 @@ export function WeekStrip({
 }) {
   const { colors } = useTheme();
   const days = weekDays(selected);
+  const kindByDate = useMemo(() => {
+    const map = new Map<ISODate, SessionKind>();
+    for (const session of book.sessions) map.set(session.date, session.kind);
+    return map;
+  }, [book.sessions]);
 
   return (
     <Row gap="1">
       {days.map((date) => {
-        const dayBook = book.sessions.filter((session) => session.date === date);
-        const kind = dayBook[dayBook.length - 1]?.kind;
+        const kind = kindByDate.get(date);
         const active = date === selected;
         const isToday = date === todayIso;
         return (
           <Pressable key={date} onPress={() => onSelect(date)} accessibilityLabel={dayLabel(date)} style={{ flex: 1 }}>
             <View
               style={{
-                borderRadius: 12,
-                paddingVertical: 10,
+                borderRadius: RADIUS["2xl"],
+                paddingVertical: space("2") + 2,
                 alignItems: "center",
                 gap: 4,
                 backgroundColor: active ? colors.accent : "transparent",
@@ -104,6 +121,7 @@ export function MonthSheet({
     return { year: date.getFullYear(), month: date.getMonth() };
   });
   const cells = monthMatrix(cursor.year, cursor.month);
+  const loggedDates = useMemo(() => new Set(book.sessions.map((session) => session.date)), [book.sessions]);
   const shift = (delta: number) => {
     const date = new Date(cursor.year, cursor.month + delta, 1);
     setCursor({ year: date.getFullYear(), month: date.getMonth() });
@@ -127,9 +145,9 @@ export function MonthSheet({
       </Row>
       <Row wrap>
         {cells.map((cell, index) => {
-          if (!cell) return <View key={`empty-${index}`} style={{ width: `${100 / 7}%`, height: 44 }} />;
+          if (!cell) return <View key={`empty-${index}`} style={{ width: `${100 / 7}%`, height: HIT.min }} />;
           const active = cell === selected;
-          const logged = book.sessions.some((session) => session.date === cell);
+          const logged = loggedDates.has(cell);
           const future = isFuture(cell, todayIso);
           return (
             <Pressable
@@ -143,10 +161,10 @@ export function MonthSheet({
             >
               <View
                 style={{
-                  height: 44,
+                  height: HIT.min,
                   alignItems: "center",
                   justifyContent: "center",
-                  borderRadius: 10,
+                  borderRadius: RADIUS.xl,
                   borderWidth: active ? 1 : 0,
                   borderColor: colors.accent,
                 }}

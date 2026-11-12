@@ -12,6 +12,7 @@ import {
   battlePlanMachine,
   freestyleMachine,
   type BattlePlan,
+  type Move,
   type RoundRole,
 } from "@movesbook/core";
 import {
@@ -44,11 +45,12 @@ import {
   useTheme,
 } from "@movesbook/design";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { AppBar } from "../../src/components/AppBar";
 import { plural } from "../../src/lib/copy";
 import { useMachine } from "../../src/lib/useMachine";
+import { useTicker } from "../../src/lib/useTicker";
 import { useBook } from "../../src/providers/AppProvider";
 
 type BattleTab = "plan" | "prep" | "freestyle" | "people";
@@ -100,7 +102,8 @@ function PlanPanel() {
   const saving = snapshot.matches("saving");
   const failed = snapshot.matches("error");
   const plan = book.plans[0];
-  const moves = book.moves.filter((move) => !move.archived);
+  const moves = useMemo(() => book.moves.filter((move) => !move.archived), [book.moves]);
+  const moveById = useMemo(() => new Map(moves.map((move) => [move.id, move])), [moves]);
 
   useEffect(() => {
     if (plan) {
@@ -134,7 +137,7 @@ function PlanPanel() {
   }
 
   const rounds = snapshot.context.rounds;
-  const readiness = planReadiness(rounds, moves, todayIso);
+  const readiness = useMemo(() => planReadiness(rounds, moves, todayIso), [rounds, moves, todayIso]);
   const activeRound = rounds.find((round) => round.id === snapshot.context.activeRoundId) ?? null;
 
   useEffect(() => {
@@ -271,7 +274,7 @@ function PlanPanel() {
                     <Badge label={arc.feedback.label} tone={arc.feedback.tone === "warn" ? "warning" : "neutral"} />
                   </Row>
                   {entry.items.map((item) => {
-                    const move = moves.find((candidate) => candidate.id === item.moveId);
+                    const move = moveById.get(item.moveId);
                     return (
                       <Row key={item.id} justify="space-between" align="center">
                         <Box flex={1} gap="1">
@@ -280,7 +283,10 @@ function PlanPanel() {
                         </Box>
                         <Row gap="2" align="center">
                           <Badge label={ROLE_LABEL[item.role]} tone="accent" />
-                          <Pressable
+                          <IconButton
+                            icon="close"
+                            size="sm"
+                            label={`Remove ${move?.name ?? "move"}`}
                             onPress={() =>
                               send({
                                 type: "REMOVE_ITEM",
@@ -289,10 +295,7 @@ function PlanPanel() {
                                 itemId: item.id,
                               })
                             }
-                            accessibilityLabel={`Remove ${move?.name ?? "move"}`}
-                          >
-                            <Icon name="close" size={14} tone="textFaint" />
-                          </Pressable>
+                          />
                         </Row>
                       </Row>
                     );
@@ -368,7 +371,7 @@ function PlanPanel() {
 function MovePickerWithRole({ onPick }: { onPick: (moveId: string, role: RoundRole) => void }) {
   const { book, store } = useBook();
   const [role, setRole] = useState<RoundRole>("flow");
-  const moves = book.moves.filter((move) => !move.archived);
+  const moves = useMemo(() => book.moves.filter((move) => !move.archived), [book.moves]);
 
   return (
     <Box gap="3">
@@ -400,7 +403,10 @@ function PrepPanel() {
   const [date, setDate] = useState(todayIso);
   const [location, setLocation] = useState("");
   const [confirmBattle, setConfirmBattle] = useState<string | null>(null);
-  const upcoming = [...book.battles].sort((a, b) => a.date.localeCompare(b.date));
+  const upcoming = useMemo(
+    () => [...book.battles].sort((a, b) => a.date.localeCompare(b.date)),
+    [book.battles],
+  );
   const dateValid = isISODate(date.trim());
 
   return (
@@ -502,7 +508,8 @@ function FreestylePanel() {
   const { colors } = useTheme();
   const [snapshot, send] = useMachine(freestyleMachine);
   const [pickOpen, setPickOpen] = useState(false);
-  const moves = book.moves.filter((move) => !move.archived);
+  const moves = useMemo(() => book.moves.filter((move) => !move.archived), [book.moves]);
+  const moveById = useMemo(() => new Map(moves.map((move) => [move.id, move])), [moves]);
   const running = snapshot.matches("running") || snapshot.matches("trusted");
   const live = running || snapshot.matches("paused");
   const logged = useRef(false);
@@ -510,15 +517,15 @@ function FreestylePanel() {
     snapshot.matches("trusted") ||
     (snapshot.matches("paused") && snapshot.context.trustMode && !snapshot.context.revealed);
 
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => send({ type: "TICK", seconds: 1 }), 1000);
-    return () => clearInterval(id);
-  }, [running, send]);
+  useTicker(running, (seconds) => send({ type: "TICK", seconds }));
 
-  const prepared = snapshot.context.moveIds
-    .map((id) => moves.find((move) => move.id === id))
-    .filter(Boolean);
+  const prepared = useMemo(
+    () =>
+      snapshot.context.moveIds
+        .map((id) => moveById.get(id))
+        .filter((move): move is Move => Boolean(move)),
+    [snapshot.context.moveIds, moveById],
+  );
 
   return (
     <>
@@ -652,8 +659,8 @@ function FreestylePanel() {
             <Divider />
             <Muted>
               {prepared
-                .filter((move) => !snapshot.context.usedMoveIds.includes(move!.id))
-                .map((move) => move!.name)
+                .filter((move) => !snapshot.context.usedMoveIds.includes(move.id))
+                .map((move) => move.name)
                 .join(", ") || "You used everything you prepared."}
             </Muted>
           </Surface>

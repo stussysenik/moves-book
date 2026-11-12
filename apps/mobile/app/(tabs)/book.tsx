@@ -57,7 +57,7 @@ export default function BookScreen() {
     if (params.panel) setOpen(asHubKey(params.panel));
   }, [params.panel]);
 
-  const moves = book.moves.filter((move) => !move.archived);
+  const moves = useMemo(() => book.moves.filter((move) => !move.archived), [book.moves]);
   const report = useMemo(() => monthlyReport(book, todayIso), [book, todayIso]);
   const steady = useMemo(() => consistency(book, todayIso), [book, todayIso]);
   const gap = useMemo(() => gapCandidates(moves, todayIso, 50), [moves, todayIso]);
@@ -139,7 +139,7 @@ export default function BookScreen() {
           }
           onPress={() => setOpen("injuries")}
         />
-        <HubRow icon="clock" title="History" detail="Archived injuries, goals and notes" onPress={() => setOpen("history")} />
+        <HubRow icon="clock" title="History" detail="Archived injuries and moves" onPress={() => setOpen("history")} />
       </Box>
 
       <Gutter size="6" />

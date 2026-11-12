@@ -34,6 +34,7 @@ import {
   useTheme,
 } from "@movesbook/design";
 import { router, useLocalSearchParams } from "expo-router";
+import { dismiss } from "../../src/lib/navigation";
 import { useState } from "react";
 import { View } from "react-native";
 import { useBook } from "../../src/providers/AppProvider";
@@ -52,7 +53,7 @@ export default function MoveDetailScreen() {
     return (
       <Screen>
         <Row justify="space-between" align="center" style={{ height: 48 }}>
-          <IconButton icon="chevron-left" label="Back" onPress={() => router.back()} />
+          <IconButton icon="chevron-left" label="Back" onPress={() => dismiss("/moves")} />
         </Row>
         <Muted>This move is no longer in the book.</Muted>
       </Screen>
@@ -89,7 +90,7 @@ export default function MoveDetailScreen() {
       }
     >
       <Row justify="space-between" align="center" style={{ height: 48 }}>
-        <IconButton icon="chevron-left" label="Back" onPress={() => router.back()} />
+        <IconButton icon="chevron-left" label="Back" onPress={() => dismiss("/moves")} />
         <Row gap="1" align="center">
           <Badge label={move.archived ? "Archived" : stageFor(state.effective)} />
           <IconButton
@@ -156,9 +157,9 @@ export default function MoveDetailScreen() {
                     minHeight: 44,
                     paddingVertical: 8,
                     justifyContent: "center",
-                    borderRadius: 6,
+                    borderRadius: 4,
                     borderWidth: 1,
-                    borderColor: active ? colors.accent : colors.border,
+                    borderColor: active ? colors.accent : colors.borderControl,
                     backgroundColor: reached ? colors.surfaceRaised : "transparent",
                     alignItems: "center",
                   }}
@@ -271,11 +272,14 @@ export default function MoveDetailScreen() {
           <Pressable key={amount} onPress={() => setReps(amount)} accessibilityLabel={`${amount} reps`}>
             <View
               style={{
+                minWidth: 44,
+                minHeight: 44,
                 paddingHorizontal: 14,
-                paddingVertical: 8,
-                borderRadius: 8,
+                justifyContent: "center",
+                alignItems: "center",
+                borderRadius: 4,
                 borderWidth: 1,
-                borderColor: reps === amount ? colors.accent : colors.border,
+                borderColor: reps === amount ? colors.accent : colors.borderControl,
               }}
             >
               <Text variant="label" color={reps === amount ? "text" : "textMuted"}>{amount}</Text>
@@ -296,7 +300,7 @@ export default function MoveDetailScreen() {
       onConfirm={() => {
         setConfirmArchive(false);
         store.archiveMove(move.id, true);
-        router.back();
+        dismiss("/moves");
       }}
     />
     <ConfirmDialog

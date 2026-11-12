@@ -69,6 +69,7 @@ export default function HomeScreen() {
   const injuries = book.injuries.filter((injury) => injury.archivedAt === null);
   const pinnedNote = book.notes.find((note) => note.pinned);
   const date = fromISODate(selected);
+  const future = selected > todayIso;
 
   return (
     <Screen bottomInset={false} footer={null}>
@@ -90,21 +91,23 @@ export default function HomeScreen() {
 
       <Gutter size="4" />
       <Surface
-        rail="accent"
+        rail={future ? "borderStrong" : "accent"}
         p="4"
         gap="2"
-        onPress={() =>
-          router.push({ pathname: "/log/training", params: { date: selected } })
+        onPress={
+          future
+            ? undefined
+            : () => router.push({ pathname: "/log/training", params: { date: selected } })
         }
       >
         <Row justify="space-between" align="center">
-          <Text variant="micro" color="accent">
-            {selected === todayIso ? "Today" : "Selected day"} · {dayLabel(selected)}
+          <Text variant="micro" color={future ? "textMuted" : "accent"}>
+            {future ? "Ahead" : selected === todayIso ? "Today" : "Selected day"} · {dayLabel(selected)}
           </Text>
-          <Icon name="next" size={16} tone="textFaint" />
+          {future ? null : <Icon name="next" size={16} tone="textFaint" />}
         </Row>
-        <Heading>{selected === todayIso ? "Log today" : "Log this day"}</Heading>
-        <Muted>Training, a battle, conditioning or rest</Muted>
+        <Heading>{future ? "Not yet" : selected === todayIso ? "Log today" : "Log this day"}</Heading>
+        <Muted>{future ? "A day is logged after it happens." : "Training, a battle, conditioning or rest"}</Muted>
       </Surface>
 
       {activeMoves.length === 0 ? (
@@ -244,20 +247,30 @@ export default function HomeScreen() {
                       <Pressable
                         onPress={() => store.toggleHabit(habit.id, selected)}
                         accessibilityLabel={`Toggle ${habit.name}`}
+                        disabled={future}
                       >
                         <View
                           style={{
-                            width: 26,
-                            height: 26,
-                            borderRadius: 8,
-                            borderWidth: 1,
-                            borderColor: done ? colors.accent : colors.borderStrong,
-                            backgroundColor: done ? colors.accent : "transparent",
+                            width: 44,
+                            height: 44,
                             alignItems: "center",
                             justifyContent: "center",
                           }}
                         >
-                          {done ? <Icon name="check" size={14} tone="accentText" /> : null}
+                          <View
+                            style={{
+                              width: 26,
+                              height: 26,
+                              borderRadius: 8,
+                              borderWidth: 1,
+                              borderColor: done ? colors.accent : colors.borderControl,
+                              backgroundColor: done ? colors.accent : "transparent",
+                              alignItems: "center",
+                              justifyContent: "center",
+                            }}
+                          >
+                            {done ? <Icon name="check" size={14} tone="accentText" /> : null}
+                          </View>
                         </View>
                       </Pressable>
                     </Row>

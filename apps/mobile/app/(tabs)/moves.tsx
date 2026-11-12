@@ -35,7 +35,7 @@ import {
   useTheme,
 } from "@movesbook/design";
 import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { AppBar } from "../../src/components/AppBar";
 import { plural } from "../../src/lib/copy";
@@ -70,9 +70,18 @@ export default function MovesScreen() {
 
   const todayIso = store.today;
   const activeMoves = useMemo(() => book.moves.filter((move) => !move.archived), [book.moves]);
-  const distribution = useMemo(
-    () => masteryDistribution(activeMoves, (move) => decayState(move, todayIso).effective),
+  // One decay pass per move; sorting and the distribution read the same map.
+  const effectiveById = useMemo(
+    () => new Map(activeMoves.map((move) => [move.id, decayState(move, todayIso).effective])),
     [activeMoves, todayIso],
+  );
+  const categoryNameById = useMemo(
+    () => new Map(book.categories.map((entry) => [entry.id, entry.name])),
+    [book.categories],
+  );
+  const distribution = useMemo(
+    () => masteryDistribution(activeMoves, (move) => effectiveById.get(move.id) ?? 0),
+    [activeMoves, effectiveById],
   );
 
   const filtered = useMemo(() => {
@@ -83,21 +92,18 @@ export default function MovesScreen() {
       return matchesQuery && matchesCategory;
     });
     const sorted = [...list];
+    const effective = (move: Move) => effectiveById.get(move.id) ?? 0;
     if (sort === "level") {
-      sorted.sort((a, b) => decayState(b, todayIso).effective - decayState(a, todayIso).effective);
+      sorted.sort((a, b) => effective(b) - effective(a));
     } else if (sort === "name") {
       sorted.sort((a, b) => a.name.localeCompare(b.name));
     } else if (sort === "stage") {
-      sorted.sort(
-        (a, b) =>
-          stageIndex(decayState(b, todayIso).effective) -
-          stageIndex(decayState(a, todayIso).effective),
-      );
+      sorted.sort((a, b) => stageIndex(effective(b)) - stageIndex(effective(a)));
     } else {
       sorted.sort((a, b) => (b.lastTrainedAt ?? "").localeCompare(a.lastTrainedAt ?? ""));
     }
     return sorted;
-  }, [activeMoves, query, category, sort, todayIso]);
+  }, [activeMoves, query, category, sort, effectiveById]);
 
   return (
     <Screen bottomInset={false}>
@@ -133,17 +139,17 @@ export default function MovesScreen() {
                 {distribution.owned} owned · {distribution.solidOrBetter} solid or better
               </Muted>
             </Row>
-            <Row gap="0" align="flex-end" style={{ height: 34 }}>
+            <Row gap="0" align="flex-end" style={{ height: 44 }}>
               {distribution.buckets.map((bucket) => (
                 <Pressable
                   key={bucket.stage}
                   onPress={() => setSort("stage")}
                   accessibilityLabel={`${bucket.stage}: ${bucket.count}`}
-                  style={{ flex: 1 }}
+                  style={{ flex: 1, height: 44, justifyContent: "flex-end" }}
                 >
                   <View
                     style={{
-                      height: Math.max(3, (bucket.count / Math.max(1, distribution.total)) * 32),
+                      height: Math.max(3, (bucket.count / Math.max(1, distribution.total)) * 40),
                       backgroundColor: bucket.count > 0 ? colors.accent : colors.surfaceRaised,
                       marginHorizontal: 1,
                       borderRadius: 2,
@@ -200,7 +206,12 @@ export default function MovesScreen() {
           ) : (
             <Box gap="2">
               {filtered.map((move) => (
-                <MoveRow key={move.id} move={move} book={book} todayIso={todayIso} />
+                <MoveRow
+                  key={move.id}
+                  move={move}
+                  todayIso={todayIso}
+                  categoryName={categoryNameById.get(move.categoryId)}
+                />
               ))}
             </Box>
           )}
@@ -368,7 +379,7 @@ export default function MovesScreen() {
                       height: 24,
                       borderRadius: 6,
                       borderWidth: 1,
-                      borderColor: picked ? colors.accent : colors.border,
+                      borderColor: picked ? colors.accent : colors.borderControl,
                       alignItems: "center",
                       justifyContent: "center",
                     }}
@@ -400,9 +411,16 @@ export default function MovesScreen() {
   );
 }
 
-function MoveRow({ move, book, todayIso }: { move: Move; book: Book; todayIso: string }) {
+const MoveRow = memo(function MoveRow({
+  move,
+  todayIso,
+  categoryName,
+}: {
+  move: Move;
+  todayIso: string;
+  categoryName: string | undefined;
+}) {
   const state = decayState(move, todayIso);
-  const category = book.categories.find((candidate) => candidate.id === move.categoryId);
   return (
     <Pressable onPress={() => router.push(`/move/${move.id}`)} accessibilityLabel={move.name}>
       <Surface p="3" gap="2">
@@ -413,7 +431,7 @@ function MoveRow({ move, book, todayIso }: { move: Move; book: Book; todayIso: s
               <Badge label={ORIGIN_LABEL[move.origin]} />
             </Row>
             <Muted>
-              {category?.name ?? "Move"} · {state.stage} · {state.daysSinceTrained === 0 ? "today" : `${state.daysSinceTrained}d ago`}
+              {categoryName ?? "Move"} · {state.stage} · {state.daysSinceTrained === 0 ? "today" : `${state.daysSinceTrained}d ago`}
               {state.lost > 0 ? ` · −${state.lost}` : ""}
             </Muted>
           </Box>
@@ -426,10 +444,21 @@ function MoveRow({ move, book, todayIso }: { move: Move; book: Book; todayIso: s
       </Surface>
     </Pressable>
   );
-}
+});
 
 function LinksPanel({ book, todayIso }: { book: Book; todayIso: string }) {
-  const roots = book.moves.filter((move) => !move.parentId && !move.archived);
+  const { roots, childrenByParent } = useMemo(() => {
+    const roots: Move[] = [];
+    const childrenByParent = new Map<string, Move[]>();
+    for (const move of book.moves) {
+      if (!move.archived && !move.parentId) roots.push(move);
+      if (!move.parentId) continue;
+      const siblings = childrenByParent.get(move.parentId);
+      if (siblings) siblings.push(move);
+      else childrenByParent.set(move.parentId, [move]);
+    }
+    return { roots, childrenByParent };
+  }, [book.moves]);
   const children = book.moves.filter((move) => move.parentId);
 
   return (
@@ -448,7 +477,13 @@ function LinksPanel({ book, todayIso }: { book: Book; todayIso: string }) {
       ) : (
         <Box gap="3">
           {roots.map((root) => (
-            <LineageNode key={root.id} move={root} book={book} depth={0} todayIso={todayIso} />
+            <LineageNode
+              key={root.id}
+              move={root}
+              childrenByParent={childrenByParent}
+              depth={0}
+              todayIso={todayIso}
+            />
           ))}
         </Box>
       )}
@@ -458,23 +493,27 @@ function LinksPanel({ book, todayIso }: { book: Book; todayIso: string }) {
 
 function LineageNode({
   move,
-  book,
+  childrenByParent,
   depth,
   todayIso,
 }: {
   move: Move;
-  book: Book;
+  childrenByParent: Map<string, Move[]>;
   depth: number;
   todayIso: string;
 }) {
-  const children = book.moves.filter((candidate) => candidate.parentId === move.id);
+  const children = childrenByParent.get(move.id) ?? [];
   const state = decayState(move, todayIso);
   return (
     <Box gap="2" style={{ marginLeft: depth * 16 }}>
       <Row gap="2" align="center">
         <View style={{ width: 3, height: 28, backgroundColor: "transparent" }} />
         <Divider />
-        <Pressable onPress={() => router.push(`/move/${move.id}`)} accessibilityLabel={move.name}>
+        <Pressable
+          onPress={() => router.push(`/move/${move.id}`)}
+          accessibilityLabel={move.name}
+          style={{ minHeight: 44, justifyContent: "center" }}
+        >
           <Row gap="2" align="center">
             <Body>{move.name}</Body>
             <Badge label={`${Math.round(state.effective)}`} />
@@ -483,7 +522,13 @@ function LineageNode({
         </Pressable>
       </Row>
       {children.map((child) => (
-        <LineageNode key={child.id} move={child} book={book} depth={depth + 1} todayIso={todayIso} />
+        <LineageNode
+          key={child.id}
+          move={child}
+          childrenByParent={childrenByParent}
+          depth={depth + 1}
+          todayIso={todayIso}
+        />
       ))}
     </Box>
   );

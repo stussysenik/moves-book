@@ -21,6 +21,7 @@ import {
   Text,
 } from "@movesbook/design";
 import { router, useLocalSearchParams } from "expo-router";
+import { dismiss } from "../../src/lib/navigation";
 import { useEffect, useRef } from "react";
 import { useMachine } from "../../src/lib/useMachine";
 import { useBook } from "../../src/providers/AppProvider";
@@ -51,6 +52,9 @@ export default function MoveComposerScreen() {
   const saving = snapshot.matches("saving");
   const failed = snapshot.matches("error");
 
+  const lineageOptions = book.moves
+    .filter((move) => !move.archived && move.id !== editing?.id)
+    .sort((a, b) => a.name.localeCompare(b.name));
   const otherNames = book.moves
     .filter((move) => !move.archived && move.id !== editing?.id)
     .map((move) => move.name.trim().toLowerCase());
@@ -100,14 +104,14 @@ export default function MoveComposerScreen() {
   }, [saving, draft, editing?.id, store, send]);
 
   useEffect(() => {
-    if (snapshot.matches("saved")) router.back();
+    if (snapshot.matches("saved")) dismiss("/moves");
   }, [snapshot]);
 
   return (
     <Screen
       footer={
         <Row gap="2">
-          <Button label="Cancel" variant="secondary" style={{ flex: 1 }} onPress={() => router.back()} />
+          <Button label="Cancel" variant="secondary" style={{ flex: 1 }} onPress={() => dismiss("/moves")} />
           <Button
             label={saving ? "Saving…" : failed ? "Try again" : editing ? "Save changes" : "Save move"}
             style={{ flex: 2 }}
@@ -122,7 +126,7 @@ export default function MoveComposerScreen() {
     >
       <Row justify="space-between" align="center" style={{ minHeight: 48 }}>
         <Heading>{editing ? "Edit move" : "New move"}</Heading>
-        <IconButton icon="close" label="Close" onPress={() => router.back()} />
+        <IconButton icon="close" label="Close" onPress={() => dismiss("/moves")} />
       </Row>
       <Muted>
         {editing
@@ -173,6 +177,27 @@ export default function MoveComposerScreen() {
           />
         ))}
       </Row>
+
+      <Gutter size="4" />
+      <Label>Based on (optional)</Label>
+      <Gutter size="2" />
+      <Row gap="2" wrap>
+        <Chip
+          label="None"
+          active={draft.parentId === null}
+          onPress={() => send({ type: "PATCH", patch: { parentId: null } })}
+        />
+        {lineageOptions.map((move) => (
+          <Chip
+            key={move.id}
+            label={move.name}
+            active={draft.parentId === move.id}
+            onPress={() => send({ type: "PATCH", patch: { parentId: move.id } })}
+          />
+        ))}
+      </Row>
+      <Gutter size="1" />
+      <Muted>A version keeps its foundation; a creation can stand alone.</Muted>
 
       <Gutter size="4" />
       <Label>Direction</Label>
