@@ -21,7 +21,7 @@ Unverified everywhere: native iOS/Android builds, physical devices, 200% text sc
 - Two-tone wordmark restored to the locked Color study 02 recipe; the reference's heavy display mark is the one intentional divergence (study wins over capture).
 - Helper line and empty-state copy name what Home does (ADR-006): "Training, a battle or rest for the day."
 - Logged kinds are shape-coded, never hue alone: training filled circle, conditioning diamond, battle filled square, rest hollow circle, notes hollow square.
-- Owner review gate still open (task 5.7).
+- Owner passed the review gate on 2026-11-12 (task 5.7, ADR-011).
 
 ### Moves — Vocabulary empty (IMG_4347, duplicate capture IMG_4353)
 

@@ -50,7 +50,8 @@
 - [x] 5.5 Verify Home at 200% text size and at 320pt without clipping; keep the primary action reachable
   - Note (2026-11-12): 320pt verified by capture. 200% text scaling is not verifiable in the web export (RN Web px units); recorded as unverified
 - [x] 5.6 Capture 393pt light and dark and compare against the reference; fix weight, scale, rhythm and contrast findings
-- [ ] 5.7 Owner review gate: record the approval and any vetoes in `docs/remix/decisions.md`; do not fan out before this passes
+- [x] 5.7 Owner review gate: record the approval and any vetoes in `docs/remix/decisions.md`; do not fan out before this passes
+  - Note (2026-11-12): **passed.** Owner: "Yes pass" (against `screenshots/IMG_4348.PNG` vs. `docs/remix/shots/after/home-light.png`). Approval and the five covered decisions recorded in ADR-011. Parity row 4 flipped to `match`.
 - [x] 5.8 Commit as `feat(home): rebuild Home as the Fluent 2 parity proof`
 
 ## 6. Moves and move detail

@@ -102,3 +102,13 @@ Append-only. Each entry records the decision and the reason; the how lives in `d
 **Why.** The 26-file reference is the scope contract and the comparison that proves the rebuild is the same product, executed better. Without a standing artifact, parity is asserted, not shown — and the owner's taste gate (task 5.7 and the Create review) has nothing to look at.
 
 **Consequence.** Every screen slice now includes: capture → parity row update → before/after row → ledger note. The file states plainly that visual language changed; the IA did not.
+
+## ADR-011 — Home passes the owner review gate
+
+**Date:** 2026-11-12
+
+**Decision.** The owner passed the Home review gate against `screenshots/IMG_4348.PNG` (task 5.7): "Yes pass." The approval covers the five flagged decisions: sentence-case microcopy instead of the reference's all-caps display caps; ADR-006 copy ("Training, a battle or rest for the day."); the two-tone wordmark in the Color study 02 recipe; shape-coded kind marks, never hue alone; the month sheet as the shared destination of the month title and the row's ellipsis action.
+
+**Why.** The gate was the fan-out blocker for phases 6–12; the only comparison it could be based on — reference capture vs. rebuilt capture at 393pt, both modes — had been posted for review.
+
+**Consequence.** Parity row 4 flips to `match`. Phases 6–12 fan out in order. The reference's visual language remains the explicitly rejected alternative: this rebuild is the same product executed better, not a reskin of the reference's styling choices.
