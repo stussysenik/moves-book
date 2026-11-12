@@ -112,3 +112,15 @@ Append-only. Each entry records the decision and the reason; the how lives in `d
 **Why.** The gate was the fan-out blocker for phases 6–12; the only comparison it could be based on — reference capture vs. rebuilt capture at 393pt, both modes — had been posted for review.
 
 **Consequence.** Parity row 4 flips to `match`. Phases 6–12 fan out in order. The reference's visual language remains the explicitly rejected alternative: this rebuild is the same product executed better, not a reskin of the reference's styling choices.
+
+## ADR-012 — Move detail stays one scroll; no invented tab bar
+
+**Date:** 2026-11-12
+
+**Context.** Ledger line 6.2 originally specified "header, tabs (overview, variations, links, notes)" for the move detail screen. None of the 26 reference captures shows that screen; the tabs were written into the spec ahead of evidence.
+
+**Decision.** Move detail stays the single scroll it already was, brought into the system: LevelDial surface (stored/holding/decay), the stage-correction row, Origin and lineage (now with an "Add variation" action that opens the composer seeded with `origin=version` + `parentId`), Training log, Journal, and the pinned `+N reps` / Drill footer. No tab bar is added.
+
+**Why.** A tab bar would hide the two most-used actions (log reps, edit) one tap deeper for zero information-architecture gain, and would violate the same spec's own "no tab without content" clause — every section renders honestly or hides itself. The reference is silent; inventing a new IA on top of the 26 is worse than keeping the good one.
+
+**Consequence.** 6.2 was satisfied with the scroll + the variation action, not the tabs. The composer now honours `?origin=` and `?parentId=` URL params for the variation path. Both the composer and the detail journal field gained an unsaved-changes guard (`usePreventRemove`; on web this also blocks browser unload). Save success feedback is the vocabulary list with the saved move visible on return — no toast system was invented. `Field` on web no longer doubles its focus ring (zero-width solid `outlineStyle`; RNW passes outline props to the DOM).

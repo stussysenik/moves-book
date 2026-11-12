@@ -63,6 +63,22 @@ Unverified everywhere: native iOS/Android builds, physical devices, 200% text sc
 - Cards open real capability or say so: **Combine** is live (spins two distinct moves from the actual library, re-rolls on demand — a lens, not content); **Restore/Remix/Rebuild** opens the composer with the three real move origins; **Explore, Flow, Switch** carry "Not built yet" badges instead of dead or fake flows (ADR-009).
 - Reference order, rails and copy preserved; sentence case, semantic icons, hairline depth.
 
+### Moves — Move detail (no reference capture — implied flow)
+
+<table><tr><th>Before (this build, same skeleton)</th><th>After</th></tr><tr><td>LevelDial surface; no way to create a variation from the screen; back button silently discarded a typed journal note; archive used a trash glyph.</td><td><img src="shots/after/move-detail-light.png" width="280" alt="Rebuilt Move detail"></td></tr></table>
+
+- "Add variation" action in the Origin and lineage section opens the composer seeded with `origin=version` + `parentId` — the lineage path is finally reachable from the move itself.
+- The journal field now blocks an accidental back-navigation with a "Discard journal entry?" prompt; the archive control uses an honest glyph instead of a trash can.
+- Stage chips, dial, decay line and lineage rows unchanged — they were already the system. No reference capture exists for this screen; the IA is this build's own (ADR-012).
+
+### Moves — Move new/edit (no reference capture — implied flow)
+
+<table><tr><th>Before (this build, same screen)</th><th>After</th></tr><tr><td>Composer worked but the Name field doubled its focus ring on web; back button discarded a typed draft with no warning; save error was plain danger text; no variation seeding.</td><td><img src="shots/after/move-new-light.png" width="280" alt="Rebuilt Move composer"></td></tr></table>
+
+- Unsaved-changes guard via `usePreventRemove` on both composer and the detail journal: back button, Close, and browser reload all ask first. Save wins, per the screenshots-era single-flight composer machine.
+- The Field web focus ring no longer doubles (zero-width solid outline; the Field's own border is the indicator).
+- Success feedback is the vocabulary list with the saved row visible — no invented toast.
+
 ## Not yet rebuilt
 
 Battle (Plan/Prep/Freestyle/Breakers), Book (My Book/Stance/Sessions), Reports, Search, Settings, Profile, Onboarding, Stance, log sheets. Rows 1–2, 5–8, 14–26 of the parity matrix hold the contract for each. This file gains their rows as they land; nothing is marked before a capture exists.

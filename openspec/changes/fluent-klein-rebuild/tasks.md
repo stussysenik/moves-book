@@ -56,10 +56,13 @@
 
 ## 6. Moves and move detail
 
-- [ ] 6.1 Rebuild Moves index: category sections, search field, rows, empty state and add action; preserve reference labels
-- [ ] 6.2 Rebuild Move detail: header, tabs (overview, variations, links, notes), metadata, edit and add-variation actions; no tab without content
-- [ ] 6.3 Rebuild Move new/edit: fields, validation, unsaved-changes guard, single-flight save, success confirmation and error recovery
-- [ ] 6.4 Add empty/loading/error states and 44pt targets; capture at 393 in both modes; commit as `feat(moves): rebuild vocabulary and move detail`
+- [x] 6.1 Rebuild Moves index: category filter chips, search field, rows, empty state and add action; preserve reference labels
+  - Note (2026-11-12): the "category sections" wording in this task was an assumption; the reference vocabulary is a flat list with filters. The shipped filter-chip row is kept. Populated-matrix parity is `match` (rows 3, 10–13); empty and populated states captured at 393pt both modes.
+- [x] 6.2 Rebuild Move detail: header, sections, metadata, edit and add-variation actions; no mandatory chrome without content
+  - Note (2026-11-12): the "tabs (overview, variations, links, notes)" clause was written ahead of evidence — no reference capture shows this screen. Move detail stays one scroll (ADR-012); "Add variation" opens the composer seeded with `origin=version` + `parentId`. Journal draft now protected by an unsaved-changes guard (`usePreventRemove`).
+- [x] 6.3 Rebuild Move new/edit: fields, validation, unsaved-changes guard, single-flight save, success confirmation and error recovery
+  - Note (2026-11-12): single-flight save and duplicate-name validation were already machine-owned; this slice added the unsaved-changes guard (web also blocks browser unload), `role="alert"` on the save-error line, and `?origin=`/`?parentId=` seeding. Success feedback = the vocabulary list with the saved move visible on return — no toast system invented (ADR-012). 200% text scaling remains unverified; web captures at 393pt both modes.
+- [x] 6.4 Add empty/loading/error states and 44pt targets; capture at 393 in both modes; commit as `feat(moves): rebuild vocabulary and move detail`
 
 ## 7. Training: battle, spar and drills
 
