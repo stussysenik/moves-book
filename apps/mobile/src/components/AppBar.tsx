@@ -1,17 +1,18 @@
 import { IconButton, Row, space, Text, useTheme } from "@movesbook/design";
 import { router } from "expo-router";
-import { View } from "react-native";
+import { Text as RNText, View } from "react-native";
 
 /**
  * The wordmark is a design object: the brand half carries the colour, the
- * product half stays in text. It is the only place two tones meet.
+ * product half stays in text. Nested RN <Text> inherits the role (family,
+ * size, weight, line height, tracking), so both halves measure identically;
+ * our own Text children would reset to their own variant.
  */
 export function Wordmark() {
   const { colors } = useTheme();
   return (
-    <Text variant="wordmark" style={{ color: colors.text }} accessibilityLabel="MovesBook">
-      <Text style={{ color: colors.wordmark }}>MOVES</Text>
-      BOOK
+    <Text variant="wordmark" color="text" accessibilityLabel="MovesBook">
+      <RNText style={{ color: colors.wordmark }}>MOVES</RNText>BOOK
     </Text>
   );
 }
