@@ -41,7 +41,7 @@
 
 ## 5. Home — the visual proof
 
-- [ ] 5.1 Rebuild Home to the reference skeleton: wordmark row with search/profile/settings, month title plus inline month grid, log-today card, selected-day block, five-destination tab bar with centre add
+- [ ] 5.1 Rebuild Home to the reference skeleton: wordmark row with search/profile/settings, month title that opens the month sheet, seven-day strip, log-today card, selected-day block, five-destination tab bar with centre add
 - [ ] 5.2 Wire the log-today card and centre add to the log location sheet: training, battle, conditioning, rest; save returns to Home with the date reflected
 - [ ] 5.3 Implement Home states: no session, session logged, empty month, saving, save error, offline pending
 - [ ] 5.4 Make calendar cells 44×44pt with a 26pt visible circle; announce date, selected and logged to assistive tech; mark logged days with a non-colour cue

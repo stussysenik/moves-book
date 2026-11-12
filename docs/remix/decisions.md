@@ -1,0 +1,55 @@
+# Remix decisions
+
+Append-only. Each entry records the decision and the reason; the how lives in `design.md`, the numbers live in `tokens.md`, and the progress lives in the change ledger. Do not rewrite an entry after it lands — add a later entry instead.
+
+## ADR-001 — Klein Graphite palette
+
+**Date:** 2026-11-12
+
+**Decision.** Light is paper and zinc, dark is graphite, IKB is the single brand, depth comes from hairlines and surface steps, and shadows are removed. The two light values are `textFaint #6B6B73` and `borderControl #8A8A8F`.
+
+**Why.** The first contrast pass found the study's zinc-500 `#71717A` at 4.40:1 and control `#8E8E93` at 2.97:1 against the raised surface `#F4F4F5`, both below floor. The replacements are 4.81:1 and 3.13:1 and are visually negligible. The locked values remain valid on white, but controls and metadata can sit on raised panels.
+
+**Consequence.** `colors.html`, `design.md`, and `tokens.md` carry the corrected values. The wordmark exception (`#2F55E8` on graphite, 3.40:1) stands unless owner review rejects it; fallback is `#4B6BFF`.
+
+## ADR-002 — Accountless entry
+
+**Date:** 2026-11-12
+
+**Decision.** The reference account gate (IMG_4346) becomes `welcome`: wordmark, promise, device-local note, one primary action that continues to onboarding. No provider, email or password control renders.
+
+**Why.** MovesBook has no account backend and its product promise is local-first. Buttons that cannot complete are dead ends, and the reference screen is a gate the product cannot honour. The skeleton and the flow are preserved; the fake controls are not.
+
+**Consequence.** The `screen-parity` spec carries an "Accountless entry" requirement. The `profile` account row becomes the local-first statement.
+
+## ADR-003 — Home is strip plus month sheet
+
+**Date:** 2026-11-12
+
+**Decision.** The reference Home is a month title, a seven-day strip, and a month sheet opened from the title (IMG_4348, IMG_4369). It is not an inline month grid.
+
+**Why.** The screenshots are the scope contract and they show the strip-plus-sheet model. The earlier assumption was corrected in `design.md`, the `screen-parity` spec, and task 5.1.
+
+**Consequence.** The current composition is closer than first assumed; the real divergence is the extra modules (28-day stat line, injury card, today's log, weekly report), which are removed.
+
+## ADR-004 — One brand, schema v3
+
+**Date:** 2026-11-12
+
+**Decision.** `Settings.accent`, `AccentId`, `ACCENTS` and the Settings accent picker are removed. `SCHEMA_VERSION` becomes 3. The migration drops `accent`, fills the defaults, preserves every session, move, note and date, and is idempotent.
+
+**Why.** A single brand is a product decision, not a preference. Keeping the key keeps dead branching and a false choice in Settings.
+
+**Consequence.** Old books migrate silently. The old build ignores the removed key, so rollback is safe. The design system loses its accent argument.
+
+## ADR-005 — Reports is not a fifth Book tab
+
+**Date:** 2026-11-12
+
+**Status:** open.
+
+**Decision.** Reports is not one of the 26 captures. It may remain as a detail under Sessions if it fits the reference's Book structure; it must not become a fifth Book tab or a top-level destination.
+
+**Why.** The closed inventory is the anti-drift contract. A visible extra surface would add a module the reference does not show.
+
+**Consequence.** If it cannot fit Sessions, it is removed from the visible surface rather than shipped as an extra.

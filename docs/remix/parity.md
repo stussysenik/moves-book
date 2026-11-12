@@ -1,0 +1,118 @@
+# Fluent rebuild parity matrix
+
+The 26 files in `screenshots/` are the scope contract. This matrix maps each capture to the route or view that owns it, records what the current build does, and states what the rebuild must preserve or deliberately change. A screen may not be marked done while its row says `missing`, and every `divergent` row must name why.
+
+- **Source of truth:** `screenshots/IMG_4345.PNG`–`IMG_4370.PNG`, captured at 393×852pt (1179×2556 @3x).
+- **Status:** `match` = structure and content present; `divergent` = same destination, but structure, copy or states differ; `missing` = no route or view exists.
+- **Rules:** same sections in the same order, same fields and labels, same primary action, same navigation destination. Visual language changes; structure does not. New copy is allowed only for states the reference does not show.
+- **Owner:** update this file in the same commit as the screen it describes.
+
+## 1. Screen inventory
+
+| # | File | Screen / view | Route | Reference structure | States to cover | Current | Note |
+|---|---|---|---|---|---|---|---|
+| 1 | IMG_4345 | Onboarding — birth month/year | `onboarding` step 1 | Centred question, Month select, Year select, privacy paragraph, collapsible "Why do you need this?", Continue | empty, valid, invalid, expanded, collapsed, busy | divergent | Current build uses one ISO date field and adds identity/ready steps. Replace with the two selects and the explainer; keep the existing optional/skip behaviour. |
+| 2 | IMG_4346 | Account gate | `welcome` (new) | Wordmark, promise, local-data line, provider buttons, email/password, sign in, sign up, terms, "Continue without account" | first run, returning | missing | Deliberate divergence: no account backend. Build the accountless welcome (wordmark, promise, device-local note, one primary action) that continues to onboarding. No fake provider or password control. |
+| 3 | IMG_4347 | Moves — Vocabulary empty | `moves` tab `vocabulary` | Wordmark row with search/profile/settings, five sub-tabs, empty icon, "Start your vocabulary", copy, "Add your first move", tab bar | empty, populated, no results, loading, error | divergent | Current label is Library and zero-move state still shows mastery, filters and a stats card. Strip the modules; show the reference empty state. |
+| 4 | IMG_4348 | Home | `index` | Wordmark row, month title (opens sheet), seven-day strip, helper line, log-today card, selected-day block, five-destination tab bar | no session, logged, selected today/other day, saving, save error, offline | divergent | Skeleton is right; current build adds a 28-day stat line, injury card, today's log and weekly report. Remove them. Keep the reference's "Add your daily habits…" line and "Your day starts here" empty block. |
+| 5 | IMG_4349 | Log Today — Training | `log/training` sheet | Log Today + date chip + close, four kind tabs, "How did you arrive?", "What I worked on" +, two textareas, session-type select, HH:MM duration, location, media row, Cancel/Save | empty, required error, saving, save error, offline, saved, disabled save | divergent | Current form is a duration stepper plus a moves-touched list. Rebuild to the reference fields; keep single-flight save. |
+| 6 | IMG_4350 | Log Today — Battle | `log/battle` sheet | Event, date, location, format, judges, rounds, more details, battle thoughts, "Create prep plan", "Add to Home", Cancel/Save | empty, required error, saving, save error, saved | divergent | Current generic log has no battle fields. Add the battle form; do not invent a new plan model. |
+| 7 | IMG_4351 | Log Today — Conditioning | `log/conditioning` sheet | Session name*, duration, stamina/strength/mobility accordions, today's note, media, "Add to Home", Cancel/Save | empty, required error, saving, save error, saved | divergent | Replace the generic form. Required session name must block save with a field-level message. |
+| 8 | IMG_4352 | Log Today — Rest | `log/rest` sheet | "Log new injury", rest-type chips, today's note, sleep hours/quality, "What's sore today", media, "Add to Home", Cancel/Save | empty, required error, saving, save error, saved | divergent | Rest type is required. Sleep quality uses three labelled options, not a colour-only state. |
+| 9 | IMG_4353 | Moves — Vocabulary empty (duplicate) | `moves` tab `vocabulary` | Same as IMG_4347; different file capture | see row 3 | divergent | Duplicate capture. The target is row 3; do not build twice. |
+| 10 | IMG_4354 | Moves — Sets empty | `moves` tab `sets` | Empty icon, "Build your first set", copy, "Add move", tab bar | empty, populated, loading, error | divergent | Sets panel exists but uses a different empty state. Match the copy and action. |
+| 11 | IMG_4355 | Moves — Drill | `moves` tab `drill` | Three cards: Drill (blue rail), Tabata (gold rail), Grind (green rail), each with description | default, pressed, disabled | divergent | Current Drill panel mixes timers with "Train from anywhere". Make the three-card index the first view; each card opens its flow. |
+| 12 | IMG_4356 | Moves — Links | `moves` tab `links` | "Your move → Next move" diagram, statement, copy, "Links open at 2 moves", 0 of 2 progress, "+ Add move" | zero links, one move, two moves, ready | divergent | Current Links panel is a list without the diagram or threshold explanation. Add both; the threshold is derived, not stored. |
+| 13 | IMG_4357 | Moves — Create | `moves` tab `create` | Five cards: Explore, Restore/Remix/Rebuild, Combine, Flow, Switch, each with a coloured rail and description | default, pressed | missing | The Create tab does not exist. Add it as the fifth sub-tab, in the reference order. The cards are entry points, not new machines until a flow is opened. |
+| 14 | IMG_4358 | Battle — Plan round detail | `battle` tab `plan` → round sheet | Plan/Prep/Freestyle/Breakers tabs, back + round name + share + close, editable name, numbered entries, edit/remove, "+ Add entry", "Save round" | empty round, populated, editing, saving, error | divergent | Current round sheet exists but lacks the reference header, share action and entry numbering. Keep the plan machine; adapt the surface. |
+| 15 | IMG_4359 | Battle — Prep empty | `battle` tab `prep` | Intro line, empty icon, "Get ready for a battle", copy, "New plan", tab bar | empty, populated, loading, error | divergent | Current Prep panel is a different empty state. Match the copy and primary action. |
+| 16 | IMG_4360 | Battle — Freestyle empty | `battle` tab `freestyle` | Intro line, Replay Cam card, empty icon, "Build your freestyle list", copy, "Add move" | empty, list started, ready | divergent | Current Freestyle panel has a list form. Keep the data; restore the Replay Cam card and the reference empty hierarchy. |
+| 17 | IMG_4361 | Battle — Breakers | `battle` tab `breakers` | Intro line, view toggle, "Start spar" card, Rivals / Sparring mates / Crew mates with add circles | empty, partially filled, populated, saving, error | divergent | Tab is currently named People. Rename to Breakers and match the three sections and their copy. |
+| 18 | IMG_4362 | Battle — Plan populated | `battle` tab `plan` | Intro line, Battle view toggle, Rounds/Entries counts, "Simulate competition", round rows with coloured rails, edit/remove | populated, battle view on/off, saving, error | divergent | Current plan list has a strength card and no battle-view toggle or simulation entry. Add the toggle and the simulation row only if the existing machine supports it; otherwise mark the action unavailable honestly. |
+| 19 | IMG_4363 | Book — My Book empty | `book` tab `my-book` | Wordmark row, My Book/Stance/Sessions tabs, empty icon, "Start your book", copy, "Add your first move" | empty, populated, loading, error | divergent | Current Book is a stats hub with hub rows, not the three-tab book. Rebuild the tab structure before content. |
+| 20 | IMG_4364 | Book — Stance | `book` tab `stance` | Intro line, MyStance card with compass icon, title, copy, "Map my stance →" | unmapped, mapped, loading, error | divergent | Stance exists as a separate route and as a hub row. Move the entry into the Book tab; the questionnaire stays the implied flow. |
+| 21 | IMG_4365 | Book — Sessions empty | `book` tab `sessions` | Empty icon, "No sessions yet", copy, "Log today" | empty, populated, loading, error, offline | divergent | Current Sessions is a hub panel. Match the reference empty state and keep the log flow. |
+| 22 | IMG_4366 | Settings — Appearance | `settings` | Settings header + close, User manual, Appearance expanded: Theme, Default View, Language; Behaviour, Notifications, Navigation, Moves, Bin; build number | default, theme changed, menu collapsed, saving, error | divergent | Current Settings has a different section order and an accent picker. Replace accent with appearance only; add the reference sections that have real behaviour. |
+| 23 | IMG_4367 | Settings — Notifications | `settings` scrolled | Appearance collapsed; Behaviour, Notifications expanded: My Notes/Manage, Lock-screen timer cues, Habit reminders; Navigation, Moves, Bin, Data & Privacy | toggles on/off, saving, permission denied, error | divergent | Notifications section does not exist. Add only controls the app can honour; if a permission is unavailable, show the honest disabled state. |
+| 24 | IMG_4368 | Profile | `profile` | My Profile header + close, profile rows, Received, User Manual, Legal (4 rows), Feedback, account action, Cancel/Save Profile | default, editing, saved, error, disabled save | divergent | Current profile is name/birth plus a device card. Add the legal and feedback rows. Replace the account action with the local-first truth; no sign-in row that cannot complete. |
+| 25 | IMG_4369 | Home — Month sheet | `index` month sheet | Sheet header "November 2026" + close, month pager, full month grid, legend Rest/Training/Battle/Conditioning/Notes | current month, other month, selected day, logged days, empty month | divergent | Current Home already opens a month sheet. Keep the composition; match the pager, 6-week grid and the five-item legend. |
+| 26 | IMG_4370 | Search | `search` | Search header + close, field, filter chips Features/Moves/Ideas/Habits/Routines, empty state with "textstream" line | idle, typing, results, no results, error | divergent | Current chips are All/Features/Moves/Notes and the copy differs. Match the five filters; keep the keyboard and focus behaviour. |
+
+## 2. Structural targets by route
+
+### `welcome` (new)
+
+`wordmark` · promise · one-line device-local explanation · primary "Start" action. The reference's provider, email and password controls are removed as a product decision; the flow still lands in onboarding.
+
+### `onboarding`
+
+`birth month` · `birth year` · privacy note · expandable "Why do you need this?" · Continue. The existing identity and ready steps remain after this step unless owner review removes them. Birth data is optional and local.
+
+### `index` (Home)
+
+`wordmark + search/profile/settings` · `month title` → month sheet · `seven-day strip` · `helper line` · `log-today card` · `selected-day block` · `five-destination tab bar`. No stat line, injury card, today's log list or weekly report.
+
+### `moves`
+
+Five sub-tabs in this order: `Vocabulary` · `Sets` · `Drill` · `Links` · `Create`. Each empty state has one icon, one heading, one explanatory sentence and one primary action. Populated states replace the empty block; they do not add a second primary action.
+
+### `battle`
+
+Four sub-tabs: `Plan` · `Prep` · `Freestyle` · `Breakers`. `Plan` has a battle-view toggle, round/entry counts, a simulation entry and round rows. A round opens the round sheet. `Breakers` owns rivals, sparring mates and crew mates.
+
+### `book`
+
+Three sub-tabs: `My Book` · `Stance` · `Sessions`. The current stats hub does not survive as the tab shell. Reports, if retained, is a detail under Sessions, not a fifth tab.
+
+### `settings`
+
+`User manual` · `Appearance` (Theme / Default View / Language) · `Behaviour` · `Notifications` · `Navigation` · `Moves` · `Bin` · `Data & Privacy` · build number. Appearance is the only theme control; there is no accent picker.
+
+### `profile`
+
+Identity fields · Received · User manual · Legal · Feedback · local-first account statement · Cancel / Save Profile. No provider auth.
+
+### Log sheets
+
+One sheet per kind, sharing the header, date chip, four kind tabs and footer. Training, Battle, Conditioning and Rest own their fields; switching kind preserves typed values until Cancel.
+
+## 3. Flow map
+
+```
+welcome → onboarding → Home
+Home → month sheet → select day → Home
+Home → log-today card / centre add → log/[kind] → save → Home
+Home → search | profile | settings
+Moves → Vocabulary → move/[id] → edit
+Moves → Vocabulary / Sets empty → move/new → save → back
+Moves → Sets → set detail (implied)
+Moves → Drill → drill | tabata | grind
+Moves → Links → link detail (implied)
+Moves → Create → explore | restore | combine | flow | switch (implied entry points)
+Battle → Plan → round sheet → save → Plan
+Battle → Prep → new plan → Plan
+Battle → Freestyle → add move → list
+Battle → Breakers → start spar → spar timer → summary
+Book → My Book → move detail
+Book → Stance → questionnaire → result
+Book → Sessions → session detail (implied)
+Settings → theme change → whole app
+Profile → save → back
+```
+
+No flow may terminate in a blank screen. A cold deep link to `move/[id]`, `log/[kind]`, `stance`, `settings` or `profile` must render a working close or back affordance.
+
+## 4. Decisions and evidence corrections
+
+1. **Home is strip + month sheet, not an inline grid.** IMG_4348 shows a seven-day strip; IMG_4369 shows the month sheet opened from the title. The earlier design assumed an inline month grid and is corrected here, in `design.md` and in the `screen-parity` spec. The current composition is therefore closer than the first draft claimed; the divergence is the extra modules, not the grid model.
+2. **The account gate becomes an accountless welcome.** IMG_4346 shows Apple/Google/email auth. MovesBook has no account backend and the product promise is local-first. The rebuild keeps the wordmark, promise and primary action but removes controls that cannot complete. This is a designed divergence, recorded in the `screen-parity` spec under "Accountless entry".
+3. **No fifth Book tab for Reports.** Reports is not in the 26. If retained, it is a detail under Sessions and must not appear as a top-level destination. If it cannot fit the reference's Book structure, it is removed from the visible surface rather than shipped as an extra.
+4. **Duplicate capture.** IMG_4353 is a second capture of the Vocabulary empty state (different file hash, same content). Row 3 owns the target.
+5. **Copy is preserved, not paraphrased.** Headings and actions keep the reference wording: "Log today", "Add your first move", "Build your first set", "Map my stance", "No sessions yet". New copy is limited to states the reference does not show.
+
+## 5. How to update this matrix
+
+- Change a row only in the commit that changes the screen.
+- `divergent` must keep a one-line reason; `missing` must keep the next action.
+- After the rebuild, change `divergent` to `match` only when a side-by-side capture at 393pt shows the same blocks, order and primary action. Visual improvement alone does not earn `match`.
+- Add a row only for a capture added to `screenshots/`. Implied flows are described in §3, not invented as screens.

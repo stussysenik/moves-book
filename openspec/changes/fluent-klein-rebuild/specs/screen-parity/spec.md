@@ -35,7 +35,7 @@ Each screen SHALL preserve the reference's information architecture: the same se
 #### Scenario: Home keeps the reference skeleton
 
 - **WHEN** Home renders
-- **THEN** it shows the wordmark row, month title with inline month grid, the log-today card, the selected-day summary and the five-destination tab bar with a centre add action
+- **THEN** it shows the wordmark row, month title, seven-day strip, the log-today card, the selected-day summary and the five-destination tab bar with a centre add action
 
 #### Scenario: Navigation destination is stable
 
@@ -44,7 +44,7 @@ Each screen SHALL preserve the reference's information architecture: the same se
 
 ### Requirement: Home is the parity proof
 
-Home SHALL be rebuilt first at 393pt and reviewed against its screenshot before any other screen is hardened. It SHALL keep the inline month grid rather than the current week-strip-plus-sheet composition.
+Home SHALL be rebuilt first at 393pt and reviewed against its screenshot before any other screen is hardened. It SHALL keep the reference composition: a month title that opens a full-month sheet over a seven-day strip. The matrix corrects an earlier assumption that the reference used an inline month grid; the screenshots show the strip-plus-sheet model.
 
 #### Scenario: Home review gate
 
@@ -107,6 +107,20 @@ User-facing labels, section titles and action names SHALL match the reference sc
 
 - **WHEN** the app reports progress
 - **THEN** it states what the data shows and does not praise, rank or pressure the user
+
+### Requirement: Accountless entry
+
+MovesBook SHALL NOT present an account gate. The reference sign-in capture maps to a first-run welcome view that keeps the wordmark, the one-line promise and a single primary action, states that the book lives on this device, and continues into onboarding. Provider buttons, email fields and password fields MUST NOT render because the product has no account backend.
+
+#### Scenario: Welcome leads to onboarding
+
+- **WHEN** a first-run user opens the app
+- **THEN** they see the wordmark, the device-local promise and one action that continues to onboarding
+
+#### Scenario: No dead auth controls
+
+- **WHEN** the welcome view renders
+- **THEN** it contains no Apple, Google, email or password control that cannot complete
 
 ### Requirement: No foreign product artifacts
 

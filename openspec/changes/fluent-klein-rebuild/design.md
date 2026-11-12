@@ -35,7 +35,9 @@ Current constraints:
 
 ### 1. Klein Graphite is the only palette
 
-Light is paper: `bg #FFFFFF`, `surface #FFFFFF`, `raised #F4F4F5`, `border #E4E4E7`, `borderControl #8E8E93`, `text #09090B`, `muted #52525B`, `faint #71717A`, `accent #002FA7`. Dark is graphite: `bg #09090B`, `surface #121212`, `raised #18181B`, `border #27272A`, `borderControl #71717A`, `text #FAFAFA`, `muted #A1A1AA`, `faint #8A8A93`, `accent #335CFF`, `accentForeground #8FA8FF`. Wordmark: `#002FA7` on paper, `#2F55E8` on graphite. Status: danger `#B42318`/`#FF8A80`, success `#15803D`/`#7EE2A8`, warning `#854D0E`/`#F5C56B`.
+Light is paper: `bg #FFFFFF`, `surface #FFFFFF`, `raised #F4F4F5`, `border #E4E4E7`, `borderControl #8A8A8F`, `text #09090B`, `muted #52525B`, `faint #6B6B73`, `accent #002FA7`. Dark is graphite: `bg #09090B`, `surface #121212`, `raised #18181B`, `border #27272A`, `borderControl #71717A`, `text #FAFAFA`, `muted #A1A1AA`, `faint #8A8A93`, `accent #335CFF`, `accentForeground #8FA8FF`. Wordmark: `#002FA7` on paper, `#2F55E8` on graphite. Status: danger `#B42318`/`#FF8A80`, success `#15803D`/`#7EE2A8`, warning `#854D0E`/`#F5C56B`.
+
+The first contrast pass corrected two light-mode values: `textFaint` moved from zinc-500 `#71717A` (4.40:1 on `#F4F4F5`) to `#6B6B73` (4.81:1), and `borderControl` moved from `#8E8E93` (2.97:1 on `#F4F4F5`) to `#8A8A8F` (3.13:1). Both changes are visually negligible and make the tokens valid on `surfaceRaised`, not only on white.
 
 **Why:** the neutral ramp is what makes one blue read as an event. Blue-tinted neutrals made the first study feel like a theme; zinc makes it feel like a product. IKB cannot be dark-mode text (1.86:1 on `#09090B`), so the ramp supplies a fill and a foreground role.
 
@@ -92,7 +94,14 @@ Rules:
 
 `docs/remix/parity.md` maps all 26 image files to a route plus view (tab, sheet, step) and records `match | divergent | missing` with a note. Home is rebuilt first at 393pt as the visual proof; every later screen is checked against the matrix.
 
-Route inventory: `index` (Home), `moves`, `move/[id]`, `move/new`, `battle`, `book`, `reports`, `search`, `profile`, `settings`, `stance`, `log/[kind]`, `onboarding`, plus tab and sheet views.
+Route inventory: `welcome`, `onboarding`, `index` (Home plus month sheet), `moves` (Vocabulary, Sets, Drill, Links, Create tabs), `move/[id]`, `move/new`, `battle` (Plan plus round detail, Prep, Freestyle, Breakers), `book` (My Book, Stance, Sessions), `search`, `profile`, `settings`, `stance`, `log/[kind]`, plus tab and sheet views.
+
+Two evidence corrections from the matrix pass:
+
+- The reference Home is a seven-day strip with a month title that opens a full-month sheet (IMG_4348, IMG_4369). It is not an inline month grid; the earlier assumption is corrected here and in the spec.
+- The reference account screen (IMG_4346) is an account gate the local-first product cannot honour. It maps to `welcome`, which keeps the wordmark, promise and primary action, states that the book lives on this device, and continues to onboarding. No provider or password control renders.
+
+`reports` is not in the reference inventory. It is retained only as a detail reachable from Sessions if it can be expressed as part of the reference's Book structure; it must not become a fifth Book tab or a top-level destination.
 
 **Why:** 26 images against 13 route files means several screenshots are states of the same route. A matrix prevents both omission and scope creep.
 

@@ -1,0 +1,46 @@
+# Fluent rebuild — context map
+
+This directory is the durable brief for rebuilding MovesBook's 26 reference screens as one Fluent 2 system on the Klein Graphite palette. It exists so a fresh session can resume without re-deriving the plan.
+
+## What and why
+
+MovesBook's information architecture is right, but the shipped surface reads as a generic paper card app. The rebuild keeps the reference IA and replaces the visual language: neutral zinc neutrals, IKB as the single brand, hairline depth, a grotesque type ramp, and structural accessibility. The outcome is a portfolio artifact, not a new product.
+
+## Where everything lives
+
+| Need | File |
+|---|---|
+| Ledger and progress | `openspec/changes/fluent-klein-rebuild/tasks.md` |
+| Why and what | `openspec/changes/fluent-klein-rebuild/proposal.md` |
+| How | `openspec/changes/fluent-klein-rebuild/design.md` |
+| Requirements | `openspec/changes/fluent-klein-rebuild/specs/*/spec.md` |
+| Screen contract | `docs/remix/parity.md` |
+| Token contract | `docs/remix/tokens.md` |
+| Decisions and reasons | `docs/remix/decisions.md` |
+| Color study | `docs/remix/colors.html` |
+| Lessons from corrections | `tasks/lessons.md` |
+
+## Current state
+
+- Discovery is complete: all 26 captures are mapped, the token map and contrast record are written, and the OpenSpec change validates.
+- Production code is untouched by this change. The only code-adjacent edits so far are the two corrected light tokens in the color study.
+- The next slice is the v2→v3 schema migration, red test first.
+- Baseline: `bun run typecheck` clean, `bun run test` 87/87.
+
+## How to resume
+
+1. Read the proposal and design, then the parity matrix.
+2. Run `bun run typecheck` and `bun run test`; fix the baseline before adding work.
+3. Work one checkbox at a time; commit per slice with the verification that ran.
+4. Keep the parity matrix row in sync with the screen in the same commit.
+5. UI changes gate on the owner's visual review before production code hardens.
+6. Run `openspec validate fluent-klein-rebuild` before hand-off.
+
+## Constraints that do not move
+
+- 26 screens, their routes, sections, fields, states and flows. No extra surfaces.
+- One brand. No accent picker. No shadows.
+- Accessibility is a build constraint, not a pass: 4.5:1 text, 3:1 controls, 44pt targets, 200% text scaling, colour-blind-safe status, focus and reduced motion.
+- Machines are pure contracts; side effects arrive as events.
+- `packages/core` never imports React, storage or Expo.
+- A human reviews the diff and owns the result.
