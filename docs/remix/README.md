@@ -19,14 +19,16 @@ MovesBook's information architecture is right, but the shipped surface reads as 
 | Decisions and reasons | `docs/remix/decisions.md` |
 | Color study | `docs/remix/colors.html` |
 | Verification harness | `scripts/shoot.ts` (needs `bun run export:web` first) |
+| Before/after treatments | `docs/remix/before-after.md` |
 | Lessons from corrections | `tasks/lessons.md` |
 
 ## Current state (2026-11-12)
 
 - Discovery, foundation (tokens/theme/typography), and the v2→v3 brand migration are committed and green: typecheck clean, `bun run test` 94/94, all contrast pairs pass in both modes.
 - Primitives are rebuilt: `Button`/`IconButton` (states + single-flight gate), `Field` (required marker, live-region errors), `Checkbox`, `Switch`, `Segmented` (web arrow keys), `Sheet` (scrim, focus trap, Escape, focus restore), `Screen` (definite width in the scroll container), `Icon` (decorative, hidden from assistive tech), `AppBar` (two-tone wordmark, study recipe).
-- Home is rebuilt to the reference skeleton and captured at 320/393pt in both modes under `docs/remix/shots/after/`. Owner gate (task 5.7) still open.
-- Vocabulary empty state rebuilt to the reference (centered empty block, CTA pinned above the tab bar); Moves Sets/Drill/Links/Create unbuilt.
+- Home is rebuilt to the reference skeleton and captured at 320/393pt in both modes. Owner gate (task 5.7) still open.
+- Moves tab parity landed (parity rows 3/10/11/12/13 `match`): vocabulary empty block, Sets empty states with pinned CTA, Drill three-card index, Links zero/one/two-move states, fifth sub-tab Create (ADR-009). Before/after treatments in `docs/remix/before-after.md`. Move detail and move new/edit are not rebuilt yet.
+- Remaining phases: 6 (move detail), 7–12 (training, book/reports/search, account, a11y sweep, perf, hand-off).
 - Baseline: `bun run typecheck` clean, `bun run test` 94/94.
 
 ## How to resume

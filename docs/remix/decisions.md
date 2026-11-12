@@ -82,3 +82,23 @@ Append-only. Each entry records the decision and the reason; the how lives in `d
 **Why.** The owner pointed at `docs/remix/colors.html` as the approved sketch after two unapproved drift attempts at the mark (light 22/400 at 2pt tracking, then heavy 24/800). Neither was measured against the sketch. Separately, the empty-library screenshot showed the empty state clipped at the tab-bar boundary: the modules filled the screen before the empty state, which is not how the reference lays it out (IMG_4347). Hiding the modules until there is data restores parity and removes the overlap by structure, not by padding.
 
 **Consequence.** The mark is exactly the study, at the cost of looking thinner than the reference capture; that is the study's own choice. Empty libraries cannot clip behind the tab bar on any device height.
+
+## ADR-009 — Create tab: two live cards, three honest badges
+
+**Date:** 2026-11-12
+
+**Decision.** The fifth Moves sub-tab ships with the reference's five cards in order. Cards open real capability or say so: **Restore / Remix / Rebuild** opens the composer (`/move/new`), whose three move origins (Foundation / My version / My creation) are the honest mapping of the three paths. **Combine** is live and derived — it spins two distinct moves from the actual library on demand; nothing is stored, nothing is invented. **Explore, Flow and Switch** render with a neutral "Not built yet" badge and no press action: there is no constraint deck, no audio engine and no beat engine in this codebase, and a dead control is worse than a labelled one.
+
+**Why.** The reference product ships all five flows; this rebuild may not invent machines the domain does not have, and must not fake them either. The parity contract requires the tab (row 13) and the card order; the honesty constraint requires that every enabled control completes.
+
+**Consequence.** Three badges are a visible, honest statement of scope. If a constraint deck, an audio session layer or a beat/category engine lands later, each badge becomes its route. `CombineSheet` is a view concern only — no machine, no persistence.
+
+## ADR-010 — Before/after treatments are a standing artifact
+
+**Date:** 2026-11-12
+
+**Decision.** `docs/remix/before-after.md` pairs each rebuilt screen with its reference capture, side by side, with the concrete deltas. It is updated in the same commit that lands the screen, capture or no capture, no row. IA deltas beyond the parity matrix are not allowed in it.
+
+**Why.** The 26-file reference is the scope contract and the comparison that proves the rebuild is the same product, executed better. Without a standing artifact, parity is asserted, not shown — and the owner's taste gate (task 5.7 and the Create review) has nothing to look at.
+
+**Consequence.** Every screen slice now includes: capture → parity row update → before/after row → ledger note. The file states plainly that visual language changed; the IA did not.

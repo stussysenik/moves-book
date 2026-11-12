@@ -1,0 +1,68 @@
+# Before / after — MovesBook × Fluent 2 (Klein Graphite)
+
+The **before** is the shipped reference build, captured at 393×852pt (`screenshots/`). The **after** is this rebuild, captured at 393pt light mode by `scripts/shoot.ts` (`docs/remix/shots/after/`). Same screen, same job, same IA. What changed is execution.
+
+Ground rules:
+
+- IA is frozen by the parity matrix (`docs/remix/parity.md`): same sections, same order, same primary action, same destination.
+- Visual language is deliberately different: Klein Graphite palette, hairline depth (no shadows), one brand (blue, never red for brand — red is danger), grotesque type with sentence-case microcopy, shape-coded status (never hue alone).
+- Each row links the parity contract. A row moves to `match` in parity.md only when the two captures show the same blocks, order and primary action — never for taste reasons. Taste gates are recorded in `docs/remix/decisions.md`.
+- Captures ship at 393pt as each screen lands, light and dark where the game is near the fold; 320pt is spot-checked for Home. Dark-mode links capture is pending.
+
+Unverified everywhere: native iOS/Android builds, physical devices, 200% text scaling. Evidence is the web export at 320/393/1440.
+
+## Screens rebuilt so far
+
+### Home — `index` (IMG_4348)
+
+<table><tr><th>Before</th><th>After</th></tr><tr><td><img src="../screenshots/IMG_4348.PNG" width="280" alt="Reference Home"></td><td><img src="shots/after/home-light.png" width="280" alt="Rebuilt Home"></td></tr></table>
+
+- Extra modules removed (28-day stat line, injury card, today's-log list, weekly report) — the reference is strip + sheet, not a dashboard.
+- Two-tone wordmark restored to the locked Color study 02 recipe; the reference's heavy display mark is the one intentional divergence (study wins over capture).
+- Helper line and empty-state copy name what Home does (ADR-006): "Training, a battle or rest for the day."
+- Logged kinds are shape-coded, never hue alone: training filled circle, conditioning diamond, battle filled square, rest hollow circle, notes hollow square.
+- Owner review gate still open (task 5.7).
+
+### Moves — Vocabulary empty (IMG_4347, duplicate capture IMG_4353)
+
+<table><tr><th>Before</th><th>After</th></tr><tr><td><img src="../screenshots/IMG_4347.PNG" width="280" alt="Reference Moves empty"></td><td><img src="shots/after/moves-empty-light.png" width="280" alt="Rebuilt Moves empty"></td></tr></table>
+
+- The mastery card, search field and filter chips no longer fill the screen ahead of the empty state; at zero moves the screen is the reference block — centered star, one line of copy, "Add your first move" pinned above the tab bar.
+- Populated view keeps the search/chips/sort layout; filtered-empty offers "Clear filters" instead of a dead end.
+- Full-width primary CTA rides the `Screen` footer, pinned above the tab bar at any device height.
+
+### Moves — Sets empty (IMG_4354)
+
+<table><tr><th>Before</th><th>After</th></tr><tr><td><img src="../screenshots/IMG_4354.PNG" width="280" alt="Reference Sets empty"></td><td><img src="shots/after/moves-sets-empty-light.png" width="280" alt="Rebuilt Sets empty"></td></tr></table>
+
+- Two honest sub-states: no moves at all → "Add a move first, then build your set" (CTA routes to `move/new`); moves exist but no sets → "New set" opens the sheet directly.
+- The stray Tabata card is gone from Sets; timers live in the Drill tab.
+- CTA pinned above the tab bar, same skeleton as Vocabulary.
+
+### Moves — Drill (IMG_4355)
+
+<table><tr><th>Before</th><th>After</th></tr><tr><td><img src="../screenshots/IMG_4355.PNG" width="280" alt="Reference Drill"></td><td><img src="shots/after/moves-drill-light.png" width="280" alt="Rebuilt Drill"></td></tr></table>
+
+- The mixed "Train from anywhere" + picker list is replaced by the reference three-card index, in order: Drill (accent rail), Tabata (warning rail), Grind (success rail).
+- Each card opens its flow: Drill → `log/drill`, Tabata → `log/tabata`, Grind → `log/drill?target=100` (starts with a rep goal against the existing drill machine; the stepper owns it from there).
+- Rails carry status as shape + colour + text, never hue alone; icons are the semantic vocabulary of the system.
+
+### Moves — Links (IMG_4356)
+
+<table><tr><th>Before</th><th>After</th></tr><tr><td><img src="../screenshots/IMG_4356.PNG" width="280" alt="Reference Links"></td><td><img src="shots/after/moves-links-light.png" width="280" alt="Rebuilt Links"></td></tr></table>
+
+- The "Your move → Next move" diagram, the heavy heading, the explainer copy and the "Links open at 2 moves · n of 2" progress track are all present; the count is derived from real moves, never stored.
+- At 2+ moves the panel becomes the lineage tree; with no linked children yet it offers "Add a move" (creation links happen in the composer).
+- "1 of 2" state captured too (`shots/after/moves-links-1of2-light.png`).
+
+### Moves — Create (IMG_4357)
+
+<table><tr><th>Before</th><th>After</th></tr><tr><td><img src="../screenshots/IMG_4357.PNG" width="280" alt="Reference Create"></td><td><img src="shots/after/moves-create-light.png" width="280" alt="Rebuilt Create"></td></tr></table>
+
+- The missing fifth sub-tab exists, in the reference order: Explore, Restore/Remix/Rebuild, Combine, Flow, Switch.
+- Cards open real capability or say so: **Combine** is live (spins two distinct moves from the actual library, re-rolls on demand — a lens, not content); **Restore/Remix/Rebuild** opens the composer with the three real move origins; **Explore, Flow, Switch** carry "Not built yet" badges instead of dead or fake flows (ADR-009).
+- Reference order, rails and copy preserved; sentence case, semantic icons, hairline depth.
+
+## Not yet rebuilt
+
+Battle (Plan/Prep/Freestyle/Breakers), Book (My Book/Stance/Sessions), Reports, Search, Settings, Profile, Onboarding, Stance, log sheets. Rows 1–2, 5–8, 14–26 of the parity matrix hold the contract for each. This file gains their rows as they land; nothing is marked before a capture exists.

@@ -122,3 +122,12 @@
 - Zero-move library now renders the reference empty block with the CTA pinned above the tab bar (`Screen` footer); mastery/search/filters exist only once moves exist. Task 6.1 stays open — Sets, Drill, Links and Create are unbuilt.
 - `scripts/shoot.ts --seed-moves 0` seeds an empty library, which is how the vocabulary empty captures were produced.
 - Owner review of the reference-modelled screens so far: the user redirected from Home captures to the Moves empty-state capture (IMG_4347 vs current build). Task 5.7 therefore remains open; Home approval not yet recorded.
+
+## Notes (2026-11-12, Moves parity pass)
+
+- Moves tab parity, reference rows 3/10/11/12/13 flipped to `match` with before/after captures (`docs/remix/before-after.md`, ADR-010): sub-tab renamed Library → Vocabulary; fifth sub-tab **Create** built in reference order (ADR-009: Combine live-derived two-move spinner, Restore/Remix/Rebuild → composer origins, Explore/Flow/Switch badged "Not built yet" — no constraint deck, audio or beat engine exists); Sets full-screen empty block with pinned CTA and two honest sub-states; Drill as the three-card index (Drill → `/log/drill`, Tabata → `/log/tabata`, Grind → `/log/drill?target=100`, a rep goal on the existing drill machine); Links zero/one/two-move states with the diagram, derived `n of 2` progress and pinned CTA; the stray Tabata card left the Sets tab.
+- 5-tab `Segmented` verified at 393pt; `Screen` scroll is off for the full-screen empty tabs so nothing renders under the tab bar.
+- DrillFlow now accepts a `target` search param and dispatches the machine's `SET_TARGET` once on mount.
+- Task 6.1 deliberately not marked: the reference vocabulary populated view is a flat list, and move detail/new/edit (6.2/6.3) have not landed.
+- Home (row 4) stays `divergent` pending the owner review gate (task 5.7).
+- Verification: `bun run typecheck` clean; `bun run test` 94/94; `bun run check:contrast` all pairs pass, both modes; `bun run export:web`; captures `moves-{empty,sets-empty,drill,links,links-1of2,create}-{light,dark}.png` at 393pt under `docs/remix/shots/after/`.
