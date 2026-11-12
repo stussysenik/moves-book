@@ -34,9 +34,9 @@ import {
   Title,
   useTheme,
 } from "@movesbook/design";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, usePreventRemove } from "expo-router";
 import { dismiss } from "../../src/lib/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { View } from "react-native";
 import { useBook } from "../../src/providers/AppProvider";
 
@@ -48,6 +48,14 @@ export default function MoveDetailScreen() {
   const [reps, setReps] = useState(20);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [confirmJournal, setConfirmJournal] = useState<string | null>(null);
+  // Unsaved journal note: back button routes through here.
+  const [discardPrompt, setDiscardPrompt] = useState(false);
+  const [discardApproved, setDiscardApproved] = useState(false);
+  const pendingRepeat = useRef<(() => void) | null>(null);
+  usePreventRemove(journal.trim().length > 0 && !discardApproved, ({ repeat }) => {
+    pendingRepeat.current = repeat;
+    setDiscardPrompt(true);
+  });
 
   const move = book.moves.find((candidate) => candidate.id === id);
   if (!move) {
@@ -100,7 +108,7 @@ export default function MoveDetailScreen() {
             onPress={() => router.push({ pathname: "/move/new", params: { id: move.id } })}
           />
           <IconButton
-            icon={move.archived ? "refresh" : "delete"}
+            icon={move.archived ? "refresh" : "minus"}
             label={move.archived ? "Restore move" : "Archive move"}
             onPress={() => {
               if (move.archived) store.archiveMove(move.id, false);
@@ -177,7 +185,13 @@ export default function MoveDetailScreen() {
       </Surface>
 
       <Gutter size="6" />
-      <SectionHeader title="Origin and lineage" />
+      <SectionHeader
+        title="Origin and lineage"
+        action="Add variation"
+        onAction={() =>
+          router.push({ pathname: "/move/new", params: { origin: "version", parentId: move.id } })
+        }
+      />
       <Gutter size="2" />
       <Surface p="0" gap="0">
         <KeyValue label="Foundation" value={parent?.name ?? "This is a root"} />
@@ -313,6 +327,18 @@ export default function MoveDetailScreen() {
       onConfirm={() => {
         if (confirmJournal) store.removeJournalEntry(confirmJournal);
         setConfirmJournal(null);
+      }}
+    />
+    <ConfirmDialog
+      open={discardPrompt}
+      onClose={() => setDiscardPrompt(false)}
+      title="Discard journal entry?"
+      body="Your note is not saved yet. Leave and lose it, or keep typing."
+      confirmLabel="Discard"
+      onConfirm={() => {
+        setDiscardApproved(true);
+        setDiscardPrompt(false);
+        pendingRepeat.current?.();
       }}
     />
     </>

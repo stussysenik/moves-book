@@ -1,16 +1,18 @@
 import {
   draftFromMove,
+  emptyDraft,
   moveComposerMachine,
   type Direction,
+  type MoveDraft,
   type MoveOrigin,
 } from "@movesbook/core";
 import {
   Box,
   Button,
   Chip,
+  ConfirmDialog,
   Field,
   Gutter,
-  Heading,
   IconButton,
   Label,
   Muted,
@@ -21,9 +23,10 @@ import {
   Text,
   Title,
 } from "@movesbook/design";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, usePreventRemove } from "expo-router";
 import { dismiss } from "../../src/lib/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { View } from "react-native";
 import { useMachine } from "../../src/lib/useMachine";
 import { useBook } from "../../src/providers/AppProvider";
 
@@ -42,9 +45,14 @@ function directionLabel(direction: Direction): string {
 /**
  * One composer for creating and editing. The route stays the same; `?id=`
  * switches the machine into editing mode and keeps the move's identity.
+ * `?origin=` and `?parentId=` seed the draft (used by "Add variation").
  */
 export default function MoveComposerScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, origin, parentId } = useLocalSearchParams<{
+    id?: string;
+    origin?: string;
+    parentId?: string;
+  }>();
   const { book, store } = useBook();
   const [snapshot, send] = useMachine(moveComposerMachine);
   const draft = snapshot.context.draft;
@@ -52,6 +60,31 @@ export default function MoveComposerScreen() {
   const writing = useRef(false);
   const saving = snapshot.matches("saving");
   const failed = snapshot.matches("error");
+
+  const seedOrigin: MoveOrigin | null =
+    origin === "foundation" || origin === "version" || origin === "creation" ? origin : null;
+  const seedParent = parentId && book.moves.some((move) => move.id === parentId && !move.archived)
+    ? parentId
+    : null;
+
+  // The baseline the unsaved-changes guard compares against. Frozen at mount:
+  // the composer runs once per visit, and the machine merges OPEN's draft
+  // over `emptyDraft`, so the baseline is the same merge shape.
+  const initialDraft = useMemo<MoveDraft>(() => {
+    if (editing) return draftFromMove(editing);
+    const base: Partial<MoveDraft> = { categoryId: book.categories[0]?.id ?? "" };
+    if (seedParent) {
+      base.parentId = seedParent;
+      base.origin = seedOrigin ?? "version";
+    } else if (seedOrigin) {
+      base.origin = seedOrigin;
+    }
+    return { ...emptyDraft, ...base };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const initialJson = useMemo(() => JSON.stringify(initialDraft), [initialDraft]);
+  const dirty =
+    !snapshot.matches("saved") && JSON.stringify(snapshot.context.draft) !== initialJson;
 
   const lineageOptions = book.moves
     .filter((move) => !move.archived && move.id !== editing?.id)
@@ -66,9 +99,7 @@ export default function MoveComposerScreen() {
     if (!snapshot.matches("closed")) return;
     send({
       type: "OPEN",
-      draft: editing
-        ? draftFromMove(editing)
-        : { categoryId: book.categories[0]?.id ?? "" },
+      draft: initialDraft,
       editingId: editing?.id ?? null,
       takenNames: otherNames,
     });
@@ -108,7 +139,18 @@ export default function MoveComposerScreen() {
     if (snapshot.matches("saved")) dismiss("/moves");
   }, [snapshot]);
 
+  // Unsaved-changes guard: back button, Close and browser unload all route
+  // through here. Save wins; everything else asks first.
+  const [discardPrompt, setDiscardPrompt] = useState(false);
+  const [discardApproved, setDiscardApproved] = useState(false);
+  const pendingRepeat = useRef<(() => void) | null>(null);
+  usePreventRemove(dirty && !discardApproved, ({ repeat }) => {
+    pendingRepeat.current = repeat;
+    setDiscardPrompt(true);
+  });
+
   return (
+    <>
     <Screen
       footer={
         <Row gap="2">
@@ -252,15 +294,35 @@ export default function MoveComposerScreen() {
       />
 
       {failed ? (
-        <Box gap="2" py="4">
-          <Text variant="bodySm" color="danger">
-            {snapshot.context.error ?? "Could not save the move."}
-          </Text>
-        </Box>
+        <View accessibilityRole="alert">
+          <Box gap="2" py="4">
+            <Text variant="bodySm" color="danger">
+              {snapshot.context.error ?? "Could not save the move."}
+            </Text>
+          </Box>
+        </View>
       ) : null}
 
       <Gutter size="6" />
       <Muted>The book never invents a move. Everything here is something you did.</Muted>
     </Screen>
+
+    <ConfirmDialog
+      open={discardPrompt}
+      onClose={() => setDiscardPrompt(false)}
+      title="Discard changes?"
+      body={
+        editing
+          ? "Your edits to this move will be lost."
+          : "This new move and everything you typed will be lost."
+      }
+      confirmLabel="Discard"
+      onConfirm={() => {
+        setDiscardApproved(true);
+        setDiscardPrompt(false);
+        pendingRepeat.current?.();
+      }}
+    />
+    </>
   );
 }
