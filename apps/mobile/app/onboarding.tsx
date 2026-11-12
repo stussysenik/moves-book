@@ -35,26 +35,28 @@ export default function OnboardingScreen() {
   const progress = step === "birth" ? 1 : step === "identity" ? 2 : 3;
   const birthInvalid = birth.trim().length > 0 && !isISODate(birth.trim());
 
-  const finish = (skipped: boolean) => {
+  /** Skipping ends the questions, it does not erase an answer already given. */
+  const finish = () => {
     if (finishing.current) return;
     finishing.current = true;
+    const typedBirth = birth.trim();
     store.completeOnboarding({
-      displayName: skipped ? "" : name,
-      birthDate: skipped ? null : birth.trim() ? (birth.trim() as ISODate) : null,
+      displayName: name.trim(),
+      birthDate: typedBirth && isISODate(typedBirth) ? typedBirth : null,
     });
     router.replace("/(tabs)");
   };
 
   const skip = () => {
     send({ type: "SKIP" });
-    finish(true);
+    finish();
   };
 
   return (
     <Screen
       footer={
         step === "ready" ? (
-          <Button full size="lg" label="Open the book" onPress={() => finish(false)} />
+          <Button full size="lg" label="Open the book" onPress={() => finish()} />
         ) : (
           <Row gap="2">
             {step === "identity" ? (

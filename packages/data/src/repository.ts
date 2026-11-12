@@ -331,10 +331,12 @@ export class BookStore {
   /** Logging a session also lifts every move it touched. One write, one truth. */
   logSession(input: SessionInput): Session {
     const at = this.now().toISOString();
+    // A log is a record of what happened. A future day has not happened yet.
+    const date = input.date > this.today ? this.today : input.date;
     const session: Session = {
       id: createId(),
       kind: input.kind,
-      date: input.date,
+      date,
       createdAt: at,
       durationMin: input.kind === "rest" ? 0 : Math.max(0, Math.round(input.durationMin)),
       note: input.note,
@@ -349,7 +351,7 @@ export class BookStore {
     // so totalReps is incremented here exactly once — callers must not double log.
     const moves = this.snapshot.moves.map((move) => {
       if (input.kind === "rest" || !session.moveIds.includes(move.id)) return move;
-      const trained = applyTraining(move, gain, input.date, at);
+      const trained = applyTraining(move, gain, date, at);
       if (input.detail.type === "drill" && input.detail.moveId === move.id) {
         return { ...trained, totalReps: trained.totalReps + input.detail.reps };
       }
@@ -362,7 +364,7 @@ export class BookStore {
             {
               id: createId(),
               moveId: input.detail.moveId,
-              date: input.date,
+              date,
               reps: input.detail.reps,
               note: input.note,
               createdAt: at,

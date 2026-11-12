@@ -25,6 +25,7 @@ import {
   useTheme,
 } from "@movesbook/design";
 import { router } from "expo-router";
+import { dismiss } from "../src/lib/navigation";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { useBook } from "../src/providers/AppProvider";
@@ -33,28 +34,42 @@ export default function ReportsScreen() {
   const { book, store } = useBook();
   const { colors } = useTheme();
   const todayIso = store.today;
-  const moves = book.moves.filter((move) => !move.archived);
+  const moves = useMemo(() => book.moves.filter((move) => !move.archived), [book.moves]);
   const report = useMemo(() => monthlyReport(book, todayIso), [book, todayIso]);
   const steady = useMemo(() => consistency(book, todayIso), [book, todayIso]);
-  const mastery = useMemo(
-    () => masteryDistribution(moves, (move) => decayState(move, todayIso).effective),
+  const effectiveById = useMemo(
+    () => new Map(moves.map((move) => [move.id, decayState(move, todayIso).effective])),
     [moves, todayIso],
   );
+  const mastery = useMemo(
+    () => masteryDistribution(moves, (move) => effectiveById.get(move.id) ?? 0),
+    [moves, effectiveById],
+  );
 
-  const byCategory = book.categories.map((category) => {
-    const inCategory = moves.filter((move) => move.categoryId === category.id);
-    const avg =
-      inCategory.length === 0
-        ? 0
-        : inCategory.reduce((sum, move) => sum + decayState(move, todayIso).effective, 0) / inCategory.length;
-    return { category, count: inCategory.length, avg: Math.round(avg) };
-  });
+  const byCategory = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const move of moves) counts.set(move.categoryId, (counts.get(move.categoryId) ?? 0) + 1);
+    const sums = new Map<string, number>();
+    for (const move of moves) {
+      sums.set(move.categoryId, (sums.get(move.categoryId) ?? 0) + (effectiveById.get(move.id) ?? 0));
+    }
+    return book.categories.map((category) => {
+      const count = counts.get(category.id) ?? 0;
+      const avg = count === 0 ? 0 : (sums.get(category.id) ?? 0) / count;
+      return { category, count, avg: Math.round(avg) };
+    });
+  }, [book.categories, moves, effectiveById]);
+
+  const slippingMoves = useMemo(
+    () => moves.filter((move) => decayState(move, todayIso).decaying).slice(0, 4),
+    [moves, todayIso],
+  );
 
   return (
     <Screen>
       <Row justify="space-between" align="center" style={{ height: 48 }}>
         <Heading>Reports</Heading>
-        <IconButton icon="close" label="Close" onPress={() => router.back()} />
+        <IconButton icon="close" label="Close" onPress={() => dismiss("/book")} />
       </Row>
       <Muted>{report.label} · every number comes from the book, not from a coach.</Muted>
 
@@ -142,10 +157,7 @@ export default function ReportsScreen() {
             ? `${report.slipping} moves have lost points to neglect this month. That is the honest part of the mirror.`
             : "Nothing is slipping. Every move you own is inside its grace window."}
         </Muted>
-        {moves
-          .filter((move) => decayState(move, todayIso).decaying)
-          .slice(0, 4)
-          .map((move) => (
+        {slippingMoves.map((move) => (
             <Row key={move.id} justify="space-between">
               <Body>{move.name}</Body>
               <Muted>{stageFor(decayState(move, todayIso).effective)}</Muted>

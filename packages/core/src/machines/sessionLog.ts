@@ -20,10 +20,12 @@ export interface SessionDraft {
 export interface SessionLogContext {
   draft: SessionDraft;
   error: string | null;
+  /** The adapter's today, so a future date can never be written. */
+  today: ISODate;
 }
 
 export type SessionLogEvent =
-  | { type: "OPEN"; date: ISODate; draft?: Partial<SessionDraft> }
+  | { type: "OPEN"; date: ISODate; today: ISODate; draft?: Partial<SessionDraft> }
   | { type: "CHOOSE"; kind: SessionKind }
   | { type: "PATCH"; patch: Partial<SessionDraft> }
   | { type: "TOGGLE_MOVE"; moveId: string }
@@ -43,6 +45,7 @@ export const sessionLogSpec = spec({
     "SUBMIT is ignored while saving (no duplicate sessions from double taps).",
     "A rest day cannot carry moves or reps.",
     "A drill log requires at least one rep, otherwise it is a plain session.",
+    "A session cannot be dated after the adapter's today.",
   ],
   states: [
     { name: "closed", summary: "Sheet closed." },
@@ -53,7 +56,7 @@ export const sessionLogSpec = spec({
     { name: "error", summary: "Write failed; the draft is intact." },
   ],
   events: [
-    { type: "OPEN", summary: "Open on a date with an optional prefilled draft." },
+    { type: "OPEN", summary: "Open on a date no later than today, with an optional prefilled draft." },
     { type: "CHOOSE", summary: "Select training, battle, conditioning or rest." },
     { type: "PATCH", summary: "Edit any draft field." },
     { type: "TOGGLE_MOVE", summary: "Add or remove a move from the session." },
@@ -67,9 +70,13 @@ export const sessionLogSpec = spec({
 });
 
 /** Rest days are structurally empty; no path may sneak moves or reps into one. */
-function sanitize(draft: SessionDraft): SessionDraft {
+function sanitize(draft: SessionDraft, today: ISODate): SessionDraft {
   if (draft.kind !== "rest") return draft;
-  return { ...draft, moveIds: [], reps: 0, durationMin: 0 };
+  return { ...draft, date: draft.date > today ? today : draft.date, moveIds: [], reps: 0, durationMin: 0 };
+}
+
+function clampDate(date: ISODate, today: ISODate): ISODate {
+  return date > today ? today : date;
 }
 
 const emptyDraft: SessionDraft = {
@@ -94,22 +101,28 @@ export const sessionLogMachine = setup({
     isRest: ({ context }) => context.draft.kind === "rest",
     hasKind: ({ context }) => Boolean(context.draft.kind),
     durationValid: ({ context }) => context.draft.durationMin >= 0 && context.draft.durationMin <= 600,
+    dateNotFuture: ({ context }) => context.draft.date <= context.today,
+    submittable: ({ context }) =>
+      context.draft.date <= context.today &&
+      context.draft.durationMin >= 0 &&
+      context.draft.durationMin <= 600,
   },
 }).createMachine({
   id: "session-log",
   initial: "closed",
-  context: { draft: emptyDraft, error: null },
+  context: { draft: emptyDraft, error: null, today: "" },
   states: {
     closed: {
       on: {
         OPEN: {
           target: "choosing",
           actions: assign({
-            draft: ({ event }) => ({
-              ...emptyDraft,
-              date: event.type === "OPEN" ? event.date : "",
-              ...(event.type === "OPEN" ? event.draft : {}),
-            }),
+            draft: ({ event }) => {
+              if (event.type !== "OPEN") return emptyDraft;
+              const merged = { ...emptyDraft, ...event.draft };
+              return { ...merged, date: clampDate(event.date, event.today) };
+            },
+            today: ({ event }) => (event.type === "OPEN" ? event.today : ""),
             error: null,
           }),
         },
@@ -145,7 +158,7 @@ export const sessionLogMachine = setup({
           actions: assign({
             draft: ({ context, event }) =>
               event.type === "CHOOSE"
-                ? sanitize({ ...context.draft, kind: event.kind })
+                ? sanitize({ ...context.draft, kind: event.kind }, context.today)
                 : context.draft,
             error: null,
           }),
@@ -156,8 +169,11 @@ export const sessionLogMachine = setup({
         },
         PATCH: {
           actions: assign({
-            draft: ({ context, event }) =>
-              event.type === "PATCH" ? sanitize({ ...context.draft, ...event.patch }) : context.draft,
+            draft: ({ context, event }) => {
+              if (event.type !== "PATCH") return context.draft;
+              const next = { ...context.draft, ...event.patch };
+              return sanitize({ ...next, date: clampDate(next.date, context.today) }, context.today);
+            },
             error: null,
           }),
         },
@@ -176,7 +192,7 @@ export const sessionLogMachine = setup({
             },
           }),
         },
-        SUBMIT: { guard: "durationValid", target: "saving" },
+        SUBMIT: { guard: "submittable", target: "saving" },
       },
       states: {
         editing: {},
@@ -204,8 +220,9 @@ export const sessionLogMachine = setup({
           actions: assign({
             draft: ({ event }) => ({
               ...emptyDraft,
-              date: event.type === "OPEN" ? event.date : "",
+              date: event.type === "OPEN" ? clampDate(event.date, event.today) : "",
             }),
+            today: ({ event }) => (event.type === "OPEN" ? event.today : ""),
             error: null,
           }),
         },
@@ -213,11 +230,14 @@ export const sessionLogMachine = setup({
     },
     error: {
       on: {
-        SUBMIT: "saving",
+        SUBMIT: { guard: "submittable", target: "saving" },
         PATCH: {
           actions: assign({
-            draft: ({ context, event }) =>
-              event.type === "PATCH" ? sanitize({ ...context.draft, ...event.patch }) : context.draft,
+            draft: ({ context, event }) => {
+              if (event.type !== "PATCH") return context.draft;
+              const next = { ...context.draft, ...event.patch };
+              return sanitize({ ...next, date: clampDate(next.date, context.today) }, context.today);
+            },
             error: null,
           }),
         },

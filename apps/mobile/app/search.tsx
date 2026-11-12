@@ -19,6 +19,7 @@ import {
   useTheme,
 } from "@movesbook/design";
 import { router } from "expo-router";
+import { dismiss } from "../src/lib/navigation";
 import { useEffect, useMemo, useRef } from "react";
 import { TextInput, View } from "react-native";
 import type { ComponentRef } from "react";
@@ -68,7 +69,7 @@ export default function SearchScreen() {
     <Screen>
       <Row justify="space-between" align="center" style={{ height: 48 }}>
         <Heading>Search</Heading>
-        <IconButton icon="close" label="Close search" onPress={() => router.back()} />
+        <IconButton icon="close" label="Close search" onPress={() => dismiss("/")} />
       </Row>
       <Gutter size="2" />
       <Row
@@ -76,7 +77,7 @@ export default function SearchScreen() {
         gap="2"
         style={{
           borderWidth: 1,
-          borderColor: colors.border,
+          borderColor: colors.borderControl,
           borderRadius: RADIUS.md,
           backgroundColor: colors.surface,
           paddingHorizontal: space("3"),
@@ -145,7 +146,7 @@ export default function SearchScreen() {
                 <View
                   style={{
                     borderWidth: 1,
-                    borderColor: focused ? colors.accent : colors.border,
+                    borderColor: focused ? colors.accent : colors.borderControl,
                     backgroundColor: colors.surface,
                     borderRadius: RADIUS.md,
                   }}

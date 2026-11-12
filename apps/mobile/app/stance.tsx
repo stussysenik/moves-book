@@ -20,6 +20,7 @@ import {
   useTheme,
 } from "@movesbook/design";
 import { router } from "expo-router";
+import { dismiss } from "../src/lib/navigation";
 import { useEffect, useRef } from "react";
 import { View } from "react-native";
 import { useMachine } from "../src/lib/useMachine";
@@ -59,7 +60,7 @@ export default function StanceScreen() {
   }, [saving, scores, note, store, send]);
 
   useEffect(() => {
-    if (snapshot.matches("complete")) router.back();
+    if (snapshot.matches("complete")) dismiss("/book");
   }, [snapshot]);
 
   return (
@@ -89,13 +90,13 @@ export default function StanceScreen() {
             }}
           />
         ) : (
-          <Button full label="Close" onPress={() => router.back()} />
+          <Button full label="Close" onPress={() => dismiss("/book")} />
         )
       }
     >
       <Row justify="space-between" align="center" style={{ height: 44 }}>
         <Heading>My stance</Heading>
-        <IconButton icon="close" label="Close" onPress={() => router.back()} />
+        <IconButton icon="close" label="Close" onPress={() => dismiss("/book")} />
       </Row>
 
       {snapshot.matches("intro") ? (

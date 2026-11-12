@@ -75,10 +75,6 @@ export const tabataMachine = setup({
       elapsedSec: ({ context, event }) =>
         context.elapsedSec + (event.type === "TICK" ? Math.max(0, event.seconds) : 0),
     }),
-    resetForWork: assign({
-      phase: "work" as const,
-      remaining: ({ context }) => context.workSeconds,
-    }),
     resetForRest: assign({
       phase: "rest" as const,
       remaining: ({ context }) => context.restSeconds,
@@ -165,17 +161,15 @@ export const tabataMachine = setup({
       },
     },
     work: {
-      entry: { type: "resetForWork" },
-      always: { guard: "workDone", target: "rest" },
+      always: { guard: "workDone", target: "rest", actions: "resetForRest" },
       on: {
         TICK: { actions: "decrement" },
         PAUSE: "paused",
-        SKIP_PHASE: "rest",
+        SKIP_PHASE: { target: "rest", actions: "resetForRest" },
         ABORT: "ready",
       },
     },
     rest: {
-      entry: { type: "resetForRest" },
       always: [
         {
           guard: ({ context }) => context.remaining <= 0 && context.round >= context.rounds,
@@ -186,7 +180,10 @@ export const tabataMachine = setup({
       on: {
         TICK: { actions: "decrement" },
         PAUSE: "paused",
-        SKIP_PHASE: { target: "work", actions: "nextRound" },
+        SKIP_PHASE: [
+          { guard: "lastRound", target: "complete" },
+          { target: "work", actions: "nextRound" },
+        ],
         ABORT: "ready",
       },
     },

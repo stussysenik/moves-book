@@ -37,7 +37,9 @@ import {
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
+import { dismiss } from "../../src/lib/navigation";
 import { useMachine } from "../../src/lib/useMachine";
+import { useTicker } from "../../src/lib/useTicker";
 import { useBook } from "../../src/providers/AppProvider";
 
 type RouteKind = "training" | "battle" | "conditioning" | "rest" | "drill" | "tabata" | "spar";
@@ -69,7 +71,7 @@ function Header({ title, subtitle }: { title: string; subtitle?: string }) {
     <Box gap="1">
       <Row justify="space-between" align="center" style={{ minHeight: 44 }}>
         <Heading>{title}</Heading>
-        <IconButton icon="close" label="Close" onPress={() => router.back()} />
+        <IconButton icon="close" label="Close" onPress={() => dismiss()} />
       </Row>
       {subtitle ? <Muted>{subtitle}</Muted> : null}
     </Box>
@@ -86,12 +88,12 @@ function SessionFlow({ initialKind, initialDate }: { initialKind: SessionKind; i
   const logging = useRef(false);
   const saving = snapshot.matches("saving");
   const failed = snapshot.matches("error");
-  const date = initialDate ?? store.today;
+  const date = initialDate && initialDate <= store.today ? initialDate : store.today;
   const loggingToday = date === store.today;
 
   useEffect(() => {
     if (snapshot.matches("closed")) {
-      send({ type: "OPEN", date });
+      send({ type: "OPEN", date, today: store.today });
       send({ type: "CHOOSE", kind: initialKind });
     }
     // Runs once for the route's initial kind.
@@ -121,7 +123,7 @@ function SessionFlow({ initialKind, initialDate }: { initialKind: SessionKind; i
   }, [saving, draft, store, send]);
 
   useEffect(() => {
-    if (snapshot.matches("saved")) router.back();
+    if (snapshot.matches("saved")) dismiss();
   }, [snapshot]);
 
   return (
@@ -261,30 +263,30 @@ function DrillFlow({ initialMoveId }: { initialMoveId: string | null }) {
   const reps = snapshot.context.reps;
   const finished = useRef(false);
 
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => send({ type: "TICK", seconds: 1 }), 1000);
-    return () => clearInterval(id);
-  }, [running, send]);
+  useTicker(running, (seconds) => send({ type: "TICK", seconds }));
 
-  const finish = () => {
-    if (finished.current || !move || reps === 0) return;
+  useEffect(() => {
+    if (!snapshot.matches("finished") || finished.current) return;
+    const drilled = moves.find((candidate) => candidate.id === snapshot.context.moveId);
+    if (!drilled) return;
     finished.current = true;
     store.logSession({
       kind: "training",
       date: store.today,
       durationMin: Math.max(1, Math.round(snapshot.context.elapsedSec / 60)),
-      note: `Drill: ${move.name}`,
-      moveIds: [move.id],
+      note: `Drill: ${drilled.name}`,
+      moveIds: [drilled.id],
       detail: {
         type: "drill",
-        moveId: move.id,
-        reps,
+        moveId: drilled.id,
+        reps: snapshot.context.reps,
         target: snapshot.context.target,
       },
     });
-    router.back();
-  };
+    dismiss();
+  }, [snapshot, moves, store]);
+
+  const finish = () => send({ type: "FINISH" });
 
   return (
     <Screen
@@ -426,11 +428,7 @@ function TabataFlow() {
   const paused = snapshot.matches("paused");
   const saved = useRef(false);
 
-  useEffect(() => {
-    if (!active) return;
-    const id = setInterval(() => send({ type: "TICK", seconds: 1 }), 1000);
-    return () => clearInterval(id);
-  }, [active, send]);
+  useTicker(active, (seconds) => send({ type: "TICK", seconds }));
 
   const save = () => {
     if (saved.current) return;
@@ -450,7 +448,7 @@ function TabataFlow() {
       },
     });
     send({ type: "ABORT" });
-    router.back();
+    dismiss();
   };
 
   const toggleBodyCheck = (score: number) => {
@@ -564,7 +562,7 @@ function TabataFlow() {
         onConfirm={() => {
           setConfirmStop(false);
           send({ type: "ABORT" });
-          router.back();
+          dismiss();
         }}
       />
     </>
@@ -582,11 +580,7 @@ function SparFlow() {
   const partners = book.people.filter((person) => person.role !== "rival");
   const saved = useRef(false);
 
-  useEffect(() => {
-    if (!active) return;
-    const id = setInterval(() => send({ type: "TICK", seconds: 1 }), 1000);
-    return () => clearInterval(id);
-  }, [active, send]);
+  useTicker(active, (seconds) => send({ type: "TICK", seconds }));
 
   const save = () => {
     if (saved.current) return;
@@ -605,7 +599,7 @@ function SparFlow() {
         partnerId: context.partnerId,
       },
     });
-    router.back();
+    dismiss();
   };
 
   const duoMissingPartner = context.mode === "duo" && !context.partnerId;
