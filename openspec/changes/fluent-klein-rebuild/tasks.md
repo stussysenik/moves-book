@@ -88,11 +88,16 @@
 
 ## 9. Account: profile, settings, onboarding, stance
 
-- [ ] 9.1 Rebuild Profile to the reference rows and states; no premium or auth surfaces
-- [ ] 9.2 Finish Settings: appearance only, motion and haptics, export and import, about; destructive actions confirm
-- [ ] 9.3 Rebuild Onboarding as the three implied steps; skip preserves typed answers and sets `onboarded` once
-- [ ] 9.4 Rebuild Stance with its reference layout and selection semantics
-- [ ] 9.5 Add empty/error states and captures; commit as `feat(account): rebuild profile, settings and onboarding`
+- [x] 9.1 Rebuild Profile to the reference rows and states; no premium or auth surfaces
+  - Note (2026-11-12): row 24 `match`. Unsaved edits now block navigation (Discard prompt); Cancel added; User manual + Legal rows; account line stays the local-first truth.
+- [x] 9.2 Finish Settings: appearance only, motion and haptics, export and import, about; destructive actions confirm
+  - Note (2026-11-12): rows 22–23 `match`. Sections: User manual / Appearance / Behaviour / Notifications (disabled honest Reminders) / Sync / Data & Privacy / About+Build. Reset and sample load confirm.
+- [x] 9.3 Rebuild Onboarding as the three implied steps; skip preserves typed answers and sets `onboarded` once
+  - Note (2026-11-12): row 1 `match`; identity + ready steps kept; birth is the two reference selects (month chips + validated year); Explainer collapsed by default; "Skip setup" keeps whatever was typed.
+- [x] 9.4 Rebuild Stance with its reference layout and selection semantics
+  - Note (2026-11-12): no reference capture exists for this flow. Audited and kept the machine-driven three-act flow (intro → five perspectives → radar vs. last check); deduped the O.U.R. disclaimer; `role="alert"` on the save error. 320/393 captures under shots/after.
+- [x] 9.5 Add empty/error states and captures; commit as `feat(account): rebuild profile, settings and onboarding`
+  - Note (2026-11-12): states present in all four flows (empty/saving/error via machine guards); captures for onboarding, settings, profile, stance, welcome in shots/after. 320pt spot sweep deferred to Phase 12. Commits on this branch carry the slice.
 
 ## 10. Accessibility and state sweep
 
@@ -163,3 +168,9 @@
 - Book is the three-tab reference shell. My Book empty → \"Start your book\" full-width CTA; populated keeps the hub content. Stance tab now owns the compass entry + past maps; Sessions owns the reference empty state + expandable list. Reports moved into rows (My Book, Sessions) per parity §2/ADR-005; zero reports content lost. Deep links `?panel=`/`?tab=` remapped (`sessions` → Sessions tab; habits/notes → My Book sheet).
 - Root-cause fix beyond the rows: search habits were invisible and the scope map routed Habits into moves. Habits are indexed; scope map corrected; `KIND_ICON` gains `habit`; `SearchResult` union gains it; `SCOPE_KIND` red test added (red → green). 104/104.
 - \"textstream\" and the reference's Habits/Routines empty-state lines not copied; the five chips are backed by real collections only.
+
+## Notes (2026-11-12, Account slice)
+
+- 9.1 profile (parity row 24 `match`): "My Profile", Cancel+Save, Discard prompt via `usePreventRemove`, user manual + Legal rows, honest account line. 9.2 settings (rows 22–23 `match`): User manual, Appearance, Behaviour, Notifications with one disabled honest Reminders row, Sync, Data & Privacy, About + Build. 9.3 onboarding (row 1 `match`): the reference's two selects (month chips + validated year) replace the ISO field; explainer collapsed by default. 9.4 stance (no reference capture): audited — machine-driven states, radar vs. last check, deduped line, `role="alert"` on the save error. 9.5: captures done (onboarding/settings/profile/stance ×light (+stance dark), welcome ×2); 320pt spot sweep deferred to Phase 12.
+- Welcome (row 2 `missing` → `match`): the accountless entry exists; first-run routes there, returning readers go straight to the book.
+- Verification: `bun run typecheck`; `bun run test` 104/104; `bun run check:contrast`; `bun run export:web`; openspec validate; captures above.

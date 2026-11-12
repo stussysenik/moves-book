@@ -175,11 +175,10 @@ export default function StanceScreen() {
             multiline
           />
           {failed ? (
-            <Text variant="bodySm" color="danger">
+            <Text variant="bodySm" color="danger" accessibilityLiveRegion="polite">
               {snapshot.context.error ?? "Could not save the check."}
             </Text>
           ) : null}
-          <Muted>Not an official O.U.R. score.</Muted>
         </Box>
       ) : null}
     </Screen>

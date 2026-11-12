@@ -8,26 +8,28 @@ import {
   Divider,
   Field,
   Gutter,
-  Heading,
   Icon,
   IconButton,
   KeyValue,
   Label,
+  ListRow,
   Muted,
   Row,
   Screen,
   SectionHeader,
+  Sheet,
   Stat,
   Surface,
   Text,
   Title,
   useTheme,
 } from "@movesbook/design";
-import { router } from "expo-router";
+import { router, usePreventRemove } from "expo-router";
 import { dismiss } from "../src/lib/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
 import { loadSampleBook, useBook } from "../src/providers/AppProvider";
+import { UserManual } from "../src/components/UserManual";
 
 export default function ProfileScreen() {
   const { book, store } = useBook();
@@ -36,6 +38,10 @@ export default function ProfileScreen() {
   const [birth, setBirth] = useState(book.profile.birthDate ?? "");
   const [confirmSample, setConfirmSample] = useState(false);
   const [confirmSetup, setConfirmSetup] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
+  const [discardPrompt, setDiscardPrompt] = useState(false);
+  const [discardApproved, setDiscardApproved] = useState(false);
+  const pendingRepeat = useRef<(() => void) | null>(null);
   const steady = useMemo(() => consistency(book, store.today), [book, store.today]);
   const report = useMemo(() => monthlyReport(book, store.today), [book, store.today]);
   const displayName = book.profile.displayName.trim();
@@ -49,6 +55,11 @@ export default function ProfileScreen() {
   const dirty =
     name.trim() !== book.profile.displayName ||
     (birth.trim() || null) !== book.profile.birthDate;
+  // Unsaved profile fields: back button asks first, same as the composer.
+  usePreventRemove(dirty && !discardApproved, ({ repeat }) => {
+    pendingRepeat.current = repeat;
+    setDiscardPrompt(true);
+  });
 
   useEffect(() => {
     setName(book.profile.displayName);
@@ -58,7 +69,7 @@ export default function ProfileScreen() {
   return (
     <Screen>
       <Row justify="space-between" align="center" style={{ minHeight: 48 }}>
-        <Title>Profile</Title>
+        <Title>My Profile</Title>
         <IconButton icon="close" label="Close" onPress={() => dismiss("/")} />
       </Row>
 
@@ -109,17 +120,25 @@ export default function ProfileScreen() {
         hint={birthInvalid ? undefined : "Optional. It stays on this device."}
       />
       <Gutter size="3" />
-      <Button
-        label="Save profile"
-        variant="secondary"
-        disabled={!dirty || birthInvalid}
-        onPress={() =>
-          store.updateProfile({
-            displayName: name.trim(),
-            birthDate: birth.trim() ? (birth.trim() as ISODate) : null,
-          })
-        }
-      />
+      <Row gap="2">
+        <Button
+          label="Cancel"
+          variant="secondary"
+          style={{ flex: 1 }}
+          onPress={() => dismiss("/")}
+        />
+        <Button
+          label="Save profile"
+          style={{ flex: 2 }}
+          disabled={!dirty || birthInvalid}
+          onPress={() =>
+            store.updateProfile({
+              displayName: name.trim(),
+              birthDate: birth.trim() ? (birth.trim() as ISODate) : null,
+            })
+          }
+        />
+      </Row>
 
       <Gutter size="6" />
       <SectionHeader title="On this device" />
@@ -137,6 +156,25 @@ export default function ProfileScreen() {
           variant="secondary"
           onPress={() => router.push("/settings")}
         />
+      </Surface>
+
+      <Gutter size="6" />
+      <SectionHeader title="User manual" />
+      <Gutter size="2" />
+      <ListRow
+        title="How the book works"
+        detail="Five plain lines. No jargon."
+        onPress={() => setManualOpen(true)}
+        trailing={<Icon name="next" size={16} tone="textFaint" />}
+      />
+
+      <Gutter size="6" />
+      <SectionHeader title="Legal" />
+      <Gutter size="2" />
+      <Surface p="4" gap="2">
+        <Muted>MovesBook is free. No ads, no tracking, no audience.</Muted>
+        <Muted>The book stays on this device. Nothing leaves unless you export a file yourself.</Muted>
+        <Muted>There is no account. There is no Terms-of-Service you never read.</Muted>
       </Surface>
 
       <Gutter size="6" />
@@ -176,6 +214,23 @@ export default function ProfileScreen() {
         <Muted>No feed, no ads, no audience.</Muted>
       </Row>
       <Gutter size="8" />
+
+      <Sheet open={manualOpen} onClose={() => setManualOpen(false)} title="How the book works">
+        <UserManual />
+      </Sheet>
+
+      <ConfirmDialog
+        open={discardPrompt}
+        onClose={() => setDiscardPrompt(false)}
+        title="Discard your changes?"
+        body="Your name and birth date edits will be lost."
+        confirmLabel="Discard"
+        onConfirm={() => {
+          setDiscardApproved(true);
+          setDiscardPrompt(false);
+          pendingRepeat.current?.();
+        }}
+      />
 
       <ConfirmDialog
         open={confirmSetup}

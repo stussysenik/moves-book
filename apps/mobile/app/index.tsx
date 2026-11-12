@@ -1,7 +1,8 @@
-import { Box, Screen, Text, useTheme } from "@movesbook/design";
+import { Box, Screen, Text } from "@movesbook/design";
 import { router } from "expo-router";
 import { useEffect } from "react";
 import { useBook } from "../src/providers/AppProvider";
+import { Wordmark } from "../src/components/AppBar";
 
 /**
  * The only screen allowed to decide where the app starts. `settings.onboarded`
@@ -10,19 +11,17 @@ import { useBook } from "../src/providers/AppProvider";
  */
 export default function Entry() {
   const { book, ready } = useBook();
-  const { colors } = useTheme();
 
   useEffect(() => {
     if (!ready) return;
-    router.replace(book.settings.onboarded ? "/(tabs)" : "/onboarding");
+    // First visit: the accountless welcome. Returning reader: straight into the book.
+    router.replace(book.settings.onboarded ? "/(tabs)" : "/welcome");
   }, [book.settings.onboarded, ready]);
 
   return (
     <Screen scroll={false}>
       <Box flex={1} align="center" justify="center" gap="3">
-        <Text variant="wordmark" style={{ color: colors.text }}>
-          MOVESBOOK
-        </Text>
+        <Wordmark />
         <Text variant="bodySm" color="textFaint">
           Opening your book
         </Text>

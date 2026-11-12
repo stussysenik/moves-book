@@ -1,7 +1,6 @@
 import { syncMachine } from "@movesbook/core";
 import { createSyncClient } from "@movesbook/data";
 import {
-  Badge,
   Box,
   Body,
   Button,
@@ -9,14 +8,16 @@ import {
   ConfirmDialog,
   Divider,
   Gutter,
-  Heading,
+  Icon,
   IconButton,
   KeyValue,
   Label,
+  ListRow,
   Muted,
   Row,
   Screen,
   SectionHeader,
+  Sheet,
   Surface,
   Switch,
   Text,
@@ -29,6 +30,7 @@ import { useEffect, useRef, useState } from "react";
 import { Platform, Share, View } from "react-native";
 import { useMachine } from "../src/lib/useMachine";
 import { loadSampleBook, useBook } from "../src/providers/AppProvider";
+import { UserManual } from "../src/components/UserManual";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8787";
 
@@ -38,6 +40,7 @@ export default function SettingsScreen() {
   const [exported, setExported] = useState(false);
   const [confirmSample, setConfirmSample] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
   const [syncSnapshot, syncSend] = useMachine(syncMachine);
   const syncing = useRef(false);
   const settings = book.settings;
@@ -78,6 +81,16 @@ export default function SettingsScreen() {
       </Row>
 
       <Gutter size="4" />
+      <SectionHeader title="User manual" />
+      <Gutter size="2" />
+      <ListRow
+        title="How the book works"
+        detail="Five plain lines. No jargon."
+        onPress={() => setManualOpen(true)}
+        trailing={<Icon name="next" size={16} tone="textFaint" />}
+      />
+
+      <Gutter size="6" />
       <SectionHeader title="Appearance" />
       <Gutter size="2" />
       <Surface p="4" gap="3">
@@ -104,6 +117,12 @@ export default function SettingsScreen() {
             onChange={(reduceMotion) => store.updateSettings({ reduceMotion })}
           />
         </Row>
+      </Surface>
+
+      <Gutter size="6" />
+      <SectionHeader title="Behaviour" />
+      <Gutter size="2" />
+      <Surface p="4" gap="3">
         <Row justify="space-between" align="center">
           <Box gap="1" flex={1}>
             <Body>Haptics</Body>
@@ -125,6 +144,19 @@ export default function SettingsScreen() {
             value={settings.trustModeDefault}
             onChange={(trustModeDefault) => store.updateSettings({ trustModeDefault })}
           />
+        </Row>
+      </Surface>
+
+      <Gutter size="6" />
+      <SectionHeader title="Notifications" />
+      <Gutter size="2" />
+      <Surface p="4" gap="2">
+        <Row justify="space-between" align="center">
+          <Box gap="1" flex={1}>
+            <Body>Reminders</Body>
+            <Muted>Not built yet — the book never taps your shoulder today.</Muted>
+          </Box>
+          <Switch label="Reminders" value={false} onChange={() => undefined} disabled />
         </Row>
       </Surface>
 
@@ -158,7 +190,7 @@ export default function SettingsScreen() {
       ) : null}
 
       <Gutter size="6" />
-      <SectionHeader title="Your data" />
+      <SectionHeader title="Data & Privacy" />
       <Gutter size="2" />
       <Surface p="4" gap="3">
         <Muted>
@@ -231,7 +263,13 @@ export default function SettingsScreen() {
         MovesBook is a mirror, not a coach. No streaks, no shame, no feed. The levels are personal
         estimates, not a certification.
       </Muted>
+      <Gutter size="4" />
+      <KeyValue label="Build" value="0.1.0 · movesbook-web" />
       <Gutter size="8" />
+
+      <Sheet open={manualOpen} onClose={() => setManualOpen(false)} title="How the book works">
+        <UserManual />
+      </Sheet>
 
       <ConfirmDialog
         open={confirmSample}

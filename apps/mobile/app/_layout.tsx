@@ -18,6 +18,7 @@ function Shell() {
         }}
       >
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="welcome" options={{ animation: "fade", gestureEnabled: false }} />
         <Stack.Screen name="onboarding" options={{ animation: "fade", gestureEnabled: false }} />
         <Stack.Screen name="search" options={{ animation: "fade" }} />
         <Stack.Screen name="move/[id]" options={{ animation: "slide_from_right" }} />

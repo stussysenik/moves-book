@@ -143,6 +143,34 @@ Unverified everywhere: native iOS/Android builds, physical devices, 200% text sc
 - The reference's "textstream" line not copied (Symmphony branding); honest empty-state copy keeps the same hierarchy.
 - No error state: local search cannot fail, so none is claimed.
 
+### Welcome — accountless entry (IMG_4346)
+
+<table><tr><th>Before (this build)</th><th>After</th></tr><tr><td>Boot straight into the tabs; any visitor skipped the pitch entirely.</td><td><img src="shots/after/welcome-dark.png" width="280" alt="Rebuilt Welcome"></td></tr></table>
+
+- The accountless welcome per ADR-002: wordmark, display-role promise, tagline, "Your data stays yours — never shared, never sold.", one full-width "Open your book" → onboarding.
+- The reference's provider buttons, email and password are gone — no account backend exists and none is faked.
+
+### Onboarding — birth month/year (IMG_4345)
+
+<table><tr><th>Before (this build)</th><th>After</th></tr><tr><td>One ISO date field, two extra steps, no explainer.</td><td><img src="shots/after/onboarding-light.png" width="280" alt="Rebuilt Onboarding"></td></tr></table>
+
+- The reference's two selects (12 month chips + year Field, range-checked, partial-typing safe) replace the ISO field; privacy paragraph; collapsible "Why do you need this?" with the honest answer (age-appropriate tone per the machine's spec; never ranking; never leaves the device).
+- Skip behaviour kept — nothing is mandatory.
+
+### Settings (IMG_4366, IMG_4367)
+
+<table><tr><th>Before (this build)</th><th>After</th></tr><tr><td>Appearance-only sections: Theme, Reduce motion, Haptics, Trust mode, plus Sync/Export/About.</td><td><img src="shots/after/settings-light.png" width="280" alt="Rebuilt Settings"></td></tr></table>
+
+- Order and truth: User manual (shared five-plain-lines sheet) → Appearance (Theme, Reduce motion) → Behaviour (Haptics, Trust mode by default) → Notifications (one disabled, honest "Not built yet" Reminders row) → Sync → Data & Privacy (export/sample/reset) → About with build row.
+- Default View, Language, Navigation/Moves/Bin, lock-screen timer cues: no honest backing — omitted, documented in parity row 22/23.
+
+### Profile (IMG_4368)
+
+<table><tr><th>Before (this build)</th><th>After</th></tr><tr><td>Identity card + stats + About you; no Cancel, no manual, no legal lines; back button silently discarded edits.</td><td><img src="shots/after/profile-light.png" width="280" alt="Rebuilt Profile"></td></tr></table>
+
+- My Profile + Cancel/Save; unsaved edits block navigation (Discard prompt); user manual (shared sheet); Legal as three truthful plain lines (no fake links); account action stays the honest local-first line.
+- Received / Feedback omitted — no such systems exist to back rows.
+
 ## Not yet rebuilt
 
 Battle (Plan/Prep/Freestyle/Breakers), Book (My Book/Stance/Sessions), Reports, Search, Settings, Profile, Onboarding, Stance, log sheets. Rows 1–2, 5–8, 14–26 of the parity matrix hold the contract for each. This file gains their rows as they land; nothing is marked before a capture exists.

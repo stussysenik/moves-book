@@ -29,7 +29,7 @@ MovesBook's information architecture is right, but the shipped surface reads as 
 - Home is rebuilt to the reference skeleton and captured at 320/393pt in both modes. **Owner review gate passed 2026-11-12** (task 5.7, ADR-011); parity row 4 is `match`.
 - Moves tab parity landed (parity rows 3/10/11/12/13 `match`): vocabulary empty block, Sets empty states with pinned CTA, Drill three-card index, Links zero/one/two-move states, fifth sub-tab Create (ADR-009). Move detail/composer rebuilt (ADR-012): `Add variation` seeds the composer with `origin=version` + `parentId`, unsaved-changes guards on both screens, Field web focus ring no longer doubles.
 - **Owner review gate passed 2026-11-12** (task 5.7, ADR-011); parity rows 3–4 and 10–13 are `match`.
-- Remaining: 7–12 (training, book/reports/search, account, a11y sweep, perf, hand-off).
+- Remaining: 10–12 (a11y sweep, perf, hand-off). Phases 7 (training/log sheets), 8 (book/reports/search) and 9 (account/onboarding/welcome) are done with parity rows flipped to `match`.
 - Baseline: `bun run typecheck` clean, `bun run test` 94/94.
 
 ## How to resume

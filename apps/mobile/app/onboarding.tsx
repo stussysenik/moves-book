@@ -1,14 +1,15 @@
-import { isISODate, onboardingMachine, type ISODate } from "@movesbook/core";
+import { onboardingMachine, type ISODate } from "@movesbook/core";
 import {
   Box,
   Button,
+  Chip,
   Field,
   Gutter,
-  Heading,
   Icon,
   Label,
   Meter,
   Muted,
+  Pressable,
   Row,
   Screen,
   Text,
@@ -20,6 +21,12 @@ import { useRef, useState } from "react";
 import { View } from "react-native";
 import { useMachine } from "../src/lib/useMachine";
 import { useBook } from "../src/providers/AppProvider";
+import { Wordmark } from "../src/components/AppBar";
+
+const MONTHS = [
+  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+];
 
 /**
  * Setup is optional by design. Every step can be skipped, the name is never
@@ -29,21 +36,33 @@ export default function OnboardingScreen() {
   const { store } = useBook();
   const { colors } = useTheme();
   const [snapshot, send] = useMachine(onboardingMachine);
-  const [birth, setBirth] = useState("");
+  const [birthMonth, setBirthMonth] = useState<number | null>(null);
+  const [birthYear, setBirthYear] = useState("");
+  const [explainerOpen, setExplainerOpen] = useState(false);
   const [name, setName] = useState("");
   const finishing = useRef(false);
   const step = snapshot.value;
   const progress = step === "birth" ? 1 : step === "identity" ? 2 : 3;
-  const birthInvalid = birth.trim().length > 0 && !isISODate(birth.trim());
+  const currentYear = new Date().getFullYear();
+  const parsedYear = birthYear.trim().length > 0 ? Number.parseInt(birthYear.trim(), 10) : null;
+  const yearInvalid =
+    birthYear.trim().length >= 4 &&
+    (parsedYear === null ||
+      Number.isNaN(parsedYear) ||
+      parsedYear < 1900 ||
+      parsedYear > currentYear);
+  const typedBirth =
+    birthMonth !== null && parsedYear !== null && !Number.isNaN(parsedYear) && !yearInvalid
+      ? (`${parsedYear}-${`${birthMonth}`.padStart(2, "0")}-01` as ISODate)
+      : null;
 
   /** Skipping ends the questions, it does not erase an answer already given. */
   const finish = () => {
     if (finishing.current) return;
     finishing.current = true;
-    const typedBirth = birth.trim();
     store.completeOnboarding({
       displayName: name.trim(),
-      birthDate: typedBirth && isISODate(typedBirth) ? typedBirth : null,
+      birthDate: typedBirth,
     });
     router.replace("/(tabs)");
   };
@@ -71,13 +90,10 @@ export default function OnboardingScreen() {
             <Button
               label="Continue"
               style={{ flex: step === "identity" ? 2 : 1 }}
-              disabled={step === "birth" && birthInvalid}
+              disabled={step === "birth" && yearInvalid}
               onPress={() => {
                 if (step === "birth") {
-                  send({
-                    type: "SET_BIRTH",
-                    birthDate: birth.trim() ? (birth.trim() as ISODate) : null,
-                  });
+                  send({ type: "SET_BIRTH", birthDate: typedBirth });
                 }
                 if (step === "identity") {
                   send({ type: "SET_NAME", displayName: name });
@@ -90,9 +106,7 @@ export default function OnboardingScreen() {
       }
     >
       <Row justify="space-between" align="center" style={{ minHeight: 56 }}>
-        <Text variant="wordmark" style={{ color: colors.text }}>
-          MOVESBOOK
-        </Text>
+        <Wordmark />
         <Button label="Skip setup" variant="subtle" size="sm" onPress={skip} />
       </Row>
 
@@ -107,20 +121,51 @@ export default function OnboardingScreen() {
 
       {step === "birth" ? (
         <Box gap="4">
-          <Title>About you</Title>
+          <Title>A little about you</Title>
           <Text variant="body" color="textMuted">
-            Your birth date is optional. It stays on this device and is never shared.
+            Optional. Your birth month and year stay on this device.
           </Text>
+          <Label>Birth month</Label>
+          <Row gap="2" wrap>
+            {MONTHS.map((month, index) => (
+              <Chip
+                key={month}
+                label={month}
+                active={birthMonth === index + 1}
+                onPress={() => setBirthMonth((current) => (current === index + 1 ? null : index + 1))}
+              />
+            ))}
+          </Row>
           <Field
-            label="Birth date"
-            placeholder="YYYY-MM-DD"
-            value={birth}
-            onChangeText={setBirth}
-            keyboardType="numbers-and-punctuation"
-            autoCapitalize="none"
-            error={birthInvalid ? "Use the format YYYY-MM-DD, or leave it empty." : null}
-            hint={birthInvalid ? undefined : "Leave it empty if you would rather not say."}
+            label="Birth year"
+            placeholder="1994"
+            value={birthYear}
+            onChangeText={setBirthYear}
+            keyboardType="number-pad"
+            maxLength={4}
+            error={yearInvalid ? `Enter a year between 1900 and ${currentYear}.` : null}
+            hint={yearInvalid ? undefined : "Leave it empty to skip."}
           />
+          <Pressable
+            onPress={() => setExplainerOpen((open) => !open)}
+            accessibilityLabel="Why do you need this?"
+            accessibilityState={{ expanded: explainerOpen }}
+            style={{ minHeight: 44, justifyContent: "center" }}
+          >
+            <Row gap="2" align="center">
+              <Text variant="label" color="accent">
+                Why do you need this?
+              </Text>
+              <Icon name={explainerOpen ? "down" : "next"} size={14} tone="accent" />
+            </Row>
+          </Pressable>
+          {explainerOpen ? (
+            <Text variant="bodySm" color="textMuted">
+              The month and year keep the book's voice right for your age — a nine-year-old gets a
+              different sentence than a master's coach. Nothing else. It never leaves this device,
+              Profile can change it at any time, and skipping leaves the book just as complete.
+            </Text>
+          ) : null}
           <Button label="Skip this step" variant="subtle" onPress={() => send({ type: "NEXT" })} />
         </Box>
       ) : null}
