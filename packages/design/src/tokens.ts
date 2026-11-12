@@ -84,7 +84,7 @@ export const TYPE = {
   micro: { fontSize: 11, lineHeight: 14, letterSpacing: 0.2 },
   figure: { fontSize: 30, lineHeight: 34, letterSpacing: -0.4 },
   numeric: { fontSize: 44, lineHeight: 48, letterSpacing: -0.5 },
-  wordmark: { fontSize: 24, lineHeight: 28, letterSpacing: 0.5 },
+  wordmark: { fontSize: 19, lineHeight: 24, letterSpacing: 0.2 },
 } as const;
 
 export type TypeToken = keyof typeof TYPE;

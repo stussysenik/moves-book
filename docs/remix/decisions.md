@@ -72,3 +72,13 @@ Append-only. Each entry records the decision and the reason; the how lives in `d
 **Why.** A 393pt capture was repeatedly reported as "the layout is too wide" when it was the capture tool misrepresenting a phone. The wrong tool sent the fix into `Screen`'s scroll container; the CDP harness proved the layout correct at 393pt.
 
 **Consequence.** Screen parity at 320/393/1440 in both modes is now measurable. Every future visual gate uses this harness.
+
+## ADR-008 — Wordmark back to the locked sketch; empty library renders the reference empty block
+
+**Date:** 2026-11-12
+
+**Decision.** `TYPE.wordmark` returns to the Color study 02 recipe: condensed stack, weight 400, 19/24, ~0.2pt tracking. The two-tone MOVES/BOOK split is kept, because the study itself splits the mark. Separately, the zero-move library now renders the reference's full-screen empty block (star, "Start your vocabulary", one line of copy, full-width "Add your first move" pinned above the tab bar via `Screen`'s `footer`). The mastery card, search field, category chips and sort chips render only once moves exist; the filtered-empty state offers "Clear filters".
+
+**Why.** The owner pointed at `docs/remix/colors.html` as the approved sketch after two unapproved drift attempts at the mark (light 22/400 at 2pt tracking, then heavy 24/800). Neither was measured against the sketch. Separately, the empty-library screenshot showed the empty state clipped at the tab-bar boundary: the modules filled the screen before the empty state, which is not how the reference lays it out (IMG_4347). Hiding the modules until there is data restores parity and removes the overlap by structure, not by padding.
+
+**Consequence.** The mark is exactly the study, at the cost of looking thinner than the reference capture; that is the study's own choice. Empty libraries cannot clip behind the tab bar on any device height.

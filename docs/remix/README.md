@@ -24,8 +24,9 @@ MovesBook's information architecture is right, but the shipped surface reads as 
 ## Current state (2026-11-12)
 
 - Discovery, foundation (tokens/theme/typography), and the v2→v3 brand migration are committed and green: typecheck clean, `bun run test` 94/94, all contrast pairs pass in both modes.
-- Primitives are rebuilt: `Button`/`IconButton` (states + single-flight gate), `Field` (required marker, live-region errors), `Checkbox`, `Switch`, `Segmented` (web arrow keys), `Sheet` (scrim, focus trap, Escape, focus restore), `Screen` (definite width in the scroll container), `Icon` (decorative, hidden from assistive tech), `AppBar` (two-tone wordmark).
-- Home is rebuilt to the reference skeleton and captured at 320/393pt in both modes under `docs/remix/shots/after/`. Remaining: the owner review gate (task 5.7), then Moves onward.
+- Primitives are rebuilt: `Button`/`IconButton` (states + single-flight gate), `Field` (required marker, live-region errors), `Checkbox`, `Switch`, `Segmented` (web arrow keys), `Sheet` (scrim, focus trap, Escape, focus restore), `Screen` (definite width in the scroll container), `Icon` (decorative, hidden from assistive tech), `AppBar` (two-tone wordmark, study recipe).
+- Home is rebuilt to the reference skeleton and captured at 320/393pt in both modes under `docs/remix/shots/after/`. Owner gate (task 5.7) still open.
+- Vocabulary empty state rebuilt to the reference (centered empty block, CTA pinned above the tab bar); Moves Sets/Drill/Links/Create unbuilt.
 - Baseline: `bun run typecheck` clean, `bun run test` 94/94.
 
 ## How to resume

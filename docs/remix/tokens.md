@@ -123,7 +123,7 @@ Measured against the actual surface, not the canvas. Floors: 4.5:1 for text, 3:1
 | `label` | 14 / 20 | 500 | +0.01em | Field label, tab label |
 | `micro` | 12 / 16 | 500 | +0.06em | Metadata only, never essential |
 | `numeric` | 16 / 20 | 600 | 0, tabular | Counts, timers, reps |
-| `wordmark` | 24 / 28 | 800 | +0.5pt | Condensed logotype only; restored 2026-11-12 after the weight-400/2pt-tracking pass shrank the mark |
+| `wordmark` | 19 / 24 | 400 | +0.2pt | Condensed logotype only; matches `docs/remix/colors.html` (ADR-008); two-tone MOVES/BOOK |
 
 - **UI face:** platform grotesque (`-apple-system`, `Segoe UI`, `Roboto`, `system-ui`). No download, no loading gate.
 - **Condensed face:** platform condensed only (`Avenir Next Condensed`, `sans-serif-condensed`, `Arial Narrow`). No webfont.
