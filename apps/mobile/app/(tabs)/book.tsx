@@ -30,6 +30,7 @@ import {
   Row,
   Screen,
   SectionHeader,
+  Segmented,
   Sheet,
   Stat,
   Stepper,
@@ -47,128 +48,228 @@ import { useBook } from "../../src/providers/AppProvider";
 
 type HubKey = "sessions" | "milestones" | "notes" | "habits" | "goals" | "injuries" | "history" | "gap" | null;
 
+type BookTab = "my-book" | "stance" | "sessions";
+
 export default function BookScreen() {
   const { book, store } = useBook();
   const { colors } = useTheme();
-  const params = useLocalSearchParams<{ panel?: string }>();
-  const todayIso = store.today;
+  const params = useLocalSearchParams<{ panel?: string; tab?: string }>();
+  const [tab, setTab] = useState<BookTab>(() => asBookTab(params.tab));
   const [open, setOpen] = useState<HubKey>(() => asHubKey(params.panel));
 
   useEffect(() => {
-    if (params.panel) setOpen(asHubKey(params.panel));
+    if (params.tab) setTab(asBookTab(params.tab));
+  }, [params.tab]);
+
+  useEffect(() => {
+    if (params.panel) {
+      // Search deep links into the sheets (?panel=habits); the sessions panel
+      // is a tab now.
+      if (params.panel === "sessions") setTab("sessions");
+      else {
+        setTab("my-book");
+        setOpen(asHubKey(params.panel));
+      }
+    }
   }, [params.panel]);
 
   const moves = useMemo(() => book.moves.filter((move) => !move.archived), [book.moves]);
-  const report = useMemo(() => monthlyReport(book, todayIso), [book, todayIso]);
-  const steady = useMemo(() => consistency(book, todayIso), [book, todayIso]);
-  const gap = useMemo(() => gapCandidates(moves, todayIso, 50), [moves, todayIso]);
+  const report = useMemo(() => monthlyReport(book, store.today), [book, store.today]);
+  const steady = useMemo(() => consistency(book, store.today), [book, store.today]);
+  const gap = useMemo(() => gapCandidates(moves, store.today, 50), [moves, store.today]);
 
   return (
     <Screen bottomInset={false}>
       <AppBar />
       <Gutter size="3" />
-      <Row justify="space-between" align="flex-end">
-        <Box gap="1">
-          <Label>The book</Label>
-          <Title>{book.profile.displayName || "Your training life"}</Title>
-        </Box>
-        <Badge label={`v${book.schemaVersion} · Local`} />
-      </Row>
-
+      <Segmented
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: "my-book", label: "My Book" },
+          { value: "stance", label: "Stance" },
+          { value: "sessions", label: "Sessions", badge: book.sessions.length || undefined },
+        ]}
+      />
       <Gutter size="4" />
-      <Surface p="4" gap="3">
-        <Row justify="space-between">
-          <Stat label="Sessions" value={steady.sessionsLast28} />
-          <Stat label="Active days" value={steady.activeDays} />
-          <Stat label="Rest days" value={steady.restDays} />
-        </Row>
-        <Divider />
-        <Row justify="space-between" align="center">
-          <Muted>{steady.perWeek} sessions per week average</Muted>
-          <Pressable
-            onPress={() => router.push("/reports")}
-            accessibilityLabel="Open reports"
-            style={{ minHeight: 44, justifyContent: "center" }}
-          >
-            <Text variant="label" color="accent">Reports</Text>
-          </Pressable>
-        </Row>
-      </Surface>
 
-      <Gutter size="6" />
-      <SectionHeader title="Reflect" />
-      <Gutter size="2" />
-      <Box gap="2">
-        <HubRow
-          icon="notes"
-          title="Sessions"
-          detail={`${plural(book.sessions.length, "session")} logged`}
-          onPress={() => setOpen("sessions")}
-        />
-        <HubRow
-          icon="trophy"
-          title="Milestones"
-          detail="Dated achievements, detected retroactively"
-          onPress={() => setOpen("milestones")}
-        />
-        <HubRow
-          icon="target"
-          title="My Stance"
-          detail={
-            book.stances[0]
-              ? `Last mapped ${book.stances[0].createdAt.slice(0, 10)}`
-              : "Map the five perspectives"
+      {tab === "my-book" && moves.length === 0 ? (
+        <EmptyState
+          icon="book"
+          title="Start your book"
+          description="Every move you learn lives in the book — your freezes, your six-step, the one you invented. Add the first one and the book starts writing itself."
+          action={
+            <Button
+              full
+              label="Add your first move"
+              icon="add"
+              onPress={() => router.push("/move/new")}
+            />
           }
-          onPress={() => router.push("/stance")}
         />
-        <HubRow
-          icon="alert"
-          title="Gap"
-          detail={gap.length > 0 ? `${plural(gap.length, "move")} in the gap` : "Nothing in the gap"}
-          onPress={() => setOpen("gap")}
-        />
-      </Box>
+      ) : null}
 
-      <Gutter size="6" />
-      <SectionHeader title="Track" />
-      <Gutter size="2" />
-      <Box gap="2">
-        <HubRow icon="notes" title="Notes" detail={`${book.notes.length} in the stream`} onPress={() => setOpen("notes")} />
-        <HubRow icon="activity" title="Habits" detail={`${book.habits.length} tracked`} onPress={() => setOpen("habits")} />
-        <HubRow icon="flag" title="Goals" detail={`${book.goals.filter((goal) => goal.progress >= goal.target).length} reached`} onPress={() => setOpen("goals")} />
-        <HubRow
-          icon="info"
-          title="Injuries"
-          detail={
-            book.injuries.find((injury) => injury.archivedAt === null)?.label ?? "Nothing active"
-          }
-          onPress={() => setOpen("injuries")}
-        />
-        <HubRow icon="clock" title="History" detail="Archived injuries and moves" onPress={() => setOpen("history")} />
-      </Box>
+      {tab === "my-book" && moves.length > 0 ? (
+        <>
+          <Surface p="4" gap="3">
+            <Row justify="space-between">
+              <Stat label="Sessions" value={steady.sessionsLast28} />
+              <Stat label="Active days" value={steady.activeDays} />
+              <Stat label="Rest days" value={steady.restDays} />
+            </Row>
+            <Divider />
+            <Muted>{steady.perWeek} sessions per week average</Muted>
+          </Surface>
 
-      <Gutter size="6" />
-      <SectionHeader title="The month, in words" />
-      <Gutter size="2" />
-      <Surface p="4" gap="2">
-        <Row justify="space-between" align="center">
-          <Text variant="subheading" weight="700">{report.label}</Text>
-          <Muted>{plural(report.sessions, "session")}</Muted>
-        </Row>
-        <Muted>{report.narrative}</Muted>
-        <Divider />
-        <Row justify="space-between">
-          <Muted>{report.newMoves} new moves</Muted>
-          <Muted>{report.movesTouched} touched</Muted>
-          <Muted>{report.slipping} slipping</Muted>
-        </Row>
-      </Surface>
+          <Gutter size="6" />
+          <SectionHeader title="Reflect" />
+          <Gutter size="2" />
+          <Box gap="2">
+            <HubRow
+              icon="notes"
+              title="Sessions"
+              detail={`${plural(book.sessions.length, "session")} logged`}
+              onPress={() => setTab("sessions")}
+            />
+            <HubRow
+              icon="trophy"
+              title="Milestones"
+              detail="Dated achievements, detected retroactively"
+              onPress={() => setOpen("milestones")}
+            />
+            <HubRow
+              icon="alert"
+              title="Gap"
+              detail={gap.length > 0 ? `${plural(gap.length, "move")} in the gap` : "Nothing in the gap"}
+              onPress={() => setOpen("gap")}
+            />
+          </Box>
 
-      <Gutter size="6" />
-      <Box gap="2">
-        <HubRow icon="settings" title="Settings" detail="Appearance, data, sync" onPress={() => router.push("/settings")} />
-        <HubRow icon="profile" title="Profile" detail="Name, birth date, book" onPress={() => router.push("/profile")} />
-      </Box>
+          <Gutter size="6" />
+          <SectionHeader title="The month, in words" />
+          <Gutter size="2" />
+          <Surface p="4" gap="2">
+            <Row justify="space-between" align="center">
+              <Text variant="subheading" weight="700">
+                {report.label}
+              </Text>
+              <Muted>{plural(report.sessions, "session")}</Muted>
+            </Row>
+            <Muted>{report.narrative}</Muted>
+            <Divider />
+            <Row justify="space-between">
+              <Muted>{report.newMoves} new moves</Muted>
+              <Muted>{report.movesTouched} touched</Muted>
+              <Muted>{report.slipping} slipping</Muted>
+            </Row>
+          </Surface>
+
+          <Gutter size="6" />
+          <SectionHeader title="Track" />
+          <Gutter size="2" />
+          <Box gap="2">
+            <HubRow
+              icon="notes"
+              title="Notes"
+              detail={`${book.notes.length} in the stream`}
+              onPress={() => setOpen("notes")}
+            />
+            <HubRow
+              icon="activity"
+              title="Habits"
+              detail={`${book.habits.length} tracked`}
+              onPress={() => setOpen("habits")}
+            />
+            <HubRow
+              icon="flag"
+              title="Goals"
+              detail={`${book.goals.filter((goal) => goal.progress >= goal.target).length} reached`}
+              onPress={() => setOpen("goals")}
+            />
+            <HubRow
+              icon="info"
+              title="Injuries"
+              detail={
+                book.injuries.find((injury) => injury.archivedAt === null)?.label ?? "Nothing active"
+              }
+              onPress={() => setOpen("injuries")}
+            />
+            <HubRow
+              icon="clock"
+              title="History"
+              detail="Archived injuries and moves"
+              onPress={() => setOpen("history")}
+            />
+          </Box>
+
+          <Gutter size="6" />
+          <Box gap="2">
+            <HubRow
+              icon="reports"
+              title="Reports"
+              detail="This month, in numbers and words"
+              onPress={() => router.push("/reports")}
+            />
+          </Box>
+
+          <Gutter size="6" />
+          <Box gap="2">
+            <HubRow icon="settings" title="Settings" detail="Appearance, data, sync" onPress={() => router.push("/settings")} />
+            <HubRow icon="profile" title="Profile" detail="Name, birth date, book" onPress={() => router.push("/profile")} />
+          </Box>
+        </>
+      ) : null}
+
+      {tab === "stance" ? (
+        <>
+          <Muted>Five perspectives, yours only. Map where you stand once, then look again when the months change it.</Muted>
+          <Gutter size="4" />
+          <Surface rail="accent" p="4" gap="3">
+            <Row gap="3" align="center">
+              <Icon name="compass" size={26} tone="accent" />
+              <Text variant="subheading" weight="700">
+                MyStance
+              </Text>
+            </Row>
+            <Muted>A compass for the five perspectives. The answers are yours, not the book's.</Muted>
+            <Button
+              full
+              label="Map your stance"
+              icon="next"
+              onPress={() => router.push("/stance")}
+            />
+          </Surface>
+          {book.stances.length > 0 ? (
+            <>
+              <Gutter size="6" />
+              <SectionHeader title="Past maps" />
+              <Gutter size="2" />
+              <Box gap="2">
+                {book.stances.map((stance) => {
+                  const values = Object.values(stance.scores ?? {});
+                  const average =
+                    values.length > 0
+                      ? Math.round(values.reduce((total, value) => total + value, 0) / values.length)
+                      : null;
+                  return (
+                    <Surface key={stance.id} p="4" gap="1">
+                      <Row justify="space-between" align="center">
+                        <Text variant="body" weight="600">
+                          Mapped {stance.createdAt.slice(0, 10)}
+                        </Text>
+                        {average !== null ? <Muted>{average} / 100 avg</Muted> : null}
+                      </Row>
+                      {stance.note ? <Muted>{stance.note}</Muted> : null}
+                    </Surface>
+                  );
+                })}
+              </Box>
+            </>
+          ) : null}
+        </>
+      ) : null}
+
+      {tab === "sessions" ? <SessionsPanel book={book} /> : null}
 
       <Gutter size="8" />
 
@@ -247,6 +348,82 @@ export default function BookScreen() {
       <View style={{ height: 1, backgroundColor: colors.bg }} />
     </Screen>
   );
+}
+
+function SessionsPanel({ book }: { book: Book }) {
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const sessions = useMemo(
+    () => [...book.sessions].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)),
+    [book.sessions],
+  );
+  const moveById = useMemo(() => new Map(book.moves.map((move) => [move.id, move])), [book.moves]);
+
+  if (sessions.length === 0) {
+    return (
+      <EmptyState
+        icon="clock"
+        title="No sessions yet"
+        description="Training, battles, conditioning and rest — every day with a line in the book."
+        action={<Button full label="Log today" icon="add" onPress={() => router.push("/log/training")} />}
+      />
+    );
+  }
+
+  return (
+    <>
+      <Muted>Every day with a line in the book — newest first.</Muted>
+      <Gutter size="3" />
+      <Box gap="2">
+        {sessions.slice(0, 60).map((session) => {
+          const isOpen = expanded === session.id;
+          const names = session.moveIds
+            .map((id) => moveById.get(id)?.name)
+            .filter(Boolean)
+            .join(" · ");
+          return (
+            <Surface key={session.id} p="3" gap="2">
+              <Pressable
+                onPress={() => setExpanded((current) => (current === session.id ? null : session.id))}
+                accessibilityLabel={`${session.kind} session on ${session.date}`}
+                accessibilityState={{ expanded: isOpen }}
+              >
+                <Row justify="space-between" align="center" style={{ minHeight: 44 }}>
+                  <Row gap="2" align="center">
+                    <Badge label={session.kind} tone={session.kind === "rest" ? "neutral" : "accent"} />
+                    <Text variant="body" weight="600">
+                      {session.date}
+                    </Text>
+                  </Row>
+                  <Text variant="label" color="textMuted">
+                    {session.durationMin} min
+                  </Text>
+                </Row>
+              </Pressable>
+              {isOpen ? (
+                <>
+                  <Divider />
+                  {names ? <Muted>{names}</Muted> : null}
+                  {session.note ? <Body>{session.note}</Body> : <Muted>No note.</Muted>}
+                </>
+              ) : null}
+            </Surface>
+          );
+        })}
+      </Box>
+      <Gutter size="4" />
+      <HubRow
+        icon="reports"
+        title="Reports"
+        detail="This month, in numbers and words"
+        onPress={() => router.push("/reports")}
+      />
+    </>
+  );
+}
+
+function asBookTab(value: string | undefined): BookTab {
+  if (value === "stance" || value === "sessions" || value === "my-book") return value;
+  return "my-book";
 }
 
 function HubRow({

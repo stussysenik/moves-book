@@ -15,7 +15,7 @@ const SCOPE_KIND: Record<Exclude<SearchScope, "all">, SearchResult["kind"]> = {
   features: "feature",
   moves: "move",
   ideas: "note",
-  habits: "move",
+  habits: "habit",
   routines: "set",
 };
 
@@ -56,6 +56,17 @@ export function buildSearchIndex(book: Book): SearchIndex {
       detail: `${set.moveIds.length} moves`,
       href: "/moves?tab=sets",
       haystack: set.name.toLowerCase(),
+    });
+  }
+
+  for (const habit of book.habits) {
+    entries.push({
+      id: `habit:${habit.id}`,
+      kind: "habit",
+      title: habit.name,
+      detail: `${habit.perWeek}× a week`,
+      href: "/book?panel=habits",
+      haystack: habit.name.toLowerCase(),
     });
   }
 

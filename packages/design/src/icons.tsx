@@ -36,6 +36,7 @@ export const ICONS = {
   calendar: "calendar",
   flag: "flag",
   activity: "activity",
+  reports: "file-text",
   layers: "layers",
   zap: "zap",
   award: "award",

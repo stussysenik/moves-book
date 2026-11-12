@@ -9,10 +9,10 @@ import {
   stageProgress,
 } from "./execution";
 import { analyseRound, planReadiness } from "./rounds";
-import { searchBook, type SearchIndex } from "./search";
+import { searchBook, buildSearchIndex, type SearchIndex } from "./search";
 import { FEATURES } from "./features";
 import { addDays, daysBetween, isISODate, startOfWeek, weekDays } from "./time";
-import type { Move, RoundItem } from "./types";
+import type { Book, Move, RoundItem } from "./types";
 
 const baseMove: Move = {
   id: "m1",
@@ -193,6 +193,37 @@ describe("feature catalog", () => {
   });
 });
 
+function makeBook(overrides: Partial<Book> = {}): Book {
+  return {
+    schemaVersion: 4,
+    profile: { displayName: "T", birthDate: null, startedAt: "2026-01-01", locale: "en" },
+    settings: {
+      themeMode: "light",
+      haptics: true,
+      reminders: false,
+      trustModeDefault: false,
+      reduceMotion: null,
+      onboarded: true,
+    },
+    categories: [{ id: "c1", name: "Toprock", builtin: true, order: 0 }],
+    moves: [],
+    sets: [],
+    sessions: [],
+    moveLogs: [],
+    journal: [],
+    plans: [],
+    battles: [],
+    people: [],
+    habits: [],
+    goals: [],
+    injuries: [],
+    notes: [],
+    stances: [],
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    ...overrides,
+  };
+}
+
 describe("search", () => {
   const index: SearchIndex = {
     entries: [
@@ -216,5 +247,30 @@ describe("search", () => {
     expect(searchBook(index, "library")).toHaveLength(1);
     expect(searchBook(index, "own")).toHaveLength(1);
     expect(searchBook(index, "nothing")).toEqual([]);
+  });
+
+  it("indexes habits and reaches them through the habits scope", () => {
+    const book = makeBook({
+      habits: [{ id: "h1", name: "Stretching", perWeek: 4, checkins: [] }],
+    });
+    const built = buildSearchIndex(book);
+    const hits = searchBook(built, "stretch", "habits");
+    expect(hits).toHaveLength(1);
+    expect(hits[0]?.kind).toBe("habit");
+    expect(hits[0]?.title).toBe("Stretching");
+    expect(searchBook(built, "stretch", "moves")).toEqual([]);
+  });
+
+  it("reaches sets through the routines scope", () => {
+    const book = makeBook({
+      moves: [{ ...baseMove, id: "m1" }],
+      sets: [
+        { id: "set-1", name: "Power round", moveIds: ["m1"], level: 40, createdAt: "2026-01-01T00:00:00.000Z" },
+      ],
+    });
+    const built = buildSearchIndex(book);
+    const hits = searchBook(built, "power", "routines");
+    expect(hits).toHaveLength(1);
+    expect(hits[0]?.kind).toBe("set");
   });
 });

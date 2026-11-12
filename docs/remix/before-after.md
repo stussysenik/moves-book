@@ -121,6 +121,28 @@ Unverified everywhere: native iOS/Android builds, physical devices, 200% text sc
 - Dropped by ADR-013: arrival/type pickers, HH:MM boxes, Media row, Add to Home, battle format/accordions, conditioning accordions — no vocabularies or pipelines exist to back them.
 - Full set captured: `log-training-light`, `log-battle-light`, `log-conditioning-light`, `log-rest-light`, `log-rest-dark`.
 
+### Book — My Book / Stance / Sessions (IMG_4363–4365)
+
+<table><tr><th>Before (this build)</th><th>After</th></tr><tr><td>One stats hub with Reflect/Track hub rows and a sheet per panel; no tab shell; stance was a hub row inside it.</td><td><img src="shots/after/book-my-book-empty-light.png" width="280" alt="Rebuilt Book empty"></td></tr></table>
+
+- Three tabs in reference order: **My Book** (empty → "Start your book" + full-width "Add your first move"; populated keeps the consistency stats, Reflect, The month in words, and the Track hub rows), **Stance** (intro line, compass MyStance card, full-width "Map your stance"; past maps listed with derived average), **Sessions** (empty → "No sessions yet" + full-width "Log today"; populated reverse-chronological list, kind badge, expandable rows, Reports row).
+- Reports relocated from Reports-route-or-nowhere into My Book and Sessions (parity §2, ADR-005); the Reference's five Book-screen tabs are not invented.
+- Search deep links (`?panel=habits`) keep working.
+
+### Reports — kept, not in the 26 (relocated)
+
+<table><tr><th>Before (this build)</th><th>After</th></tr><tr><td>Reachable via a "Reports" link in the stats card.</td><td><img src="shots/after/reports-light.png" width="280" alt="Reports"></td></tr></table>
+
+- Kept as a detail reachable from Book (row in My Book and under Sessions), never a top-level tab. Content unchanged (zero invented insight); empty categories no longer list.
+
+### Search (IMG_4370)
+
+<table><tr><th>Before (this build)</th><th>After</th></tr><tr><td>Chips All/Features/Moves/Notes; habits invisible — the scope map even pointed Habits at moves.</td><td><img src="shots/after/search-light.png" width="280" alt="Rebuilt Search"></td></tr></table>
+
+- Five chips exactly — Features, Moves, Ideas, Habits, Routines — every one backed by real collections (habits now indexed; routines → sets; ideas → notes). Red-before-green test for the habits index.
+- The reference's "textstream" line not copied (Symmphony branding); honest empty-state copy keeps the same hierarchy.
+- No error state: local search cannot fail, so none is claimed.
+
 ## Not yet rebuilt
 
 Battle (Plan/Prep/Freestyle/Breakers), Book (My Book/Stance/Sessions), Reports, Search, Settings, Profile, Onboarding, Stance, log sheets. Rows 1–2, 5–8, 14–26 of the parity matrix hold the contract for each. This file gains their rows as they land; nothing is marked before a capture exists.

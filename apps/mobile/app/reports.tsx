@@ -54,11 +54,13 @@ export default function ReportsScreen() {
     for (const move of moves) {
       sums.set(move.categoryId, (sums.get(move.categoryId) ?? 0) + (effectiveById.get(move.id) ?? 0));
     }
-    return book.categories.map((category) => {
-      const count = counts.get(category.id) ?? 0;
-      const avg = count === 0 ? 0 : (sums.get(category.id) ?? 0) / count;
-      return { category, count, avg: Math.round(avg) };
-    });
+    return book.categories
+      .map((category) => {
+        const count = counts.get(category.id) ?? 0;
+        const avg = count === 0 ? 0 : (sums.get(category.id) ?? 0) / count;
+        return { category, count, avg: Math.round(avg) };
+      })
+      .filter(({ count }) => count > 0);
   }, [book.categories, moves, effectiveById]);
 
   const slippingMoves = useMemo(

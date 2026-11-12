@@ -28,10 +28,11 @@ import { useMachine } from "../src/lib/useMachine";
 import { useBook } from "../src/providers/AppProvider";
 
 const SCOPES: { value: SearchScope; label: string }[] = [
-  { value: "all", label: "All" },
   { value: "features", label: "Features" },
   { value: "moves", label: "Moves" },
-  { value: "ideas", label: "Notes" },
+  { value: "ideas", label: "Ideas" },
+  { value: "habits", label: "Habits" },
+  { value: "routines", label: "Routines" },
 ];
 
 const KIND_ICON = {
@@ -41,6 +42,7 @@ const KIND_ICON = {
   session: "clock",
   set: "layers",
   plan: "calendar",
+  habit: "activity",
 } as const;
 
 export default function SearchScreen() {
@@ -97,7 +99,7 @@ export default function SearchScreen() {
             if (nativeEvent.key === "ArrowDown") send({ type: "MOVE_DOWN" });
             if (nativeEvent.key === "ArrowUp") send({ type: "MOVE_UP" });
           }}
-          placeholder="Search moves, sets, notes"
+          placeholder="Search moves, sets, notes, habits"
           placeholderTextColor={colors.textFaint}
           style={{
             flex: 1,
@@ -130,7 +132,7 @@ export default function SearchScreen() {
           <EmptyState
             icon="search"
             title="Search the book"
-            description="Moves, sets, sessions, notes and features. All of it stays on this device."
+            description="Moves, sets, sessions, notes, habits and features. All of it stays on this device."
           />
         ) : (
           <EmptyState

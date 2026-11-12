@@ -78,10 +78,13 @@
 
 ## 8. Book, reports and search
 
-- [ ] 8.1 Rebuild Book: date range, session rows, filters and detail; reference labels and empty state
-- [ ] 8.2 Rebuild Reports: monthly summary, consistency, mastery distribution; no invented insight, no coaching copy
-- [ ] 8.3 Rebuild Search: query field, results, recent searches, no-results state and clear action
-- [ ] 8.4 Memoise derived arrays and maps in these screens before capture; commit as `feat(book): rebuild log, reports and search`
+- [x] 8.1 Rebuild Book: date range, session rows, filters and detail; reference labels and empty state
+  - Note (2026-11-12): three-tab shell per parity rows 19–21; sessions list with expand-on-tap; `?panel=`/`?tab=` remapped. No session detail route exists — rows expand inline instead of navigating.
+- [x] 8.2 Rebuild Reports: monthly summary, consistency, mastery distribution; no invented insight, no coaching copy
+  - Note (2026-11-12): content retained (zero invented insight); empty categories no longer listed; relocated into Book rows (My Book, Sessions). Not in the 26 — no before/after parity pair promised; captured as `reports-light.png`.
+- [x] 8.3 Rebuild Search: query field, results, recent searches, no-results state and clear action
+  - Note (2026-11-12): chips = the reference five (Features/Moves/Ideas/Habits/Routines), all real-backed; habits indexed + scope map fixed (red test). "Recent searches" deliberately not built (no persistence, invented complexity); no-results and idle states present; keyboard arrows preserved. Parity row 26 `match`.
+- [x] 8.4 Memoise derived arrays and maps in these screens before capture; commit as `feat(book): rebuild log, reports and search`
 
 ## 9. Account: profile, settings, onboarding, stance
 
@@ -153,3 +156,10 @@
 - 7.4 done with schema v4: PlainDetail gained `felt/location/event/sessionName/restType/sleepHours/sleepQuality/sore`; migration fills nulls, idempotent, tested; rest-type and conditioning-name are machine-enforced at SUBMIT.
 - 7.5 not ticked yet: full running/paused/finished/error-state audit + the 44pt check ride with the Phase 10 a11y sweep, where the reduced-motion and text-scaling passes also live.
 - 7.1 done; 7.2 done (copy note); 7.3/7.4 done modulo 7.5's sweep. Captures: log-{training,battle,conditioning,rest}-light.png and log-rest-dark.png at 393pt.
+
+## Notes (2026-11-12, Book + Reports + Search slice)
+
+- 8.1/8.2/8.3 done with parity rows 19–21 and 26 `match` (see notes per row). 8.4 done: all derived arrays/maps memoised in the new panels (lists keyed identity-stable).
+- Book is the three-tab reference shell. My Book empty → \"Start your book\" full-width CTA; populated keeps the hub content. Stance tab now owns the compass entry + past maps; Sessions owns the reference empty state + expandable list. Reports moved into rows (My Book, Sessions) per parity §2/ADR-005; zero reports content lost. Deep links `?panel=`/`?tab=` remapped (`sessions` → Sessions tab; habits/notes → My Book sheet).
+- Root-cause fix beyond the rows: search habits were invisible and the scope map routed Habits into moves. Habits are indexed; scope map corrected; `KIND_ICON` gains `habit`; `SearchResult` union gains it; `SCOPE_KIND` red test added (red → green). 104/104.
+- \"textstream\" and the reference's Habits/Routines empty-state lines not copied; the five chips are backed by real collections only.

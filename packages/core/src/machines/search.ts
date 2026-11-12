@@ -5,7 +5,7 @@ export type SearchScope = "all" | "features" | "moves" | "ideas" | "habits" | "r
 
 export interface SearchResult {
   id: string;
-  kind: "feature" | "move" | "note" | "session" | "set" | "plan";
+  kind: "feature" | "move" | "note" | "session" | "set" | "plan" | "habit";
   title: string;
   detail: string;
   href: string;
