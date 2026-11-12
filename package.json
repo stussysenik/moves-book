@@ -16,7 +16,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "export:web": "bun run --cwd apps/mobile export:web",
-    "check": "bun run typecheck && bun run test"
+    "check": "bun run typecheck && bun run test",
+    "check:contrast": "bun scripts/check-contrast.ts"
   },
   "devDependencies": {
     "@types/bun": "^1.3.0",

@@ -562,7 +562,7 @@ export function Sheet({
         </Animated.View>
         <Animated.View
           accessibilityViewIsModal
-          entering={motion ? SlideInDown.duration(MOTION.base) : undefined}
+          entering={motion ? SlideInDown.duration(MOTION.normal) : undefined}
           exiting={motion ? SlideOutDown.duration(MOTION.fast) : undefined}
           style={{
             backgroundColor: colors.surface,

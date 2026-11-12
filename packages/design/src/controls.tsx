@@ -94,7 +94,7 @@ export function Pressable({
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
       onPressIn={() => {
-        if (motion) scale.value = withTiming(0.98, { duration: MOTION.instant });
+        if (motion) scale.value = withTiming(0.98, { duration: MOTION.fast });
       }}
       onPressOut={() => {
         if (motion) scale.value = withTiming(1, { duration: MOTION.fast });

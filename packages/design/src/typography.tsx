@@ -4,9 +4,8 @@ import { useTheme } from "./theme";
 import { FONTS, TYPE, type ColorToken, type TypeToken } from "./tokens";
 
 /**
- * Display roles speak in the platform serif; everything operable speaks in the
- * platform sans. That split is the whole typographic idea: the page reads like
- * a book, the controls read like tools.
+ * The interface speaks in the platform grotesque; only the wordmark uses the
+ * condensed face. No runtime webfont and no loading gate.
  */
 const WEIGHT: Record<TypeToken, TextStyle["fontWeight"]> = {
   display: "400",
@@ -22,7 +21,7 @@ const WEIGHT: Record<TypeToken, TextStyle["fontWeight"]> = {
   wordmark: "400",
 };
 
-const SERIF_ROLES: ReadonlySet<TypeToken> = new Set(["display", "title", "figure", "wordmark"]);
+const CONDENSED_ROLES: ReadonlySet<TypeToken> = new Set(["wordmark"]);
 
 export interface TypeProps extends Omit<TextProps, "style"> {
   children?: ReactNode;
@@ -48,7 +47,7 @@ export function Text({
 }: TypeProps) {
   const { colors } = useTheme();
   const token = TYPE[variant];
-  const serif = SERIF_ROLES.has(variant);
+  const condensed = CONDENSED_ROLES.has(variant);
 
   return (
     <RNText
@@ -57,7 +56,7 @@ export function Text({
         {
           ...token,
           color: colors[color],
-          fontFamily: serif ? FONTS.serif : FONTS.sans,
+          fontFamily: condensed ? FONTS.condensed : FONTS.sans,
           fontWeight: weight ?? WEIGHT[variant],
           textTransform: uppercase ? "uppercase" : "none",
           textAlign: align,

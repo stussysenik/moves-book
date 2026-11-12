@@ -2,52 +2,14 @@
  * Tokens are the only source of visual truth. Screens never use raw pixels:
  * they speak in scale steps (`p="4"` = 16pt), type roles and semantic colors.
  *
- * The light palette is the primary one: warm paper and ink. Dark mode is the
- * same system after dusk, not a second design.
+ * The palette lives in `./palette` so it stays pure and testable. This module
+ * adds the React Native faces and the type ramp.
  */
 
 import { Platform } from "react-native";
+import { buildPalette, type ColorToken, type ThemeColors } from "./palette";
 
-const grey = {
-  light: {
-    1: "#F6F4EF",
-    2: "#FCFAF6",
-    3: "#EFEBE2",
-    4: "#E7E2D7",
-    5: "#DED8CC",
-    6: "#DAD4C7",
-    7: "#C8C2B5",
-    8: "#B3AC9D",
-    9: "#6B675D",
-    10: "#5A564D",
-    11: "#4A473F",
-    12: "#14130F",
-  },
-  dark: {
-    1: "#12110F",
-    2: "#191815",
-    3: "#211F1B",
-    4: "#282621",
-    5: "#2E2B26",
-    6: "#38352F",
-    7: "#4A463F",
-    8: "#5E594F",
-    9: "#948D7E",
-    10: "#A8A192",
-    11: "#C3BCAD",
-    12: "#F2EEE4",
-  },
-} as const;
-
-/**
- * A decorative hairline is allowed to be quiet; a control boundary is not.
- * These values clear 3:1 against canvas, surface and raised surface in both
- * modes (light 3.2–3.6:1, dark 3.5–4.1:1), while staying below body ink so a
- * form never reads as a heavy box.
- */
-const CONTROL_BORDER = { light: "#8A8478", dark: "#7A7468" } as const;
-
-export type GreyStep = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+export type { ColorToken, ThemeColors } from "./palette";
 
 /**
  * 4pt base scale. `space("4") === 16`.
@@ -84,34 +46,31 @@ export const RADIUS = {
   lg: 6,
   xl: 8,
   "2xl": 12,
+  "3xl": 16,
   pill: 999,
 } as const;
 
 export type RadiusToken = keyof typeof RADIUS;
 
 /**
- * Two voices: a platform serif for the book's editorial layer (display, page
- * titles, figures, wordmark) and the platform sans for anything the user
- * operates. Body stays at 16pt so the page is legible without a settings trip.
- *
- * Georgia is on every iOS and macOS device; Android's `serif` resolves to Noto
- * Serif. Both paint immediately, which a downloaded webfont does not.
+ * Two voices: the platform grotesque for the interface and the platform
+ * condensed for the wordmark only. No runtime webfont, no loading gate.
  */
-const SERIF = Platform.select({
-  ios: "Georgia",
-  android: "serif",
-  web: 'Georgia, "Iowan Old Style", "Times New Roman", serif',
-  default: "serif",
-});
-
 const SANS = Platform.select({
   web: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif',
   default: undefined,
 });
 
+const CONDENSED = Platform.select({
+  ios: "Avenir Next Condensed",
+  android: "sans-serif-condensed",
+  web: '"Arial Narrow", "Roboto Condensed", "Helvetica Neue Condensed", sans-serif',
+  default: "sans-serif-condensed",
+});
+
 export const FONTS = {
-  serif: SERIF,
   sans: SANS,
+  condensed: CONDENSED,
 } as const;
 
 export const TYPE = {
@@ -131,42 +90,18 @@ export const TYPE = {
 export type TypeToken = keyof typeof TYPE;
 
 export const MOTION = {
-  instant: 100,
-  fast: 160,
-  base: 240,
-  slow: 340,
+  fast: 120,
+  normal: 200,
+  slow: 320,
   standard: [0.2, 0, 0, 1] as const,
-  emphasized: [0.2, 0.8, 0.2, 1] as const,
+  decelerate: [0, 0, 0, 1] as const,
+  accelerate: [0.3, 0, 1, 1] as const,
 } as const;
 
 /** Minimum touch target is 44. Small visual controls carry hit slop to match. */
 export const HIT = { min: 44, sm: 40, lg: 52 } as const;
 
-export const BORDER = { hairline: 1, thick: 2, rail: 2 } as const;
-
-export interface ThemeColors {
-  bg: string;
-  surface: string;
-  surfaceRaised: string;
-  border: string;
-  borderStrong: string;
-  /** Boundaries of interactive controls; guaranteed 3:1 against adjacent surfaces. */
-  borderControl: string;
-  text: string;
-  textMuted: string;
-  textFaint: string;
-  accent: string;
-  accentText: string;
-  accentSoft: string;
-  danger: string;
-  dangerSoft: string;
-  success: string;
-  successSoft: string;
-  warning: string;
-  warningSoft: string;
-  overlay: string;
-  rail: string;
-}
+export const BORDER = { hairline: 1, thick: 2, rail: 3 } as const;
 
 export interface Theme {
   mode: "light" | "dark";
@@ -174,39 +109,5 @@ export interface Theme {
 }
 
 export function buildTheme(mode: "light" | "dark"): Theme {
-  const palette = grey[mode];
-  // The accent slot is gone. These mono values hold the current surface until
-  // the Klein Graphite token pass replaces them; they are not a new brand.
-  const accent =
-    mode === "dark"
-      ? { accent: "#F2EEE4", accentText: "#12110F", accentSoft: "#282621" }
-      : { accent: "#14130F", accentText: "#FBFAF6", accentSoft: "#E7E2D7" };
-  return {
-    mode,
-    colors: {
-      bg: palette[1],
-      surface: palette[2],
-      surfaceRaised: palette[3],
-      border: palette[6],
-      borderStrong: palette[8],
-      borderControl: CONTROL_BORDER[mode],
-      text: palette[12],
-      textMuted: palette[11],
-      textFaint: palette[9],
-      accent: accent.accent,
-      accentText: accent.accentText,
-      accentSoft: accent.accentSoft,
-      danger: mode === "dark" ? "#FF9A8F" : "#A61B12",
-      dangerSoft: mode === "dark" ? "#3A1D19" : "#F8E9E6",
-      success: mode === "dark" ? "#8DDCB2" : "#176B44",
-      successSoft: mode === "dark" ? "#173024" : "#E6F0EA",
-      warning: mode === "dark" ? "#EDC06A" : "#7A4C00",
-      warningSoft: mode === "dark" ? "#33280F" : "#F7EFD8",
-      overlay: mode === "dark" ? "rgba(0,0,0,0.66)" : "rgba(27,26,23,0.38)",
-      rail: palette[8],
-    },
-  };
+  return { mode, colors: buildPalette(mode) };
 }
-
-/** Semantic color names usable by primitives, so screens never import hexes. */
-export type ColorToken = keyof ThemeColors;
