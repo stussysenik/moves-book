@@ -37,7 +37,15 @@ describe("book store", () => {
       "Freezes",
       "Drops",
     ]);
-    expect(book.settings.themeMode).toBe("light");
+    expect(book.settings).toMatchObject({
+      themeMode: "light",
+      accent: "mono",
+      haptics: true,
+      onboarded: false,
+      reduceMotion: null,
+    });
+    expect(book.settings).not.toHaveProperty("premium");
+    expect(book.settings).not.toHaveProperty("trialEndsAt");
   });
 
   it("saves a move optimistically and queues exactly one outbox entry", async () => {

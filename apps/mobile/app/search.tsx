@@ -15,12 +15,13 @@ import {
   Screen,
   Surface,
   Text,
+  Title,
   space,
   useTheme,
 } from "@movesbook/design";
 import { router } from "expo-router";
 import { dismiss } from "../src/lib/navigation";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { TextInput, View } from "react-native";
 import type { ComponentRef } from "react";
 import { useMachine } from "../src/lib/useMachine";
@@ -46,6 +47,7 @@ export default function SearchScreen() {
   const { book } = useBook();
   const { colors } = useTheme();
   const [snapshot, send] = useMachine(searchMachine);
+  const [focused, setFocused] = useState(false);
   const query = snapshot.context.query;
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const index = useMemo(() => buildSearchIndex(book), [book]);
@@ -68,7 +70,7 @@ export default function SearchScreen() {
   return (
     <Screen>
       <Row justify="space-between" align="center" style={{ height: 48 }}>
-        <Heading>Search</Heading>
+        <Title>Search</Title>
         <IconButton icon="close" label="Close search" onPress={() => dismiss("/")} />
       </Row>
       <Gutter size="2" />
@@ -77,7 +79,7 @@ export default function SearchScreen() {
         gap="2"
         style={{
           borderWidth: 1,
-          borderColor: colors.borderControl,
+          borderColor: focused ? colors.accent : colors.borderControl,
           borderRadius: RADIUS.md,
           backgroundColor: colors.surface,
           paddingHorizontal: space("3"),
@@ -89,13 +91,21 @@ export default function SearchScreen() {
           ref={inputRef}
           value={query}
           onChangeText={(next) => send({ type: "SET_QUERY", query: next })}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           onKeyPress={({ nativeEvent }) => {
             if (nativeEvent.key === "ArrowDown") send({ type: "MOVE_DOWN" });
             if (nativeEvent.key === "ArrowUp") send({ type: "MOVE_UP" });
           }}
-          placeholder="Search moves, sets, notes and features"
+          placeholder="Search moves, sets, notes"
           placeholderTextColor={colors.textFaint}
-          style={{ flex: 1, color: colors.text, fontSize: 16 }}
+          style={{
+            flex: 1,
+            color: colors.text,
+            fontSize: 16,
+            outlineStyle: "solid",
+            outlineWidth: 0,
+          }}
           accessibilityLabel="Search your book"
           autoCorrect={false}
           returnKeyType="search"
@@ -146,7 +156,7 @@ export default function SearchScreen() {
                 <View
                   style={{
                     borderWidth: 1,
-                    borderColor: focused ? colors.accent : colors.borderControl,
+                    borderColor: focused ? colors.accent : colors.border,
                     backgroundColor: colors.surface,
                     borderRadius: RADIUS.md,
                   }}
@@ -155,7 +165,7 @@ export default function SearchScreen() {
                     <Icon name={KIND_ICON[result.kind]} size={16} tone="textMuted" />
                     <Box flex={1} gap="1">
                       <Text variant="subheading" weight="600" numberOfLines={1}>{result.title}</Text>
-                      <Muted numberOfLines={1}>{result.detail}</Muted>
+                      <Muted numberOfLines={2}>{result.detail}</Muted>
                     </Box>
                     <Badge label={result.kind} />
                   </Row>
@@ -166,24 +176,36 @@ export default function SearchScreen() {
         </Box>
       )}
 
-      <Gutter size="4" />
-      <Surface tone="bg" p="3">
-        <Row justify="space-between" align="center">
-          <Muted>Search reads only this device.</Muted>
-          <Row gap="2">
-            <Pressable onPress={() => send({ type: "MOVE_UP" })} accessibilityLabel="Previous result">
-              <Text variant="label" color="textMuted">
-                ↑
-              </Text>
-            </Pressable>
-            <Pressable onPress={() => send({ type: "MOVE_DOWN" })} accessibilityLabel="Next result">
-              <Text variant="label" color="textMuted">
-                ↓
-              </Text>
-            </Pressable>
-          </Row>
-        </Row>
-      </Surface>
+      {results.length > 0 ? (
+        <>
+          <Gutter size="4" />
+          <Surface tone="bg" p="3">
+            <Row justify="space-between" align="center">
+              <Muted>Search reads only this device.</Muted>
+              <Row gap="2">
+                <Pressable
+                  onPress={() => send({ type: "MOVE_UP" })}
+                  accessibilityLabel="Previous result"
+                  style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}
+                >
+                  <Text variant="label" color="textMuted">
+                    ↑
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => send({ type: "MOVE_DOWN" })}
+                  accessibilityLabel="Next result"
+                  style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}
+                >
+                  <Text variant="label" color="textMuted">
+                    ↓
+                  </Text>
+                </Pressable>
+              </Row>
+            </Row>
+          </Surface>
+        </>
+      ) : null}
     </Screen>
   );
 }

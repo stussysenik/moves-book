@@ -96,7 +96,9 @@ export function searchBook(
       ? index.entries
       : index.entries.filter((entry) => entry.kind === SCOPE_KIND[scope]);
 
-  if (needle.length === 0) return scoped.slice(0, limit);
+  // An empty query is the idle state: the field waits for a word instead of
+  // dumping an arbitrary slice of the book. The search machine owns that mode.
+  if (needle.length === 0) return [];
 
   const terms = needle.split(/\s+/);
   return scoped

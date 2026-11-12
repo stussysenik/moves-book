@@ -9,6 +9,8 @@ import {
   stageProgress,
 } from "./execution";
 import { analyseRound, planReadiness } from "./rounds";
+import { searchBook, type SearchIndex } from "./search";
+import { FEATURES } from "./features";
 import { addDays, daysBetween, isISODate, startOfWeek, weekDays } from "./time";
 import type { Move, RoundItem } from "./types";
 
@@ -173,5 +175,46 @@ describe("calendar helpers", () => {
     expect(isISODate("2026-02-29")).toBe(false);
     expect(isISODate("2026-13-01")).toBe(false);
     expect(isISODate("11/11/2026")).toBe(false);
+  });
+});
+
+describe("feature catalog", () => {
+  it("lists only real, unique surfaces", () => {
+    const ids = new Set(FEATURES.map((feature) => feature.id));
+    expect(ids.size).toBe(FEATURES.length);
+    expect(FEATURES).toHaveLength(29);
+    for (const feature of FEATURES) {
+      expect(feature.route).toMatch(/^\//);
+      expect(feature.title.trim().length).toBeGreaterThan(0);
+      expect(feature.description.trim().length).toBeGreaterThan(0);
+      expect(feature.keywords.length).toBeGreaterThan(0);
+      expect(feature).not.toHaveProperty("premium");
+    }
+  });
+});
+
+describe("search", () => {
+  const index: SearchIndex = {
+    entries: [
+      {
+        id: "feature:moves",
+        kind: "feature",
+        title: "Library",
+        detail: "Every move you own.",
+        href: "/moves",
+        haystack: "library every move you own",
+      },
+    ],
+  };
+
+  it("waits for a word instead of browsing on an empty query", () => {
+    expect(searchBook(index, "")).toEqual([]);
+    expect(searchBook(index, "   ")).toEqual([]);
+  });
+
+  it("finds an entry by title or detail", () => {
+    expect(searchBook(index, "library")).toHaveLength(1);
+    expect(searchBook(index, "own")).toHaveLength(1);
+    expect(searchBook(index, "nothing")).toEqual([]);
   });
 });
