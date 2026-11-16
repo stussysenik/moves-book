@@ -25,6 +25,8 @@ import {
   useTheme,
 } from "@movesbook/design";
 import { router } from "expo-router";
+import Constants from "expo-constants";
+import { apiBaseUrl } from "../src/lib/apiUrl";
 import { dismiss } from "../src/lib/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Platform, Share, View } from "react-native";
@@ -32,7 +34,7 @@ import { useMachine } from "../src/lib/useMachine";
 import { loadSampleBook, useBook } from "../src/providers/AppProvider";
 import { UserManual } from "../src/components/UserManual";
 
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8787";
+const API_URL = apiBaseUrl(Constants.expoConfig?.hostUri, process.env.EXPO_PUBLIC_API_URL);
 
 export default function SettingsScreen() {
   const { book, store } = useBook();

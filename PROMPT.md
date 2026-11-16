@@ -126,4 +126,44 @@ If you are building something closer to a **dashboard that is read rather than o
 **The most direct answer to your brief**: start with the **NYT DESIGN.md tokens** as your typography and contrast foundation—they are the exact "clear black newspaper" language you described. If you need Carbon's component architecture underneath, layer those NYT editorial tokens onto **Carbon's expressive type set and theming infrastructure**. Then use **Linen Meridian or Media & Editorial** if you want the dark mode to feel like a designed "night reading" surface rather than a simple inversion." this time also write openspecs using fission-ai so that we're on track and use the grill me skill
 ```
 
+Date: November 12th, 2026
 ```
+Please setup these skills: "For an absolute essentialist, the goal is to install the smallest possible set of skills that prevent the **most common and expensive AI coding failures**. You do not need a full 14-skill methodology for day-to-day work. You need a tight loop that stops the agent from jumping to code, skips tests, and patches symptoms instead of causes.
+
+Based on the current ecosystem, the essentialist stack is **four composable skills** that address these failure modes directly.
+
+### 🎯 The Four Essential Skills
+
+**1. Planning / Brainstorming (The "Grill-Me" Skill)**
+- **The failure it prevents**: The agent immediately writes code based on a vague understanding of your request, leading to rework two weeks later when hidden assumptions surface.
+- **What it does**: Before any code is written, this skill forces the agent to interview you, clarify the spec, and produce a shared plan. It surfaces the "unknown unknowns" you would otherwise miss.
+- **Best source**: **Matt Pocock's `grill-me`** is the purest, most essentialist expression of this. It is a "tiny, paste-able interview prompt" that produces a shared design concept before implementation. If you want something slightly more structured, Superpowers' `brainstorming` and `writing-plans` skills cover the same ground.
+
+**2. Test-Driven Development (TDD)**
+- **The failure it prevents**: The agent writes implementation code first, leaves edge cases untested, and creates code that "runs" but breaks silently when you extend it.
+- **What it does**: Enforces the **Red → Green → Refactor** cycle. The agent is blocked from writing production code until a failing test exists and its failure is confirmed. This gives the model an unambiguous target.
+- **Best source**: The TDD skill is the most heavily engineered part of **Matt Pocock's** collection, with dedicated guidance on good/bad tests and mocking. Superpowers also bundles a strong `test-driven-development` skill.
+
+**3. Systematic Debugging**
+- **The failure it prevents**: The agent engages in trial-and-error "symptom fixing," which wastes time and introduces new bugs. This is the single most common bad habit in AI-assisted debugging.
+- **What it does**: Forces a **four-phase root-cause investigation** (Observe → Hypothesize → Test → Fix) before any code changes are allowed. The rule is absolute: *no fixes without completed root-cause investigation*.
+- **Best source**: The standalone **`systematic-debugging`** skill is widely available and tech-stack agnostic. Superpowers also includes it as a core skill.
+
+**4. Code Review (Pre-Merge)**
+- **The failure it prevents**: You merge code that technically works but is structurally wrong, hard to maintain, or misses the original intent. In 2026, review is the highest-leverage engineering skill because the bottleneck has shifted from writing code to *trusting* it.
+- **What it does**: Runs a structured review protocol against the diff. The most rigorous version is a **three-stage review**: spec compliance → code quality → domain integrity.
+- **Best source**: If you are already using Superpowers or Matt Pocock's collection, a review skill is included. If you want a standalone, look for a skill that implements the three-stage protocol rather than a single-pass linting check.
+
+### 🧰 The Essentialist Installation Strategy
+
+The most frictionless way to adopt this stack is **not** to install a full methodology. Superpowers itself notes that its brainstorm-and-plan steps "feel heavy" on a five-minute bug fix. Instead:
+
+- **Use Matt Pocock's collection** as your base. It is explicitly designed for developers who want "a few sharp, opinionated commands rather than a full process". Install it with `npx skills@latest add mattpocock/skills` and use `grill-me` + the TDD skill.
+- **Add `systematic-debugging`** from the standalone skill source. It is small, universal, and prevents the most frustrating failure mode.
+- **Add one review skill** (from either collection) as your final gate before merge.
+
+This four-skill loop gives you the 80/20 of engineering discipline: **align on intent → prove it with a test → fix the actual cause when it breaks → verify it is worth merging.** Everything else (subagent orchestration, git worktrees, parallel fan-out) is an optimization you can add later if and when your workflow demands it." then make sure that the component structure and everything in our application matches exactly the screenshots but for our design system we use the google material design https://m3.material.io/. Ask me one question to understand the task, this app is someone else's app and execution of my idea... AI has made it so easy to copy so I want to showcase that code is free and in fact in the same like structure we can deliver a better design and everything using the same layout because we have the knowledge and apply knowledge from these places: Follow IxDF interface design fundamentals, IxDF UI/UX fundamentals, Laws of UX, Checklist Design, Apple Interface guidelines, patterns.dev, https://growth.design/case-studies and similar.
+
+Essentially we're within the same structure showcasing we're better designers. We'll use yves klein blue and its other relevant color relationships for the accent and as a new called "REMIX" theme to showcase it okay... so like it's a copy and like essentially making the junior design portfolio better and showcase that everyone can copy ideas from screenshots and videos so yeah... show the competition that we can also copy their entire project. Ask me questions to understand it first... hopefully you get it
+```
+-> prompt in works

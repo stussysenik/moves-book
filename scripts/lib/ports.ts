@@ -65,6 +65,22 @@ export function parseCwd(stdout: string): string | null {
   return null;
 }
 
+/**
+ * The web shell references its Metro bundle in a script tag. A listening port
+ * proves nothing about that bundle, so readiness checks it directly: resolving
+ * the URL the browser will request is the only way to know the page can load.
+ */
+export function extractBundleUrl(html: string, origin: string): string | null {
+  const match = /<script[^>]*\bsrc="([^"]*\.bundle[^"]*)"/i.exec(html);
+  if (!match?.[1]) return null;
+
+  try {
+    return new URL(match[1], origin).toString();
+  } catch {
+    return null;
+  }
+}
+
 export function formatOccupant(occupant: ProcessInfo): string {
   return `pid ${occupant.pid} (${occupant.command}) in ${occupant.cwd ?? "an unknown directory"}`;
 }

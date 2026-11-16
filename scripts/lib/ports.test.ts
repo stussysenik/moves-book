@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   classifyOccupant,
+  extractBundleUrl,
   isDevExecutable,
   isDevOrchestrator,
   isWithinRoot,
@@ -121,5 +122,23 @@ describe("lsof parsing", () => {
 
   it("returns null when lsof prints no directory", () => {
     expect(parseCwd("p7555\n")).toBeNull();
+  });
+});
+
+describe("web shell parsing", () => {
+  it("resolves the Metro bundle the browser will request", () => {
+    const html = `<div id="root"></div><script src="/apps/mobile/node_modules/expo-router/entry.bundle?platform=web&dev=true" defer></script>`;
+    expect(extractBundleUrl(html, "http://127.0.0.1:8099")).toBe(
+      "http://127.0.0.1:8099/apps/mobile/node_modules/expo-router/entry.bundle?platform=web&dev=true",
+    );
+  });
+
+  it("returns null when the shell has no bundle script", () => {
+    expect(extractBundleUrl(`<div id="root"></div>`, "http://127.0.0.1:8099")).toBeNull();
+    expect(extractBundleUrl(`<script src="/main.js"></script>`, "http://127.0.0.1:8099")).toBeNull();
+  });
+
+  it("ignores a src that is not a resolvable URL", () => {
+    expect(extractBundleUrl(`<script src="http://[bad/entry.bundle"></script>`, "http://127.0.0.1:8099")).toBeNull();
   });
 });

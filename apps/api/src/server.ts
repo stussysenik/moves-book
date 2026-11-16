@@ -29,4 +29,3 @@ try {
 
 console.log(`[movesbook-api] listening on http://localhost:${server.port}`);
 
-export default app;

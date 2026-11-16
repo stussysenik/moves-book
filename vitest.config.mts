@@ -14,7 +14,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["packages/**/src/**/*.test.ts", "apps/api/src/**/*.test.ts", "scripts/**/*.test.ts"],
+    include: ["packages/**/src/**/*.test.ts", "apps/api/src/**/*.test.ts", "apps/mobile/src/**/*.test.ts", "scripts/**/*.test.ts"],
     globals: false,
   },
 });

@@ -3,6 +3,7 @@ import nodePath from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   classifyOccupant,
+  extractBundleUrl,
   formatOccupant,
   isDevOrchestrator,
   parseCwd,
@@ -475,16 +476,74 @@ async function waitForApi(child: Child, timeoutMs = 15_000): Promise<string | nu
   return `api did not answer /health on :${apiService.port} within ${timeoutMs / 1000}s`;
 }
 
-async function waitForPort(child: Child, port: number, timeoutMs = 30_000): Promise<string | null> {
+interface TextResponse {
+  ok: boolean;
+  status: number;
+  contentType: string;
+  body: string;
+}
+
+async function readText(url: string, timeoutMs: number): Promise<TextResponse | null> {
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+    return {
+      ok: response.ok,
+      status: response.status,
+      contentType: response.headers.get("content-type") ?? "",
+      body: await response.text(),
+    };
+  } catch {
+    // Connection refused, compile still running, or timeout: poll again.
+    return null;
+  }
+}
+
+/**
+ * A listening port is not a working page. Expo opens the browser and Metro
+ * compiles the bundle lazily, so "ready" must mean the shell a browser receives
+ * and the bundle it references actually resolve — otherwise the tab spins on a
+ * shell forever while the orchestrator reports success.
+ */
+async function waitForWeb(child: Child, port: number, timeoutMs = 210_000): Promise<string | null> {
+  const origin = `http://127.0.0.1:${port}`;
   const deadline = Date.now() + timeoutMs;
+  let compilingSince: number | null = null;
 
   while (Date.now() < deadline) {
     if (child.exitCode !== null) return `mobile exited with code ${child.exitCode}`;
-    if (listOccupants(port).length > 0) return null;
-    await Bun.sleep(250);
+
+    if (listOccupants(port).length === 0) {
+      await Bun.sleep(250);
+      continue;
+    }
+
+    const shell = await readText(`${origin}/`, 2000);
+    if (!shell?.ok || !shell.body.includes('id="root"')) {
+      await Bun.sleep(250);
+      continue;
+    }
+
+    const bundleUrl = extractBundleUrl(shell.body, origin);
+    if (!bundleUrl) return "mobile served a page without a web bundle script";
+
+    if (compilingSince === null) {
+      compilingSince = Date.now();
+      log("compiling the web bundle (the first build can take a minute)");
+    }
+
+    const bundle = await readText(bundleUrl, Math.max(1000, deadline - Date.now()));
+    if (!bundle) continue;
+
+    if (!bundle.ok || bundle.contentType.includes("json")) {
+      return `web bundle failed with ${bundle.status}: ${bundle.body.slice(0, 300)}`;
+    }
+    if (bundle.body.length === 0) return "web bundle came back empty";
+
+    log(`web bundle compiled in ${((Date.now() - compilingSince) / 1000).toFixed(1)}s`);
+    return null;
   }
 
-  return `mobile did not listen on :${port} within ${timeoutMs / 1000}s`;
+  return `mobile did not serve a compiled web page on :${port} within ${timeoutMs / 1000}s`;
 }
 
 async function start(): Promise<void> {
@@ -509,7 +568,7 @@ async function start(): Promise<void> {
   const mobile = spawnService(mobileService);
   running.push({ service: mobileService, child: mobile });
 
-  const mobileFailure = await waitForPort(mobile, mobileService.port);
+  const mobileFailure = await waitForWeb(mobile, mobileService.port);
   if (mobileFailure) {
     await shutdown(1, mobileFailure);
     return;
